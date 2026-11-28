@@ -32,19 +32,33 @@ export default function FormularioLogin() {
   const router = useRouter();
 
   // GUARDIÁN: con sesión activa no tiene sentido mostrar el login. Se pregunta al servidor
-  // (no basta lo guardado: la cookie pudo vencer y /inicio devolvería aquí otra vez)
+  // (no basta lo guardado: la cookie pudo vencer y /inicio devolvería aquí otra vez).
+  // Corre al abrir la página y también cuando el botón Atrás la saca de la memoria del
+  // navegador (bfcache, "pageshow" con persisted): esa copia es de antes de entrar, así que
+  // se limpia la contraseña escrita y, si ya hay sesión, se va al inicio.
   useEffect(() => {
-    if (!sesionGuardada()) return;
     let vivo = true;
-    fetch("/api/sesion")
-      .then(async (res) => {
-        if (!vivo) return;
-        if (res.ok) irAlInicio(((await res.json()) as { rol: string }).rol, true);
-        else await cerrarSesion();
-      })
-      .catch(() => {});
+    const revisar = () => {
+      if (!sesionGuardada()) return;
+      fetch("/api/sesion")
+        .then(async (res) => {
+          if (!vivo) return;
+          if (res.ok) irAlInicio(((await res.json()) as { rol: string }).rol, true);
+          else await cerrarSesion();
+        })
+        .catch(() => {});
+    };
+    const alMostrar = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setPassword("");
+      setEnviando(false);
+      revisar();
+    };
+    revisar();
+    window.addEventListener("pageshow", alMostrar);
     return () => {
       vivo = false;
+      window.removeEventListener("pageshow", alMostrar);
     };
   }, []);
 

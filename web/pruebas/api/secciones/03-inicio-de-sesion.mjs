@@ -18,8 +18,13 @@ export default async function correr(ctx) {
     check('Correo inexistente → 401 (mismo mensaje, no revela si existe)', r.status === 401 && r.data.message === 'Correo o contraseña incorrectos.');
     r = await ctx.login('antiguo@prueba.com', 'clave_vieja');
     check('Usuario antiguo (texto plano) puede entrar', r.status === 200, JSON.stringify(r));
-    await new Promise(res => setTimeout(res, 300));
-    const filaAnt = (await q(`SELECT contrasena_hash FROM usuarios WHERE correo_electronico = $1`, ['antiguo@prueba.com']))[0];
+    // La contraseña se cifra en segundo plano (after()) después de responder: se espera hasta 5 s
+    let filaAnt;
+    for (let i = 0; i < 25; i++) {
+        filaAnt = (await q(`SELECT contrasena_hash FROM usuarios WHERE correo_electronico = $1`, ['antiguo@prueba.com']))[0];
+        if (/^\$2[aby]\$/.test(filaAnt.ContrasenaHash)) break;
+        await new Promise(res => setTimeout(res, 200));
+    }
     check('…y su contraseña se migró automáticamente a bcrypt', /^\$2[aby]\$/.test(filaAnt.ContrasenaHash), filaAnt.ContrasenaHash);
     r = await ctx.login('antiguo@prueba.com', 'clave_vieja');
     check('…y puede volver a entrar con la misma contraseña', r.status === 200);
