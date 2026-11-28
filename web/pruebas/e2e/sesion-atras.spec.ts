@@ -122,11 +122,7 @@ test.describe.serial("Botón Atrás tras cambiar de cuenta", () => {
     await otra.fill("#login-password", CLAVE);
     await Promise.all([otra.waitForURL(/\/inicio/), otra.click("#btn-submit-login")]);
     await login.bringToFront();
-    // Se repite el evento hasta que la página haya hidratado y lo atienda
-    await expect(async () => {
-      await restaurarDeLaMemoria(login).catch(() => {});
-      await expect(login).toHaveURL(/\/inicio/, { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+    await restaurarHasta(login, () => expect(login).toHaveURL(/\/inicio/, { timeout: 1000 }));
     await contexto.close();
   });
 
@@ -136,10 +132,9 @@ test.describe.serial("Botón Atrás tras cambiar de cuenta", () => {
     await login.goto("/login");
     await login.fill("#login-email", alfa.email);
     await login.fill("#login-password", CLAVE);
-    await expect(async () => {
-      await restaurarDeLaMemoria(login);
-      await expect(login.locator("#login-password")).toHaveValue("", { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+    await restaurarHasta(login, () =>
+      expect(login.locator("#login-password")).toHaveValue("", { timeout: 1000 }),
+    );
     await expect(login).toHaveURL(/\/login/);
     await contexto.close();
   });
