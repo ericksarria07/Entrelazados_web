@@ -7,6 +7,9 @@ export default async function correr(ctx) {
     let r;
     seccion('27. Favoritos y alertas de búsqueda');
     const pausa = (ms) => new Promise(res => setTimeout(res, ms));
+    // Los avisos salen en segundo plano (after()) después de responder: se revisa la base
+    // cada 200 ms, hasta 5 s, en vez de una pausa fija que en el CI a veces no alcanza
+    const esperar = async (listo) => { for (let i = 0; i < 25 && !(await listo()); i++) await pausa(200); };
     const avisos = async (usuario, tipo, refId) => (await q(
         `SELECT titulo, mensaje, enlace FROM notificaciones WHERE usuario_id = $1 AND tipo = $2 AND referencia_id = $3 ORDER BY notificacion_id`, [usuario.id, tipo, refId]));
 
@@ -50,7 +53,8 @@ export default async function correr(ctx) {
     ctx.ofCafe = r.data && r.data.ofertaId;
     check('Publicar con descripción', r.status === 200 && ctx.ofCafe > 0, JSON.stringify(r));
     check('…la descripción se guarda limpia', (await q(`SELECT descripcion FROM ofertas WHERE oferta_id = $1`, [ctx.ofCafe]))[0].Descripcion === 'Ideal para botas y cinturones.');
-    await pausa(500);
+    // Quien no cumple se descarta antes de guardar: cuando llegan los dos avisos, ya no hay más
+    await esperar(async () => (await avisos(ctx.e1, 'AlertaBusqueda', ctx.ofCafe)).length === 1 && (await avisos(ctx.e3, 'AlertaBusqueda', ctx.ofCafe)).length === 1);
     const alertaRecibidaE1 = await avisos(ctx.e1, 'AlertaBusqueda', ctx.ofCafe);
     check('La alerta de "Café" (sin tilde en el título) avisa con enlace a la publicación', alertaRecibidaE1.length === 1 && alertaRecibidaE1[0].Enlace === `/mercado?oferta=${ctx.ofCafe}` && /Cuero vacuno CAFE/.test(alertaRecibidaE1[0].Titulo), JSON.stringify(alertaRecibidaE1));
     check('…también a quien buscaba "cuero"', (await avisos(ctx.e3, 'AlertaBusqueda', ctx.ofCafe)).length === 1);
@@ -58,7 +62,7 @@ export default async function correr(ctx) {
     check('…ni al proveedor que publicó (aunque tenga una alerta que cumple)', (await avisos(ctx.p3, 'AlertaBusqueda', ctx.ofCafe)).length === 0);
     r = await api('POST', '/api/ofertas', { token: ctx.p3.token, body: { titulo: 'Cuero café premium', precio: 650, unidad: 'por pie²', categoriaId: 1 } });
     const ofCara = r.data.ofertaId;
-    await pausa(500);
+    await esperar(async () => (await avisos(ctx.e3, 'AlertaBusqueda', ofCara)).length === 1);
     check('Una publicación más cara que el precio máximo no avisa', (await avisos(ctx.e1, 'AlertaBusqueda', ofCara)).length === 0 && (await avisos(ctx.e3, 'AlertaBusqueda', ofCara)).length === 1);
 
     r = await api('GET', `/api/ofertas?id=${ctx.ofCafe}`);
@@ -86,11 +90,11 @@ export default async function correr(ctx) {
     // Bajar el precio avisa a quien la guardó; subirlo no
     r = await ctx.formulario('PUT', `/api/ofertas/${ctx.ofCafe}`, ctx.p3.token, { titulo: 'Cuero vacuno CAFE curtido', precio: 400, unidad: 'por pie²', categoriaId: 1, descripcion: 'Ideal para botas.' });
     check('El proveedor baja el precio', r.status === 200, JSON.stringify(r));
-    await pausa(500);
+    await esperar(async () => (await avisos(ctx.e1, 'FavoritoRebajado', ctx.ofCafe)).length === 1);
     const rebaja = await avisos(ctx.e1, 'FavoritoRebajado', ctx.ofCafe);
     check('…y quien la guardó recibe "Bajó de precio" (C$450 → C$400)', rebaja.length === 1 && /450\.00/.test(rebaja[0].Mensaje) && /400\.00/.test(rebaja[0].Mensaje), JSON.stringify(rebaja));
     await ctx.formulario('PUT', `/api/ofertas/${ctx.ofCafe}`, ctx.p3.token, { titulo: 'Cuero vacuno CAFE curtido', precio: 420, unidad: 'por pie²', categoriaId: 1 });
-    await pausa(400);
+    await pausa(400); // aquí no hay aviso que esperar: solo se da tiempo a que saliera uno de más
     check('Subir el precio no avisa', (await avisos(ctx.e1, 'FavoritoRebajado', ctx.ofCafe)).length === 1);
     check('Editar sin descripción la deja vacía (NULL)', (await q(`SELECT descripcion FROM ofertas WHERE oferta_id = $1`, [ctx.ofCafe]))[0].Descripcion === null);
 
