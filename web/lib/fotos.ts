@@ -35,7 +35,8 @@ const usaBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
 export function carpetaLocal(): string {
   const base = process.env.UPLOADS_DIR || path.join(os.tmpdir(), "entrelazados-uploads");
-  return path.join(path.resolve(base), "ofertas");
+  // Carpeta fuera del proyecto y solo sin Vercel Blob: que Turbopack no rastree todo el proyecto
+  return path.join(path.resolve(/*turbopackIgnore: true*/ base), "ofertas");
 }
 
 // Firma (primeros bytes) de cada formato permitido
