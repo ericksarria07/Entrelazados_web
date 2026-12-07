@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { rondasBcrypt, urlPublica, verificarCorreo } from "@/lib/config";
 import { LARGO_MINIMO_CONTRASENA, enviarEnlaceVerificacion, hashToken, nuevoToken } from "@/lib/cuentas";
 import { enTransaccion } from "@/lib/db";
+import { ubicarDepartamento } from "@/lib/departamentos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { ipDe, limite } from "@/lib/limites";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
@@ -36,6 +37,10 @@ export const POST = ruta(async (req) => {
     );
   }
 
+  // Uno de los 17 departamentos, con su nombre oficial ("leon" → "León")
+  const departamento = ubicarDepartamento(nombreDepartamento);
+  if (!departamento) throw new ErrorHttp(400, "Elige uno de los departamentos de Nicaragua.");
+
   // La contraseña se guarda cifrada con bcrypt, nunca en texto plano
   const passwordHash = await bcrypt.hash(passwordPlano, rondasBcrypt);
   const confirmar = verificarCorreo();
@@ -50,7 +55,7 @@ export const POST = ruta(async (req) => {
         `INSERT INTO departamentos (nombre_departamento) VALUES ($1)
          ON CONFLICT (nombre_departamento) DO UPDATE SET nombre_departamento = EXCLUDED.nombre_departamento
          RETURNING departamento_id`,
-        [nombreDepartamento]
+        [departamento.nombre]
       );
 
       const {

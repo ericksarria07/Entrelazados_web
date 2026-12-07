@@ -67,8 +67,8 @@ const ENCABEZADOS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Nadie puede meter el sitio en un iframe (clickjacking); igual que frame-ancestors
   { key: "X-Frame-Options", value: "DENY" },
-  // El sitio no usa cámara, micrófono, ubicación ni pagos
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  // El sitio no usa cámara, micrófono ni pagos. La ubicación, solo para marcar el negocio en /perfil
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 

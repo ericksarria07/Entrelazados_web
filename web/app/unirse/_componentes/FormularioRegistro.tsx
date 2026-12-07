@@ -4,6 +4,7 @@
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { leerJSON, REGEX_EMAIL } from "@/lib/cliente/sesion";
+import { DEPARTAMENTOS } from "@/lib/departamentos";
 
 type Rol = "Proveedor" | "Emprendedor";
 
@@ -156,7 +157,22 @@ export default function FormularioRegistro() {
           required
         />
         <Campo id="telefono" etiqueta="Teléfono WhatsApp" icono="ti-brand-whatsapp" valor={c.telefono} cambiar={cambiar} placeholder="Ej. +505 8888-8888" autoComplete="tel" required />
-        <Campo id="deptoId" etiqueta="Departamento" icono="ti-map-pin" valor={c.deptoId} cambiar={cambiar} placeholder="Ej. Managua, Masaya, León..." required />
+        <div className="form-group">
+          <label htmlFor="deptoId">Departamento</label>
+          <div className="input-wrapper">
+            <i className="ti ti-map-pin" aria-hidden="true" />
+            <select id="deptoId" className="form-control" value={c.deptoId} onChange={(e) => cambiar("deptoId", e.target.value)} required>
+              <option value="" disabled>
+                Elige tu departamento
+              </option>
+              {DEPARTAMENTOS.map((d) => (
+                <option key={d.nombre} value={d.nombre}>
+                  {d.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
         {rol === "Proveedor" ? (
           <div id="seccionProveedor" className="dynamic-section">

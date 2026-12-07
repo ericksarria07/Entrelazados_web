@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Buscador from "@/componentes/sitio/Buscador";
 import Cabecera from "@/componentes/sitio/Cabecera";
+import { RADIO, textoRadio } from "@/lib/distancias-reglas";
 
 export default function CabeceraInicio() {
-  const [radio, setRadio] = useState(30);
+  const [radio, setRadio] = useState(RADIO.maximo);
   return (
     <>
       <Cabecera>
@@ -22,14 +23,15 @@ export default function CabeceraInicio() {
           <input
             type="range"
             id="distanceRange"
-            min={5}
-            max={200}
-            step={5}
+            min={RADIO.minimo}
+            max={RADIO.maximo}
+            step={RADIO.paso}
+            aria-valuetext={textoRadio(radio)}
             value={radio}
             onChange={(e) => setRadio(Number(e.target.value))}
           />
           <span id="distanceBadge" className="distance-badge">
-            {radio}km
+            {textoRadio(radio)}
           </span>
         </div>
       </div>

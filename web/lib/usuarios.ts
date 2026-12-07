@@ -5,7 +5,9 @@
 // ==========================================================================
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ubicarDepartamento } from "@/lib/departamentos";
+import { type Punto, leerPunto } from "@/lib/distancias-reglas";
 import { ErrorHttp } from "@/lib/http";
+import { limite } from "@/lib/limites";
 import { enteroPositivo, redondearCalificacion, textoLimpio } from "@/lib/utilidades";
 
 const NO_ENCONTRADO = "Ese perfil no existe o no está disponible.";
@@ -91,6 +93,8 @@ export type PerfilCompleto = {
   NombreRazonSocial: string | null;
   TelefonoWhatsApp: string | null;
   NombreDepartamento: string | null;
+  Latitud: number | null;
+  Longitud: number | null;
   NumeroRUC: string | null;
   NombreComercial: string | null;
   TipoMateriaPrimaPrincipal: string | null;
@@ -108,6 +112,7 @@ export async function perfilCompleto(usuarioId: number): Promise<PerfilCompleto 
     `SELECT u.usuario_id AS "UsuarioID", u.correo_electronico AS "CorreoElectronico", u.tipo_rol AS "TipoRol",
             u.estado_cuenta AS "EstadoCuenta", p.nombre_razon_social AS "NombreRazonSocial",
             p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento",
+            p.latitud AS "Latitud", p.longitud AS "Longitud",
             prov.numero_ruc AS "NumeroRUC", prov.nombre_comercial AS "NombreComercial",
             prov.tipo_materia_prima_principal AS "TipoMateriaPrimaPrincipal", prov.descripcion_empresa AS "DescripcionEmpresa",
             emp.nombre_marca AS "NombreMarca", emp.especialidad_calzado AS "EspecialidadCalzado",
@@ -207,6 +212,22 @@ export async function actualizarPerfil(usuarioId: number, rol: string, cuerpo: R
   const departamento = ubicarDepartamento(textoLimpio(cuerpo.departamento));
   if (!departamento) throw new ErrorHttp(400, "Elige uno de los departamentos de Nicaragua.");
 
+  // Punto en el mapa, opcional: sin el campo no se toca, null lo borra
+  const tocaUbicacion = cuerpo.ubicacion !== undefined;
+  let punto: Punto | null = null;
+  if (tocaUbicacion && cuerpo.ubicacion !== null) {
+    punto = leerPunto(cuerpo.ubicacion);
+    if (!punto) throw new ErrorHttp(400, "Marca un punto dentro de Nicaragua.");
+    const {
+      rows: [antes],
+    } = await obtenerPool().query<{ latitud: number | null; longitud: number | null }>(
+      "SELECT latitud, longitud FROM perfiles_usuarios WHERE usuario_id = $1",
+      [usuarioId]
+    );
+    // Mover el punto muchas veces gastaría rutas y permitiría ubicar a otra persona por sus km
+    if (antes?.latitud !== punto.lat || antes?.longitud !== punto.lng) await limite("ubicacion", `u${usuarioId}`).consumir();
+  }
+
   const rolMinus = rol.toLowerCase();
   let datosRol: unknown[] | null = null;
   if (rolMinus === "proveedor") {
@@ -246,6 +267,9 @@ export async function actualizarPerfil(usuarioId: number, rol: string, cuerpo: R
          telefono_whatsapp = EXCLUDED.telefono_whatsapp, departamento_id = EXCLUDED.departamento_id`,
       [usuarioId, nombre, telefono, depto.departamento_id]
     );
+    if (tocaUbicacion) {
+      await c.query("UPDATE perfiles_usuarios SET latitud = $1, longitud = $2 WHERE usuario_id = $3", [punto?.lat ?? null, punto?.lng ?? null, usuarioId]);
+    }
     if (rolMinus === "proveedor" && datosRol) {
       await c.query(
         `INSERT INTO proveedores (usuario_id, numero_ruc, nombre_comercial, tipo_materia_prima_principal, descripcion_empresa)

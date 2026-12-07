@@ -21,7 +21,7 @@ Los proveedores publican sus materiales, y cada publicación abre una subasta. L
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
-- **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor y su **calificación**.
+- **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
 - **Subastas ganadas** en el dashboard, con un botón para coordinar la entrega por chat (de a 5, con *Anterior / Siguiente*).
@@ -378,7 +378,7 @@ npm run probar:gemini          # comprueba la clave de Gemini (Kan)
 |---|---|---|
 | **Lint y tipos** | ESLint y `tsc --noEmit` | `npm run lint` y `npm run tipos` |
 | **Unitarias** (`pruebas/unidad/`) | La lógica pura de `lib/`, sin base de datos y en menos de 1 s (ver abajo) | `npm run test:unidad` |
-| **API** (`pruebas/api/`) | Más de 450 comprobaciones de integración en 34 secciones, contra un Postgres de pruebas (ver [Pruebas de la API en Next.js](#pruebas-de-la-api-en-nextjs)) | `npm run build && npm run test:api` |
+| **API** (`pruebas/api/`) | Más de 450 comprobaciones de integración en 36 secciones, contra un Postgres de pruebas (ver [Pruebas de la API en Next.js](#pruebas-de-la-api-en-nextjs)) | `npm run build && npm run test:api` |
 | **E2E** (`pruebas/e2e/`) | Los 5 flujos clave en un navegador de verdad (publicar, pujar, cerrar el trato, chatear y editar el perfil) y la accesibilidad de 10 páginas con axe | `npm run build && npm run e2e` |
 | **Recorrido** (`pruebas/recorrido/`) | Todo el sitio con capturas, contra local o producción | `npm run recorrido` |
 
@@ -711,6 +711,22 @@ cd web
 npm run build && npm run e2e      # usa PRUEBAS_DATABASE_URL de .env.local (nunca la de producción)
 ```
 
+## Distancias por carretera
+
+Cada persona puede marcar su negocio en el mapa de **Mi Perfil** (tocando el mapa o con la ubicación del aparato). Con eso el mercado muestra los kilómetros por carretera y el tiempo en carro entre quien mira y cada proveedor, y el radio de cercanía filtra con ese número.
+
+- **Sin punto marcado** se usa la cabecera del departamento y la distancia se muestra como aproximada ("A unos 95 km…" o "En tu departamento").
+- **Quién calcula:** [openrouteservice](https://openrouteservice.org) (datos de OpenStreetMap), desde el servidor (`web/lib/distancias.ts`). Recibe solo coordenadas, sin nombres. Lo calculado se guarda 90 días en `rutas_calculadas`.
+- **Privacidad:** el punto se guarda con 4 decimales (≈ 11 m) y solo lo ven su dueño y el administrador; las demás personas reciben kilómetros enteros. Se puede cambiar 10 veces al día (`LIMITE_UBICACION`).
+- **Respaldo:** sin `RUTAS_API_KEY`, si el servicio falla o si no hay camino (Islas del Maíz), se usa la línea recta y la página lo dice.
+
+| Variable | Para qué |
+|---|---|
+| `RUTAS_API_KEY` | Llave de openrouteservice (cuenta en [account.heigit.org](https://account.heigit.org)). Se carga con `vercel env add RUTAS_API_KEY production --sensitive` |
+| `RUTAS_API_URL` | Opcional: otra dirección del mismo servicio. Las pruebas usan una simulada (`web/pruebas/api/rutas-simuladas.mjs`) |
+
+La columna `ofertas.distancia_simulada_km` (el número que antes escribía el proveedor) ya no se usa.
+
 ## Pruebas de la API en Next.js
 
 Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api.js`) se portaron a
@@ -719,7 +735,7 @@ Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api
 | Archivo | Qué hace |
 |---|---|
 | `correr.mjs` | Vacía la base de pruebas, aplica las migraciones de Drizzle, siembra, levanta `next start` en el puerto 3055 y corre las secciones activas |
-| `secciones.mjs` | Las 34 secciones en orden, cada una con `activa` y lo que `requiere` |
+| `secciones.mjs` | Las 36 secciones en orden, cada una con `activa` y lo que `requiere` |
 | `secciones/NN-*.mjs` | Una sección por archivo. Comparten estado en `ctx` (sesiones, IDs) |
 | `contexto.mjs` | `api()`, `check()`, `seccion()` y `q()` (consulta directa a la base de pruebas) |
 | `semilla.mjs` | Departamentos, `admin@prueba.com` y `antiguo@prueba.com` (contraseña en texto plano) |

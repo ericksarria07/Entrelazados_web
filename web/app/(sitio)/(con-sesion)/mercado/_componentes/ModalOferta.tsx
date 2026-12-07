@@ -44,7 +44,7 @@ function reducirFoto(archivo: File): Promise<Blob> {
 }
 
 type FotoNueva = { blob: Blob; url: string };
-const VACIO = { titulo: "", descripcion: "", precio: "", unidad: "", distancia: "", categoriaId: "" };
+const VACIO = { titulo: "", descripcion: "", precio: "", unidad: "", categoriaId: "" };
 
 export default function ModalOferta({
   editando,
@@ -65,7 +65,6 @@ export default function ModalOferta({
           descripcion: editando.Descripcion || "",
           precio: String(parseFloat(String(editando.Precio))),
           unidad: editando.UnidadMedida,
-          distancia: String(Number(editando.DistanciaSimuladaKm) || 0),
           categoriaId: String(editando.CategoriaID),
         }
       : VACIO
@@ -134,7 +133,7 @@ export default function ModalOferta({
   }
 
   async function guardar() {
-    const { titulo: t, precio: p, unidad, distancia, categoriaId } = form;
+    const { titulo: t, precio: p, unidad, categoriaId } = form;
     if (!t.trim() || !p.trim() || !unidad.trim() || !categoriaId) {
       alert("Por favor llena todos los campos obligatorios.");
       return;
@@ -146,7 +145,6 @@ export default function ModalOferta({
     datos.append("descripcion", form.descripcion.trim());
     datos.append("precio", String(parseFloat(p)));
     datos.append("unidad", unidad.trim());
-    datos.append("distancia", String(parseInt(distancia) || 0));
     datos.append("categoriaId", String(parseInt(categoriaId)));
     fotos.forEach((f, i) => datos.append("fotos", f.blob, `foto-${i + 1}.${f.blob.type === "image/webp" ? "webp" : "jpg"}`));
 
@@ -418,20 +416,6 @@ export default function ModalOferta({
             placeholder="Ej. por par, por pie², por docena"
             value={form.unidad}
             onChange={cambiar("unidad")}
-          />
-        </div>
-
-        <div className="form-group">
-          <label className="form-label" htmlFor="ofertaDistancia">
-            Distancia Simulada (Km)
-          </label>
-          <input
-            className="form-input"
-            type="number"
-            id="ofertaDistancia"
-            placeholder="Ej. 15"
-            value={form.distancia}
-            onChange={cambiar("distancia")}
           />
         </div>
 

@@ -71,7 +71,7 @@ const OPCIONES_KAN: Record<"proveedor" | "emprendedor", { saludo: string; opcion
       [
         "🗺️ Ver mapa de proveedores",
         "¿Cómo ubico curtiembres o talleres cercanos?",
-        "Ingresa a la pestaña **Mapa de Proveedores** en el Mercado para ver los talleres y curtiembres verificados en Nicaragua.",
+        "Ingresa a la pestaña **Mapa de Proveedores** en el Mercado para ver los talleres y curtiembres en Nicaragua.",
       ],
     ],
   },

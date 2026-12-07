@@ -28,7 +28,6 @@ export default function PublicarMaterial({
           categoriaId: Number(form.categoriaId),
           precio: parseFloat(form.precio),
           unidad: form.unidad.trim(),
-          distancia: 0,
           fotos: [],
         })
       );

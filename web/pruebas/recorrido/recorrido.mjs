@@ -211,7 +211,7 @@ try {
         await pg.fill('#nombreNegocio', 'Curtiembre Recorrido');
         await pg.fill('#correo', cuentas.prov);
         await pg.fill('#telefono', '88880000');
-        await pg.fill('#deptoId', 'León');
+        await pg.selectOption('#deptoId', 'León');
         await pg.fill('#nombreComercial', 'Cueros Recorrido');
         await pg.fill('#tipoMateriaPrimaPrincipal', 'Cuero vacuno');
         await pg.fill('#password', CLAVE);
@@ -227,7 +227,7 @@ try {
         await pg.fill('#nombreNegocio', 'Zapatería Recorrido');
         await pg.fill('#correo', cuentas.emp1);
         await pg.fill('#telefono', '88881111');
-        await pg.fill('#deptoId', 'Managua');
+        await pg.selectOption('#deptoId', 'Managua');
         await pg.fill('#nombreMarca', 'Calzado Recorrido');
         await pg.fill('#password', CLAVE);
         await pg.fill('#confirmPassword', CLAVE);
@@ -269,7 +269,6 @@ try {
         await pg.selectOption('#ofertaCategoria', { index: 1 });
         await pg.fill('#ofertaPrecio', '520');
         await pg.fill('#ofertaUnidad', 'por pie²');
-        await pg.fill('#ofertaDistancia', '15');
         await pg.fill('#ofertaDescripcion', 'Cuero vacuno curtido al vegetal, color café, ideal para botas y bolsos.');
         await pg.setInputFiles('#inputFotos', FOTOS);
         await pg.waitForTimeout(1500);

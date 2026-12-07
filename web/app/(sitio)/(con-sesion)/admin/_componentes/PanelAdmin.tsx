@@ -23,6 +23,7 @@ type UsuarioAdmin = {
   EstadoCuenta: string | null;
   CorreoValido: boolean;
   CorreoVerificado: boolean;
+  ProveedorVerificado: boolean;
 };
 type OfertaAdmin = { OfertaID: number; TituloMaterial: string; NombreCategoria: string | null; Precio: string; UnidadMedida: string };
 
@@ -173,6 +174,21 @@ export default function PanelAdmin() {
       }
     } catch {
       alert("Error al actualizar la cuenta.");
+    }
+  }
+
+  // La insignia "Verificado" de sus publicaciones (distinto de confirmar el correo)
+  async function cambiarVerificacion(id: number, nombre: string, verificado: boolean) {
+    const pregunta = verificado
+      ? `¿Verificar a ${nombre}? Sus publicaciones mostrarán la insignia "Verificado". Hazlo solo si comprobaste que el negocio es real.`
+      : `¿Quitarle la verificación a ${nombre}?`;
+    if (!confirm(pregunta)) return;
+    try {
+      const res = await apiAdmin(`/api/admin/usuarios/${id}/verificacion`, conJSON("PUT", { verificado }));
+      alert(await mensaje(res));
+      if (res.ok) cargarUsuarios();
+    } catch {
+      alert("Error al actualizar la verificación.");
     }
   }
 
@@ -331,6 +347,11 @@ export default function PanelAdmin() {
                       <td>#{id}</td>
                       <td>
                         <strong>{u.NombreRazonSocial || "Sin Nombre"}</strong>
+                        {u.ProveedorVerificado && (
+                          <span className="badge-status badge-activo" style={{ marginLeft: 6 }}>
+                            Verificado
+                          </span>
+                        )}
                       </td>
                       <td>
                         {u.CorreoElectronico}
@@ -383,6 +404,18 @@ export default function PanelAdmin() {
                             aria-label="Dar el correo por confirmado"
                           >
                             <i className="ti ti-mail-check" aria-hidden="true" />
+                          </button>
+                        )}
+                        {(u.TipoRol || "").toLowerCase() === "proveedor" && (
+                          <button
+                            onClick={() => cambiarVerificacion(id, u.NombreRazonSocial || `#${id}`, !u.ProveedorVerificado)}
+                            className="btn-action btn-correo"
+                            style={{ marginLeft: 4 }}
+                            title={u.ProveedorVerificado ? "Quitar la verificación" : "Verificar proveedor"}
+                            aria-label={u.ProveedorVerificado ? "Quitar la verificación" : "Verificar proveedor"}
+                            data-verificar={id}
+                          >
+                            <i className={`ti ${u.ProveedorVerificado ? "ti-shield-off" : "ti-shield-check"}`} aria-hidden="true" />
                           </button>
                         )}
                         <button

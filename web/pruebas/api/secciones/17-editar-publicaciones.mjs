@@ -45,8 +45,8 @@ export default async function correr(ctx) {
 
     r = await ctx.formulario('PUT', `/api/ofertas/${ctx.ofEditar}`, ctx.p3.token, { ...cambios, fotosQuitar: JSON.stringify([fotoA]) }, [{ datos: ctx.PNG, tipo: 'image/png', nombre: 'c.png' }]);
     check('El dueño cambia datos, quita una foto y agrega otra', r.status === 200 && r.data.fotos.length === 2 && r.data.fotos[0] === fotoB && !r.data.fotos.includes(fotoA), JSON.stringify(r));
-    const filaEditada = (await q(`SELECT titulo_material, precio, categoria_id, distancia_simulada_km FROM ofertas WHERE oferta_id = $1`, [ctx.ofEditar]))[0];
-    check('…los datos nuevos quedan guardados', filaEditada.TituloMaterial === cambios.titulo && Number(filaEditada.Precio) === 110 && filaEditada.CategoriaID === 2 && filaEditada.DistanciaSimuladaKm === 5, JSON.stringify(filaEditada));
+    const filaEditada = (await q(`SELECT titulo_material, precio, categoria_id FROM ofertas WHERE oferta_id = $1`, [ctx.ofEditar]))[0];
+    check('…los datos nuevos quedan guardados', filaEditada.TituloMaterial === cambios.titulo && Number(filaEditada.Precio) === 110 && filaEditada.CategoriaID === 2, JSON.stringify(filaEditada));
     check('…la foto quitada se borra del disco', (await fetch(B + fotoA)).status === 404 && (await fetch(B + r.data.fotos[1])).status === 200);
     const principales = await q(`SELECT foto_url FROM fotos_ofertas WHERE oferta_id = $1 AND es_principal = true`, [ctx.ofEditar]);
     check('…y la que queda primero pasa a ser la principal (solo una)', principales.length === 1 && principales[0].FotoURL === fotoB, JSON.stringify(principales));

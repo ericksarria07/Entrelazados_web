@@ -573,3 +573,19 @@
 :global(html[data-tema="oscuro"]) .pagina :global(.perfil-aviso) {
     color: #8fd19e;
 }
+
+/* Marcar la ubicación del negocio */
+.pagina :global(.ubicacion-botones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0;
+}
+
+.pagina :global(.mapa-ubicacion) {
+    height: 320px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    /* Los controles de Leaflet (z-index 1000) no tapan la cabecera ni las ventanas */
+    isolation: isolate;
+}

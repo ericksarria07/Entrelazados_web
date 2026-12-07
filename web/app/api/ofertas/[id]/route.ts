@@ -81,9 +81,9 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       urlsNuevas = await guardarFotos(fotos);
       await c.query(
         `UPDATE ofertas SET titulo_material = $1, descripcion = $2, categoria_id = $3, precio = $4,
-                            unidad_medida = $5, distancia_simulada_km = $6
-         WHERE oferta_id = $7`,
-        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, datos.distancia, ofertaId]
+                            unidad_medida = $5
+         WHERE oferta_id = $6`,
+        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, ofertaId]
       );
       if (antiguasQuedan.length !== antiguas.length) {
         await c.query("UPDATE ofertas SET fotos = $1 WHERE oferta_id = $2", [JSON.stringify(antiguasQuedan), ofertaId]);

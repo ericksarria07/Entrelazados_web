@@ -15,6 +15,7 @@
 import { after } from "next/server";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
+import { distanciasA } from "@/lib/distancias";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { urlsDeFotos } from "@/lib/ofertas";
 import { type Paginacion, cordobas, enteroPositivo, redondearCalificacion, respuestaPaginada } from "@/lib/utilidades";
@@ -38,7 +39,9 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
   const { rows } = await pool.query(
     `SELECT o.oferta_id AS "OfertaID", o.proveedor_id AS "ProveedorID", o.titulo_material AS "TituloMaterial",
             o.descripcion AS "Descripcion", o.precio AS "Precio", o.unidad_medida AS "UnidadMedida",
-            o.distancia_simulada_km AS "DistanciaSimuladaKm", o.categoria_id AS "CategoriaID",
+            EXISTS (SELECT 1 FROM verificaciones_antifraude v
+                    WHERE v.usuario_id = o.proveedor_id AND v.estado_final = 'Verificado') AS "ProveedorVerificado",
+            d.nombre_departamento AS "Departamento", o.categoria_id AS "CategoriaID",
             c.nombre_categoria AS "NombreCategoria", o.fecha_publicacion AS "FechaPublicacion", f.fecha_guardado AS "FechaGuardado",
             COALESCE(pr.nombre_razon_social, 'Proveedor') AS "NombreProveedor",
             cal.promedio AS "CalificacionProveedor", COALESCE(cal.total, 0) AS "TotalCalificaciones"
@@ -46,6 +49,7 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
      JOIN ofertas o ON o.oferta_id = f.oferta_id
      JOIN categorias_materiales c ON c.categoria_id = o.categoria_id
      LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = o.proveedor_id
+     LEFT JOIN departamentos d ON d.departamento_id = pr.departamento_id
      LEFT JOIN (SELECT calificado_id, avg(puntuacion) AS promedio, count(*)::int AS total
                 FROM calificaciones GROUP BY calificado_id) cal ON cal.calificado_id = o.proveedor_id
      WHERE f.usuario_id = $1
@@ -54,11 +58,13 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
     [usuarioId, pag ? pag.porPagina : 100, pag ? pag.offset : 0]
   );
   const fotos = await urlsDeFotos(rows.map((o) => o.OfertaID));
+  const distancias = await distanciasA(usuarioId, rows.map((o) => o.ProveedorID));
   const lista = rows.map((o) => ({
     ...o,
     Fotos: fotos.get(o.OfertaID) || [],
     CalificacionProveedor: redondearCalificacion(o.CalificacionProveedor),
     TotalCalificaciones: Number(o.TotalCalificaciones),
+    Distancia: distancias.get(o.ProveedorID) ?? null,
   }));
   if (!pag) return lista;
   const {

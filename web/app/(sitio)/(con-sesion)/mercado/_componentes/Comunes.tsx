@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { Oferta, Pagina } from "./tipos";
 import FotoOferta from "@/componentes/FotoOferta";
+import { textoDistancia } from "@/lib/distancias-reglas";
 
 export function Paginacion({ datos, ir }: { datos: Pagina<unknown> | null; ir: (p: number) => void }) {
   if (!datos || datos.total === 0 || datos.paginas <= 1) return null;
@@ -82,13 +83,22 @@ export function TarjetaOferta({
           <h3 className="listing-name">{oferta.TituloMaterial}</h3>
           <div className="listing-sub">
             <EnlacePerfil id={oferta.ProveedorID} nombre={oferta.NombreProveedor || "Proveedor local"} /> ·{" "}
-            <Estrellas promedio={oferta.CalificacionProveedor} total={oferta.TotalCalificaciones} /> · Ubicado a{" "}
-            {Number(oferta.DistanciaSimuladaKm) || 0} km
+            <Estrellas promedio={oferta.CalificacionProveedor} total={oferta.TotalCalificaciones} />
+            {oferta.Departamento && ` · ${oferta.Departamento}`}
+            {oferta.Distancia && (
+              <>
+                {" · "}
+                {/* Espacio duro entre el número y su unidad: "1 h" no se parte en dos líneas */}
+                <span className="listing-distancia">{textoDistancia(oferta.Distancia).replace(/(\d) (km|h|min)/g, "$1\u00a0$2")}</span>
+              </>
+            )}
           </div>
           <div className="listing-badges">
-            <span className="badge badge-verified">
-              <i className="ti ti-shield-check" style={{ fontSize: 10 }} aria-hidden="true" /> Verificado
-            </span>
+            {oferta.ProveedorVerificado && (
+              <span className="badge badge-verified" title="La administración de EntreLazados verificó a este proveedor">
+                <i className="ti ti-shield-check" style={{ fontSize: 10 }} aria-hidden="true" /> Verificado
+              </span>
+            )}
             <span className="badge badge-mat">{oferta.NombreCategoria}</span>
             {fotos.length > 0 && (
               <span className="badge badge-mat">

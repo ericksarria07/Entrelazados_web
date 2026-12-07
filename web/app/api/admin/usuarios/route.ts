@@ -24,6 +24,7 @@ export const GET = ruta(async (req) => {
     FROM usuarios u
     LEFT JOIN perfiles_usuarios p ON u.usuario_id = p.usuario_id
     LEFT JOIN departamentos d ON p.departamento_id = d.departamento_id
+    LEFT JOIN verificaciones_antifraude v ON v.usuario_id = u.usuario_id
     ${where}`;
   const paramsFiltro = [...params];
   const limite = pag ? `LIMIT ${p(pag.porPagina)} OFFSET ${p(pag.offset)}` : "";
@@ -32,7 +33,8 @@ export const GET = ruta(async (req) => {
   const { rows } = await pool.query(
     `SELECT u.usuario_id AS "UsuarioID", u.correo_electronico AS "CorreoElectronico", u.tipo_rol AS "TipoRol",
             COALESCE(u.estado_cuenta, 'Activo') AS "EstadoCuenta", u.fecha_registro AS "FechaCreacion",
-            u.correo_verificado AS "CorreoVerificado", p.nombre_razon_social AS "NombreRazonSocial",
+            u.correo_verificado AS "CorreoVerificado",
+            COALESCE(v.estado_final = 'Verificado', false) AS "ProveedorVerificado", p.nombre_razon_social AS "NombreRazonSocial",
             p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento"
      ${desde}
      ORDER BY u.usuario_id DESC

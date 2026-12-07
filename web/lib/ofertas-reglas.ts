@@ -15,7 +15,6 @@ export type DatosOferta = {
   unidad: string;
   precio: number;
   categoriaId: number;
-  distancia: number;
   descripcion: string | null;
 };
 
@@ -34,6 +33,5 @@ export function validarOferta(body: Record<string, unknown>): { error: string } 
   if (descripcion.length > LARGO_DESCRIPCION) {
     return { error: `La descripción puede tener como máximo ${LARGO_DESCRIPCION} caracteres.` };
   }
-  const distancia = Math.max(0, Math.min(10000, Math.round(Number(body.distancia) || 0)));
-  return { titulo, unidad, precio, categoriaId, distancia, descripcion: descripcion || null };
+  return { titulo, unidad, precio, categoriaId, descripcion: descripcion || null };
 }

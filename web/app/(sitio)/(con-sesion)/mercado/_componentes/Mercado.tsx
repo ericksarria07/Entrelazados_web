@@ -6,12 +6,14 @@
 //   #tab-auctions, #tab-favorites, #tab-map   abre esa pestaña (enlaces de las notificaciones)
 // ==========================================================================
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import { useEventoTiempoReal, useSitio } from "@/componentes/sitio/ProveedorSitio";
 import { api, conJSON } from "@/lib/cliente/api";
 import { buscarCategoriaPorTexto, useCategorias } from "@/lib/cliente/categorias";
+import { RADIO, textoRadio } from "@/lib/distancias-reglas";
 import { Paginacion, TarjetaOferta } from "./Comunes";
 import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
@@ -47,7 +49,7 @@ export default function Mercado() {
   // ---------------------------------------------------------------- FILTROS
   const [texto, setTexto] = useState(() => params.get("q") ?? "");
   const [categoria, setCategoria] = useState<string | null>(null); // null hasta tener las categorías
-  const [km, setKm] = useState(() => Number(params.get("radio")) || 30);
+  const [km, setKm] = useState(() => Number(params.get("radio")) || RADIO.maximo);
   const [filtros, setFiltros] = useState<{
     q: string;
     categoria: string;
@@ -169,7 +171,7 @@ export default function Mercado() {
     p.set("pagina", String(paginaOfertas));
     p.set("porPagina", String(POR_PAGINA_OFERTAS));
     if (filtroFijo) p.set(filtroFijo.tipo === "oferta" ? "id" : "proveedorId", String(filtroFijo.id));
-    else p.set("maxKm", String(filtros.km));
+    else if (filtros.km < RADIO.maximo) p.set("maxKm", String(filtros.km));
     api(`/api/ofertas?${p}`)
       .then((r) => {
         if (!r.ok) throw new Error("Error backend");
@@ -479,9 +481,10 @@ export default function Mercado() {
                 <input
                   type="range"
                   id="range-km"
-                  min={5}
-                  max={200}
-                  step={5}
+                  min={RADIO.minimo}
+                  max={RADIO.maximo}
+                  step={RADIO.paso}
+                  aria-valuetext={textoRadio(km)}
                   value={km}
                   aria-describedby="range-val"
                   onChange={(e) => {
@@ -491,7 +494,7 @@ export default function Mercado() {
                   }}
                 />
                 <span className="range-val" id="range-val">
-                  {km}km
+                  {textoRadio(km)}
                 </span>
               </div>
               <div
@@ -529,6 +532,12 @@ export default function Mercado() {
               Ver todas las publicaciones
             </button>
           </div>
+          {ofertas?.datos.some((o) => o.Distancia && !o.Distancia.miPuntoMarcado) && (
+            <p className="nota-distancia" id="aviso-ubicacion">
+              <i className="ti ti-map-pin-question" aria-hidden="true" /> Medimos desde la cabecera de tu departamento.{" "}
+              <Link href="/perfil">Marca tu ubicación en tu perfil</Link> para ver distancias exactas.
+            </p>
+          )}
           <div className="listings" id="contenedor-ofertas">
             {errorOfertas ? (
               <p style={{ textAlign: "center", color: "#c92a2a", padding: 20 }}>Error al conectar con la base de datos.</p>
@@ -549,12 +558,17 @@ export default function Mercado() {
                   ? filtroFijo.tipo === "oferta"
                     ? "Esa publicación ya no está disponible."
                     : "Este proveedor no tiene publicaciones por ahora."
-                  : `No hay ofertas disponibles que coincidan con tus filtros dentro de un radio de ${km}km.`}
+                  : `No hay ofertas disponibles que coincidan con tus filtros${km < RADIO.maximo ? ` a ${km} km o menos de ti` : ""}.`}
               </p>
             ) : (
               ofertas.datos.map(tarjeta)
             )}
           </div>
+          {ofertas?.datos.some((o) => o.Distancia?.porCarretera) && (
+            <p className="nota-distancia">
+              Rutas: © openrouteservice.org by HeiGIT · Datos del mapa © colaboradores de OpenStreetMap
+            </p>
+          )}
           <div className="paginacion" id="paginacion-ofertas">
             {!errorOfertas && (
               <Paginacion

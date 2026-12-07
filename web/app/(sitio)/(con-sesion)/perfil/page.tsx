@@ -47,6 +47,7 @@ export default async function PaginaPerfil() {
     nombre: data.NombreRazonSocial || "",
     telefono: data.TelefonoWhatsApp || "",
     departamento: ubicarDepartamento(data.NombreDepartamento)?.nombre ?? "",
+    ubicacion: data.Latitud !== null && data.Longitud !== null ? { lat: data.Latitud, lng: data.Longitud } : null,
     numeroRuc: data.NumeroRUC || "",
     nombreComercial: data.NombreComercial || "",
     tipoMateriaPrimaPrincipal: data.TipoMateriaPrimaPrincipal || "",
@@ -103,7 +104,7 @@ export default async function PaginaPerfil() {
             </div>
 
             <div className="profile-body">
-              <EditarPerfil datos={editables} departamentos={DEPARTAMENTOS.map((d) => d.nombre)}>
+              <EditarPerfil datos={editables} departamentos={DEPARTAMENTOS.map(({ nombre, lat, lng }) => ({ nombre, lat, lng }))}>
                 <div className="section-header">
                   <i className="ti ti-user-check" aria-hidden="true" /> Información General
                 </div>
@@ -116,6 +117,11 @@ export default async function PaginaPerfil() {
                     valor={data.TelefonoWhatsApp || "No especificado"}
                   />
                   <Dato icono="ti-map-pin" etiqueta="Departamento" valor={departamento} />
+                  <Dato
+                    icono="ti-map-pin-check"
+                    etiqueta="Ubicación para las distancias"
+                    valor={editables.ubicacion ? "Marcada en el mapa" : "Sin marcar: usamos la cabecera de tu departamento"}
+                  />
                 </div>
 
                 {rol === "proveedor" && (

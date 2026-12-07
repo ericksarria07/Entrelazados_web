@@ -120,7 +120,7 @@ export default async function PaginaInicio() {
               alt="Trabajador de Cuero"
             />
             <Link href="/mercado" className="amazon-card-link">
-              Conocer Proveedores Verificados
+              Conocer a los Proveedores
             </Link>
           </div>
         </div>

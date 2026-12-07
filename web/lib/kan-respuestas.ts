@@ -43,7 +43,7 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["cómo busco materia prima", "buscar materia prima"],
     respuesta:
-      "Para buscar materia prima, ve a la pestaña **'Mercado'** en la plataforma. Ahí encontrarás categorías como cuero, suelas, herrajes e hilos publicadas por proveedores nicaragüenses verificados, ordenadas por precio y cercanía.",
+      "Para buscar materia prima, ve a la pestaña **'Mercado'** en la plataforma. Ahí encontrarás categorías como cuero, suelas, herrajes e hilos publicadas por proveedores nicaragüenses, con su distancia hasta ti.",
   },
   {
     frases: [
@@ -57,7 +57,7 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["insumos cerca", "radio de envíos", "distancia"],
     respuesta:
-      "EntreLazados toma tu departamento registrado y calcula una distancia simulada en kilómetros respecto a la ubicación del proveedor. Puedes ajustar el control deslizante de 'Radio de Cercanía' en la barra superior para encontrar proveedores más próximos.",
+      "EntreLazados mide los kilómetros **por carretera** desde tu ubicación hasta la del proveedor. Marca tu punto en el mapa de tu **Perfil** para que sea exacta; si no, se usa la cabecera de tu departamento. El costo del envío se acuerda con el proveedor. Con el control 'Radio de Cercanía' ves solo a los más próximos.",
   },
   {
     frases: ["funcionan las pujas", "pujas en las subastas"],
