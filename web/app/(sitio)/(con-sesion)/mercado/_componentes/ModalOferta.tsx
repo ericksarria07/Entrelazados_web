@@ -87,7 +87,10 @@ export default function ModalOferta({
   });
 
   useEffect(() => {
-    const t = setTimeout(() => titulo.current?.focus(), 50);
+    // Si la persona ya eligió otro campo, no se le quita el foco (lo que escribe caería en el título)
+    const t = setTimeout(() => {
+      if (!caja.current?.contains(document.activeElement)) titulo.current?.focus();
+    }, 50);
     // Al cerrar se liberan las vistas previas
     return () => {
       clearTimeout(t);
