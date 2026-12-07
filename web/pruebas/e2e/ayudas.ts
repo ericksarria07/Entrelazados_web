@@ -1,5 +1,6 @@
 // Ayudas compartidas por las pruebas E2E: crear cuentas directo en la base de pruebas
 // e iniciar sesión por el formulario, cada persona en su propio navegador (contexto).
+import { randomUUID } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import pg from "pg";
@@ -22,8 +23,12 @@ export async function cerrarBase() {
 
 export type Cuenta = { id: number; email: string; nombre: string };
 
+// Distinto en cada llamada: si el CI reintenta una prueba, la base conserva lo del primer
+// intento y repetir un correo (único) o un título haría fallar también el reintento
+export const sufijo = () => randomUUID().slice(0, 8);
+
 export async function crearCuenta(rol: "Proveedor" | "Emprendedor", nombre: string, depto: number): Promise<Cuenta> {
-  const email = `${nombre.toLowerCase().replace(/\s+/g, ".")}@e2e.example.com`;
+  const email = `${nombre.toLowerCase().replace(/\s+/g, ".")}.${sufijo()}@e2e.example.com`;
   const [{ usuario_id: id }] = await q<{ usuario_id: number }>(
     `INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado)
      VALUES ($1, $2, $3, 'Activo', true) RETURNING usuario_id`,

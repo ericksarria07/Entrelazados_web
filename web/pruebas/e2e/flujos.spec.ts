@@ -9,15 +9,16 @@
 // Cada persona usa su propio navegador (contexto) con su cookie de sesión.
 // ==========================================================================
 import { expect, test, type Page } from "@playwright/test";
-import { type Cuenta, cerrarBase, crearCuenta, entrar, q } from "./ayudas";
+import { type Cuenta, cerrarBase, crearCuenta, entrar, q, sufijo } from "./ayudas";
 
 let proveedor: Cuenta, comprador1: Cuenta, comprador2: Cuenta;
 let pProveedor: Page, pComprador1: Page, pComprador2: Page;
 let subastaId = 0;
-const TITULO = "Cuero vacuno E2E";
+let TITULO = "";
 
 test.describe.serial("Flujos clave", () => {
   test.beforeAll(async ({ browser }) => {
+    TITULO = `Cuero vacuno E2E ${sufijo()}`;
     proveedor = await crearCuenta("Proveedor", "Curtiembre E2E", 2);
     comprador1 = await crearCuenta("Emprendedor", "Zapateria Uno E2E", 1);
     comprador2 = await crearCuenta("Emprendedor", "Zapateria Dos E2E", 3);
@@ -51,6 +52,31 @@ test.describe.serial("Flujos clave", () => {
     );
     expect(s, "la oferta abre su subasta").toBeTruthy();
     subastaId = s.subasta_id;
+  });
+
+  // La ventana enfocaba el título a los 50 ms aunque la persona ya estuviera en otro campo:
+  // lo que escribía en la descripción terminaba pegado al título
+  test("1b. Al abrir la ventana de publicar, el foco no salta si ya se eligió un campo", async () => {
+    const p = pProveedor;
+    await p.goto("/mercado");
+    // Elige la descripción en cuanto la ventana aparece, antes de esos 50 ms
+    await p.evaluate(() => {
+      const observador = new MutationObserver(() => {
+        const campo = document.getElementById("ofertaDescripcion");
+        if (!campo) return;
+        observador.disconnect();
+        campo.focus();
+      });
+      observador.observe(document.body, { childList: true, subtree: true });
+    });
+    await p.click("#btn-publicar-modal");
+    await expect(p.locator("#ofertaDescripcion")).toBeVisible();
+    await p.waitForTimeout(300);
+    await expect(p.locator("#ofertaDescripcion")).toBeFocused({ timeout: 1 });
+    // Si no se eligió ninguno, empieza en el título
+    await p.reload();
+    await p.click("#btn-publicar-modal");
+    await expect(p.locator("#ofertaTitulo")).toBeFocused();
   });
 
   test("2. Dos emprendedores pujan y el segundo supera al primero", async () => {
