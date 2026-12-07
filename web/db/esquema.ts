@@ -21,6 +21,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
   numeric,
@@ -80,8 +81,29 @@ export const perfilesUsuarios = pgTable(
     departamentoId: integer().notNull().references(() => departamentos.departamentoId),
     direccionExacta: varchar({ length: 255 }),
     fotoPerfilUrl: varchar({ length: 255 }),
+    // Punto que la persona marcó en el mapa (opcional, 4 decimales ≈ 11 m). Nunca se le
+    // muestra a otra persona: solo sirve para calcular distancias (lib/distancias.ts)
+    latitud: doublePrecision(),
+    longitud: doublePrecision(),
   },
-  (t) => [index("idx_perfiles_departamento").on(t.departamentoId)]
+  (t) => [
+    index("idx_perfiles_departamento").on(t.departamentoId),
+    check("perfiles_usuarios_ubicacion_check", sql`(${t.latitud} IS NULL) = (${t.longitud} IS NULL)`),
+  ]
+);
+
+// Distancias por carretera ya calculadas (lib/distancias.ts), para no pedir dos veces la misma.
+// origen y destino son "lat,lng"; metros NULL = no hay camino. Se borran a los 90 días.
+export const rutasCalculadas = pgTable(
+  "rutas_calculadas",
+  {
+    origen: varchar({ length: 24 }).notNull(),
+    destino: varchar({ length: 24 }).notNull(),
+    metros: integer(),
+    segundos: integer(),
+    calculadaEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.origen, t.destino] }), index("idx_rutas_calculadas_fecha").on(t.calculadaEn)]
 );
 
 export const proveedores = pgTable("proveedores", {
@@ -153,6 +175,7 @@ export const ofertas = pgTable(
     categoriaId: integer().notNull().references(() => categoriasMateriales.categoriaId),
     precio: dinero().notNull(),
     unidadMedida: varchar({ length: 30 }).notNull(),
+    // Ya no se usa (la escribía el proveedor): la distancia se calcula en lib/distancias.ts
     distanciaSimuladaKm: integer().notNull(),
     fechaPublicacion: fecha().defaultNow(),
     fotos: text(),

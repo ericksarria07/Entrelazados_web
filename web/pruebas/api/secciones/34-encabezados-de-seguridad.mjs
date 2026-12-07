@@ -32,8 +32,8 @@ export default async function correr() {
         check(`${ruta}: X-Content-Type-Options: nosniff`, h.get('x-content-type-options') === 'nosniff');
         check(`${ruta}: X-Frame-Options: DENY`, h.get('x-frame-options') === 'DENY');
         check(`${ruta}: Referrer-Policy: strict-origin-when-cross-origin`, h.get('referrer-policy') === 'strict-origin-when-cross-origin');
-        check(`${ruta}: Permissions-Policy apaga cámara, micrófono y ubicación`,
-            /camera=\(\)/.test(h.get('permissions-policy') ?? '') && /microphone=\(\)/.test(h.get('permissions-policy') ?? '') && /geolocation=\(\)/.test(h.get('permissions-policy') ?? ''),
+        check(`${ruta}: Permissions-Policy apaga cámara y micrófono, y deja la ubicación solo al propio sitio`,
+            /camera=\(\)/.test(h.get('permissions-policy') ?? '') && /microphone=\(\)/.test(h.get('permissions-policy') ?? '') && /geolocation=\(self\)/.test(h.get('permissions-policy') ?? ''),
             h.get('permissions-policy'));
     }
 

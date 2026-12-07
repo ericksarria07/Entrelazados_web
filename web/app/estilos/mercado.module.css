@@ -247,6 +247,7 @@
 }
 
 .pagina :global(.range-val) {
+    white-space: nowrap;
     font-size: 13px;
     font-weight: 700;
     color: var(--color-principal);
@@ -1305,4 +1306,21 @@
         width: 100%;
         justify-content: center;
     }
+}
+
+/* Desde dónde se mide la distancia y de quién son las rutas */
+.pagina :global(.nota-distancia) {
+    background: var(--bg-card, #fff);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    margin: 12px 0;
+    font-size: 12px;
+}
+
+.pagina :global(.nota-distancia a) {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
 }

@@ -29,6 +29,13 @@
       "when": 1795564183005,
       "tag": "0003_version_sesion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796684216200,
+      "tag": "0004_ubicacion_y_rutas",
+      "breakpoints": true
     }
   ]
 }

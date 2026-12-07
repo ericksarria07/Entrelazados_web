@@ -397,11 +397,11 @@ paths:
     get:
       tags: [Ofertas]
       summary: Listar publicaciones
-      description: De la más reciente a la más antigua. Sin `pagina` devuelve la lista completa; con `pagina` devuelve una página.
+      description: De la más reciente a la más antigua. Sin `pagina` devuelve la lista completa; con `pagina` devuelve una página. La sesión es opcional; con ella, cada publicación trae `Distancia` desde tu ubicación.
       parameters:
         - { name: q, in: query, description: Texto en el título o la descripción, schema: { type: string } }
         - { name: categoria, in: query, description: ID de la categoría, schema: { type: integer } }
-        - { name: maxKm, in: query, description: Distancia máxima en km, schema: { type: number } }
+        - { name: maxKm, in: query, description: "Distancia máxima en km desde tu ubicación. Solo filtra con sesión", schema: { type: number } }
         - { name: proveedorId, in: query, schema: { type: integer } }
         - { name: id, in: query, description: "Una sola publicación (p. ej. desde una notificación)", schema: { type: integer } }
         - $ref: "#/components/parameters/Pagina"
@@ -916,6 +916,13 @@ paths:
               required: [nombre, telefono, departamento]
               properties:
                 nombre: { type: string, minLength: 2, maxLength: 150 }
+                ubicacion:
+                  type: [object, "null"]
+                  description: Punto del negocio dentro de Nicaragua (10 cambios al día). Sin el campo no cambia; null lo borra. Solo lo ven su dueño y el administrador.
+                  required: [lat, lng]
+                  properties:
+                    lat: { type: number, example: 12.1364 }
+                    lng: { type: number, example: -86.2514 }
                 telefono: { type: string, maxLength: 20, pattern: "^[0-9+\\-() ]+$", example: "+505 8888-8888" }
                 departamento: { type: string, description: Uno de los 17 departamentos de Nicaragua, example: León }
                 numeroRuc: { type: string, maxLength: 50, description: Solo proveedor }
@@ -1466,6 +1473,30 @@ paths:
         "403": { $ref: "#/components/responses/SoloAdmin" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
 
+  /api/admin/usuarios/{id}/verificacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Dar o quitar la insignia "Verificado" a un proveedor
+      description: La insignia sale en sus publicaciones. No cambia la confirmación del correo.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verificado]
+              properties:
+                verificado: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { description: Falta `verificado` o la cuenta no es de un proveedor }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
   /api/admin/usuarios/{id}/estado:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -1707,7 +1738,6 @@ components:
         precio: { type: number, exclusiveMinimum: 0, example: 450 }
         unidad: { type: string, maxLength: 30, example: pie² }
         categoriaId: { type: integer, example: 1 }
-        distancia: { type: number, description: Distancia en km, example: 12 }
         fotos:
           type: array
           maxItems: 5
@@ -1723,7 +1753,18 @@ components:
         Descripcion: { type: [string, "null"] }
         Precio: { type: number }
         UnidadMedida: { type: string }
-        DistanciaSimuladaKm: { type: number }
+        ProveedorVerificado: { type: boolean, description: Un administrador verificó al proveedor }
+        Departamento: { type: [string, "null"], description: Departamento del proveedor }
+        Distancia:
+          type: [object, "null"]
+          description: Desde quien mira hasta el proveedor. Null sin sesión, en las propias o si no se reconoce la ubicación
+          properties:
+            km: { type: integer, example: 95 }
+            minutos: { type: [integer, "null"], description: En carro, example: 92 }
+            porCarretera: { type: boolean, description: "false = línea recta" }
+            aproximada: { type: boolean, description: A alguno de los dos le falta marcar su punto en el mapa }
+            mismoDepartamento: { type: boolean }
+            miPuntoMarcado: { type: boolean }
         CategoriaID: { type: integer }
         NombreCategoria: { type: string }
         FechaPublicacion: { type: string, format: date-time }

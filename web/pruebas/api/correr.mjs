@@ -24,6 +24,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import { B, PUERTO, cerrarBase, check, conSslVerificado, conectarBase, informe, seccion } from './contexto.mjs';
 import { SECCIONES } from './secciones.mjs';
+import { PUERTO_RUTAS, iniciarRutas } from './rutas-simuladas.mjs';
 import { sembrar } from './semilla.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -78,6 +79,7 @@ await sembrar(pool);
 
 // ----------------------------------------------------------------- 2. servidor
 console.log(`2/3 Next.js en el puerto ${PUERTO} (log: ${LOG_SERVIDOR})`);
+const rutas = await iniciarRutas();
 const log = fs.openSync(LOG_SERVIDOR, 'w');
 const servidor = spawn(path.join(WEB, 'node_modules', '.bin', 'next'), ['start', '-p', String(PUERTO)], {
     cwd: WEB,
@@ -89,6 +91,8 @@ const servidor = spawn(path.join(WEB, 'node_modules', '.bin', 'next'), ['start',
         // Las mismas variables que recibía Express en backend/pruebas/correr_pruebas.js
         JWT_SECRET: 'secreto-de-pruebas-local',
         GEMINI_API_KEY: 'sin-clave',
+        // Distancias por carretera: un servicio simulado, nunca el real
+        RUTAS_API_KEY: 'llave-de-pruebas', RUTAS_API_URL: `http://127.0.0.1:${PUERTO_RUTAS}/matrix`,
         EMAIL_USER: '', EMAIL_PASS: '', APP_URL: '', VERIFICAR_CORREO: '1',
         // El cierre de subastas lo controlan las pruebas con la ruta del admin (sección 15)
         // Canales de Ably solo de esta corrida (no se mezclan con otras ni con producción)
@@ -110,7 +114,7 @@ try {
     const salud = await fetch(`${B}/api/salud`).then(async (r) => ({ status: r.status, data: await r.json() }), (e) => ({ error: e.message }));
     check('Next.js responde /api/salud contra la base de pruebas', salud.status === 200 && salud.data?.bd === 'ok', JSON.stringify(salud));
 
-    const ctx = {};
+    const ctx = { rutas };
     for (const s of aCorrer) {
         const { default: correr } = await import(`./secciones/${s.archivo}`);
         try {
@@ -130,6 +134,7 @@ try {
     console.error('❌ ' + err.message);
 } finally {
     servidor.kill();
+    rutas.cerrar();
     await cerrarBase();
 }
 if (codigo) console.error(`Log del servidor: ${LOG_SERVIDOR}`);

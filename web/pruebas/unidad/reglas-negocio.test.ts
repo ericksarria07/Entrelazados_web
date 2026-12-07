@@ -9,7 +9,7 @@ import { nombreLote } from "../../lib/lotes.ts";
 import { DIAS_SUBASTA, PRECIO_MAXIMO, validarOferta } from "../../lib/ofertas-reglas.ts";
 import { ESTADOS_ORIGEN, loteDelTrato } from "../../lib/tratos-estados.ts";
 
-const ofertaValida = { titulo: "  Cuero vacuno  ", precio: "450", unidad: " pie² ", categoriaId: "1", distancia: "12.4" };
+const ofertaValida = { titulo: "  Cuero vacuno  ", precio: "450", unidad: " pie² ", categoriaId: "1" };
 // validarOferta devuelve { error } o los datos: para leer el error sin pelear con los tipos
 const error = (r: ReturnType<typeof validarOferta>) => ("error" in r ? r.error : undefined);
 const datos = (r: ReturnType<typeof validarOferta>) => {
@@ -23,7 +23,6 @@ test("validarOferta limpia y convierte los datos de una publicación correcta", 
     unidad: "pie²",
     precio: 450,
     categoriaId: 1,
-    distancia: 12,
     descripcion: null,
   });
 });
@@ -54,12 +53,6 @@ test("validarOferta rechaza precios que no son mayores que 0 o que no caben en l
     assert.match(error(validarOferta({ ...ofertaValida, precio })) ?? "", /precio/, precio);
   }
   assert.equal(datos(validarOferta({ ...ofertaValida, precio: String(PRECIO_MAXIMO) })).precio, PRECIO_MAXIMO);
-});
-
-test("validarOferta deja la distancia entre 0 y 10 000 km", () => {
-  assert.equal(datos(validarOferta({ ...ofertaValida, distancia: "-30" })).distancia, 0);
-  assert.equal(datos(validarOferta({ ...ofertaValida, distancia: "999999" })).distancia, 10000);
-  assert.equal(datos(validarOferta({ ...ofertaValida, distancia: undefined })).distancia, 0);
 });
 
 test("una subasta dura de 1 a 14 días (7 por defecto)", () => {

@@ -21,8 +21,6 @@ export default async function correr(ctx) {
     check('Un "%" en la búsqueda se toma literal (no trae todo)', r.data.total === 0, JSON.stringify(r.data.total));
     r = await api('GET', '/api/ofertas?pagina=1&porPagina=50&categoria=2');
     check('Filtrar por categoría', r.data.total >= 1 && r.data.datos.every(o => o.CategoriaID === 2));
-    r = await api('GET', '/api/ofertas?pagina=1&porPagina=50&maxKm=4');
-    check('Filtrar por distancia máxima', r.data.datos.every(o => o.DistanciaSimuladaKm <= 4) && r.data.total === (await q(`SELECT count(*)::int n FROM ofertas WHERE distancia_simulada_km <= 4`))[0].n);
     r = await api('GET', `/api/ofertas?proveedorId=${ctx.p3.id}`);
     check('Sin ?pagina devuelve la lista (filtrada por proveedor) con su nombre', Array.isArray(r.data) && r.data.length === 1 && r.data[0].NombreProveedor === 'Curtiembre Tres' && r.data[0].TotalCalificaciones === 0 && r.data[0].CalificacionProveedor === null, JSON.stringify(r.data));
     const subastasAbiertas = (await q(`SELECT count(*)::int n FROM subastas WHERE estado = 'Activa' AND fecha_fin > NOW()`))[0].n;

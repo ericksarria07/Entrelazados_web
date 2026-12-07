@@ -40,7 +40,6 @@ test.describe.serial("Flujos clave", () => {
     await p.fill("#ofertaDescripcion", "Curtido al vegetal, 1.8 mm, color café.");
     await p.fill("#ofertaPrecio", "500");
     await p.fill("#ofertaUnidad", "por pie²");
-    await p.fill("#ofertaDistancia", "12");
     await p.selectOption("#ofertaCategoria", { index: 1 });
     await p.click("#btnGuardarOferta");
     await expect(p.locator("#modalOferta")).toBeHidden({ timeout: 20_000 });
@@ -77,6 +76,39 @@ test.describe.serial("Flujos clave", () => {
     await p.reload();
     await p.click("#btn-publicar-modal");
     await expect(p.locator("#ofertaTitulo")).toBeFocused();
+  });
+
+  // El proveedor está en León y el comprador en Managua (pruebas/api/semilla.mjs)
+  test("1c. La distancia se mide desde quien mira y la insignia sale solo si lo verificaron", async ({ browser }) => {
+    const p = pComprador1;
+    const tarjeta = p.locator(".listing-card", { hasText: TITULO });
+    await p.goto("/mercado");
+    await expect(tarjeta.locator(".listing-distancia")).toHaveText("A unos 76 km en línea recta");
+    await expect(tarjeta.locator(".badge-verified")).toHaveCount(0);
+    await expect(p.locator("#aviso-ubicacion")).toBeVisible();
+
+    // Con 30 km ya no aparece
+    await p.locator("#range-km").fill("30");
+    await expect(p.locator("#contenedor-ofertas")).toContainText("a 30 km o menos de ti");
+
+    // Marca su punto con el mapa (sin el ratón) y queda guardado
+    await p.goto("/perfil");
+    await p.click("#btn-editar-perfil");
+    await p.click("#btn-marcar-centro");
+    await expect(p.locator("#ubicacion-aviso")).toContainText("Punto marcado");
+    await p.click("#btn-guardar-perfil");
+    await expect(p.locator("main")).toContainText("Marcada en el mapa");
+    await p.goto("/mercado");
+    await expect(tarjeta).toBeVisible();
+    await expect(p.locator("#aviso-ubicacion")).toHaveCount(0);
+
+    // El admin verifica al proveedor
+    const admin = await entrar(browser, { email: "admin@prueba.com", clave: "Admin123!" });
+    await admin.goto("/admin");
+    await admin.click(`[data-verificar="${proveedor.id}"]`);
+    await expect(admin.locator(`[data-verificar="${proveedor.id}"]`)).toHaveAttribute("aria-label", "Quitar la verificación");
+    await p.reload();
+    await expect(tarjeta.locator(".badge-verified")).toBeVisible();
   });
 
   test("2. Dos emprendedores pujan y el segundo supera al primero", async () => {

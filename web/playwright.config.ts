@@ -39,6 +39,8 @@ export default defineConfig({
       JWT_SECRET: "secreto-e2e-local",
       GEMINI_API_KEY: "sin-clave",
       ABLY_API_KEY: "",
+      // Sin servicio de rutas: las distancias salen en línea recta
+      RUTAS_API_KEY: "",
       EMAIL_USER: "",
       EMAIL_PASS: "",
       APP_URL: "",

@@ -1,4 +1,6 @@
 // Tipos y ayudas del Mercado
+import type { Distancia } from "@/lib/distancias-reglas";
+
 export type Oferta = {
   OfertaID: number;
   ProveedorID: number;
@@ -6,7 +8,10 @@ export type Oferta = {
   Descripcion?: string | null;
   Precio: number | string;
   UnidadMedida: string;
-  DistanciaSimuladaKm?: number | null;
+  // Desde quien mira; null en las propias o si no se reconoce la ubicación
+  Distancia?: Distancia | null;
+  Departamento?: string | null;
+  ProveedorVerificado?: boolean;
   CategoriaID: number;
   NombreCategoria: string;
   NombreProveedor?: string | null;

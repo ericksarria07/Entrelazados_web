@@ -3,12 +3,13 @@
 //   POST  publicar (proveedor), con hasta 5 fotos; abre su lote en subasta (7 días)
 import { urlPublica } from "@/lib/config";
 import { enTransaccion, obtenerPool } from "@/lib/db";
+import { distanciasA, proveedoresCerca } from "@/lib/distancias";
 import { avisarNuevaPublicacion } from "@/lib/favoritos";
 import { borrarFotos, guardarFotos, leerArchivos, revisarArchivos, validarFotos } from "@/lib/fotos";
 import { ErrorHttp, conRespaldo, json, leerFormulario, ruta } from "@/lib/http";
 import { insertarSubasta, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
 import { limite } from "@/lib/limites";
-import { exigirRoles, exigirSesion } from "@/lib/sesion";
+import { type Usuario, exigirRoles, exigirSesion, traeSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
 import {
   enteroPositivo,
@@ -22,9 +23,19 @@ import {
 // Filtros opcionales: ?q=texto&categoria=ID&maxKm=30&proveedorId=ID&id=ID
 // (q busca en el título y la descripción, sin acentos ni mayúsculas; id trae una sola publicación).
 // Con ?pagina=N&porPagina=M responde { datos, total, pagina, porPagina, paginas }.
-// Cada oferta trae el nombre de su proveedor y su calificación promedio.
+// Cada oferta trae el nombre de su proveedor, si está verificado y su calificación promedio.
+// Con sesión trae además Distancia, desde la ubicación de quien mira; sin sesión va en null
+// y maxKm no filtra (no hay desde dónde medir).
 export const GET = conRespaldo([], async (req) => {
   const query = new URL(req.url).searchParams;
+  // La lista es pública: una sesión vencida cuenta como no tener sesión
+  let usuario: Usuario | null = null;
+  if (traeSesion(req)) {
+    usuario = await exigirSesion(req).catch((err) => {
+      if (err instanceof ErrorHttp && err.status < 500) return null;
+      throw err;
+    });
+  }
   const pag = leerPaginacion(query, 12);
   const condiciones: string[] = [];
   const params: unknown[] = [];
@@ -39,7 +50,9 @@ export const GET = conRespaldo([], async (req) => {
   if (categoria) condiciones.push(`o.categoria_id = ${p(categoria)}`);
   const maxKmTexto = query.get("maxKm");
   const maxKm = Number(maxKmTexto);
-  if (maxKmTexto !== null && maxKmTexto !== "" && Number.isFinite(maxKm)) condiciones.push(`o.distancia_simulada_km <= ${p(maxKm)}`);
+  if (usuario && maxKmTexto !== null && maxKmTexto !== "" && Number.isFinite(maxKm)) {
+    condiciones.push(`o.proveedor_id = ANY(${p(await proveedoresCerca(usuario.id, maxKm))}::int[])`);
+  }
   const proveedor = enteroPositivo(query.get("proveedorId"));
   if (proveedor) condiciones.push(`o.proveedor_id = ${p(proveedor)}`);
   const unaOferta = enteroPositivo(query.get("id"));
@@ -52,13 +65,16 @@ export const GET = conRespaldo([], async (req) => {
   const { rows } = await pool.query(
     `SELECT o.oferta_id AS "OfertaID", o.proveedor_id AS "ProveedorID", o.titulo_material AS "TituloMaterial",
             o.descripcion AS "Descripcion", o.precio AS "Precio", o.unidad_medida AS "UnidadMedida",
-            o.distancia_simulada_km AS "DistanciaSimuladaKm", o.fotos AS "Fotos",
+            EXISTS (SELECT 1 FROM verificaciones_antifraude v
+                    WHERE v.usuario_id = o.proveedor_id AND v.estado_final = 'Verificado') AS "ProveedorVerificado",
+            d.nombre_departamento AS "Departamento", o.fotos AS "Fotos",
             o.categoria_id AS "CategoriaID", c.nombre_categoria AS "NombreCategoria", o.fecha_publicacion AS "FechaPublicacion",
             COALESCE(pr.nombre_razon_social, 'Proveedor') AS "NombreProveedor",
             cal.promedio AS "CalificacionProveedor", COALESCE(cal.total, 0) AS "TotalCalificaciones"
      FROM ofertas o
      JOIN categorias_materiales c ON o.categoria_id = c.categoria_id
      LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = o.proveedor_id
+     LEFT JOIN departamentos d ON d.departamento_id = pr.departamento_id
      LEFT JOIN (SELECT calificado_id, avg(puntuacion) AS promedio, count(*)::int AS total
                 FROM calificaciones GROUP BY calificado_id) cal ON cal.calificado_id = o.proveedor_id
      ${where}
@@ -68,11 +84,13 @@ export const GET = conRespaldo([], async (req) => {
   );
 
   const fotosPorOferta = await urlsDeFotos(rows.map((o) => o.OfertaID));
+  const distancias = usuario ? await distanciasA(usuario.id, rows.map((o) => o.ProveedorID)) : null;
   const lista = rows.map((oferta) => ({
     ...oferta,
     Fotos: fotosPorOferta.get(oferta.OfertaID) || leerFotosAntiguas(oferta.Fotos),
     CalificacionProveedor: redondearCalificacion(oferta.CalificacionProveedor),
     TotalCalificaciones: Number(oferta.TotalCalificaciones),
+    Distancia: distancias?.get(oferta.ProveedorID) ?? null,
   }));
   if (!pag) return json(lista);
   const {
@@ -106,8 +124,8 @@ export const POST = ruta(async (req) => {
         rows: [oferta],
       } = await c.query(
         `INSERT INTO ofertas (proveedor_id, titulo_material, descripcion, categoria_id, precio, unidad_medida, distancia_simulada_km)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING oferta_id`,
-        [proveedorId, datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, datos.distancia]
+         VALUES ($1, $2, $3, $4, $5, $6, 0) RETURNING oferta_id`,
+        [proveedorId, datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad]
       );
       if (urls.length > 0) {
         await c.query(

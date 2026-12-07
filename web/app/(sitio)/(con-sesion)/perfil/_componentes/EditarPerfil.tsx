@@ -5,6 +5,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { apiJSON, conJSON } from "@/lib/cliente/api";
+import type { Punto } from "@/lib/distancias-reglas";
+import MapaUbicacion from "./MapaUbicacion";
 
 export type DatosEditables = {
   id: number;
@@ -13,6 +15,7 @@ export type DatosEditables = {
   nombre: string;
   telefono: string;
   departamento: string;
+  ubicacion: Punto | null;
   numeroRuc: string;
   nombreComercial: string;
   tipoMateriaPrimaPrincipal: string;
@@ -22,7 +25,7 @@ export type DatosEditables = {
   capacidadProduccionMensual: string;
 };
 
-type Campos = Omit<DatosEditables, "id" | "rol" | "correo">;
+type Campos = Omit<DatosEditables, "id" | "rol" | "correo" | "ubicacion">;
 
 function Campo({
   id,
@@ -54,7 +57,7 @@ export default function EditarPerfil({
   children,
 }: {
   datos: DatosEditables;
-  departamentos: string[];
+  departamentos: (Punto & { nombre: string })[];
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -76,10 +79,12 @@ export default function EditarPerfil({
     capacidadProduccionMensual: datos.capacidadProduccionMensual,
   });
   const [c, setC] = useState<Campos>(inicial);
+  const [ubicacion, setUbicacion] = useState<Punto | null>(datos.ubicacion);
   const cambiar = (id: keyof Campos, valor: string) => setC((antes) => ({ ...antes, [id]: valor }));
 
   function abrir() {
     setC(inicial());
+    setUbicacion(datos.ubicacion);
     setError("");
     setAviso("");
     setEditando(true);
@@ -90,7 +95,7 @@ export default function EditarPerfil({
     setError("");
     setGuardando(true);
     try {
-      await apiJSON(`/api/perfil/${datos.id}`, conJSON("PUT", c));
+      await apiJSON(`/api/perfil/${datos.id}`, conJSON("PUT", { ...c, ubicacion }));
       setEditando(false);
       setAviso("Tus datos se guardaron.");
       router.refresh();
@@ -168,12 +173,17 @@ export default function EditarPerfil({
           >
             {!c.departamento && <option value="">Elige tu departamento</option>}
             {departamentos.map((d) => (
-              <option key={d} value={d}>
-                {d}
+              <option key={d.nombre} value={d.nombre}>
+                {d.nombre}
               </option>
             ))}
           </select>
         </label>
+        <MapaUbicacion
+          punto={ubicacion}
+          centro={departamentos.find((d) => d.nombre === c.departamento) ?? departamentos.find((d) => d.nombre === "Managua")!}
+          cambiar={setUbicacion}
+        />
       </div>
 
       {datos.rol === "proveedor" && (

@@ -16,7 +16,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['💬 Chatear con compradores', '¿Cómo me contactan los compradores?',
                     'Los artesanos y calzaderistas te escribirán a través del apartado de **Chat** de la plataforma. Recibirás una notificación cuando te envíen un mensaje interesándose por tus insumos.'],
                 ['📍 Radio de envíos', '¿Cómo funciona el radio de envíos?',
-                    'El sistema calcula automáticamente la ubicación de tu negocio y le muestra a los compradores la distancia aproximada en kilómetros para que sepan la proximidad de la entrega.']
+                    'Cada comprador ve los kilómetros por carretera desde su ubicación hasta la tuya. Marca tu negocio en el mapa de tu **Perfil** para que la distancia sea exacta; nadie ve el punto.']
             ]
         },
         emprendedor: {
@@ -27,7 +27,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['🏭 Contactar proveedores', '¿Cómo me contacto con proveedores?',
                     'En el perfil de cada oferta verás la opción de iniciar un **Chat directo** dentro de EntreLazados o comunicarte al número de WhatsApp registrado por la curtiembre o proveedor.'],
                 ['📍 Insumos cerca de mí', '¿Cómo encuentro insumos cerca de mi taller?',
-                    "Usa el control deslizante de **'Radio de Cercanía'** que está en la barra superior debajo del encabezado. Puedes ajustar el rango desde 5 km hasta 200 km respecto a tu departamento."]
+                    "Usa el control deslizante de **'Radio de Cercanía'** que está en la barra superior debajo del encabezado. Mide los kilómetros desde el punto que marcaste en tu **Perfil** o, si no lo marcaste, desde la cabecera de tu departamento."]
             ]
         }
     },
@@ -42,7 +42,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['🔨 ¿Cómo crear una subasta?', '¿Cómo puedo iniciar una subasta?',
                     'Selecciona la pestaña **Subastas Activas** y haz clic en **+ Crear Subasta** para ofrecer lotes al mejor postor.'],
                 ['📍 Distancia de envíos', '¿Cómo se calcula el radio de distancia?',
-                    'Los compradores filtran insumos usando el deslizable de kilómetros. Asegúrate de tener tu departamento actualizado en tu **Perfil**.']
+                    'Los compradores filtran insumos usando el deslizable de kilómetros. Marca tu negocio en el mapa de tu **Perfil** para que la distancia sea exacta.']
             ]
         },
         emprendedor: {
@@ -77,7 +77,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['🔨 ¿Cómo funcionan las pujas en las subastas de lotes?', '¿Cómo funcionan las pujas en las subastas de lotes?',
                     'En la sección de Subastas verás los lotes activos publicados por los proveedores. Puedes ingresar una oferta económica superior a la puja actual en córdobas (C$) para competir por el lote.'],
                 ['📍 ¿Cómo se calcula la distancia y los costos de envío?', '¿Cómo se calcula la distancia y los costos de envío?',
-                    'EntreLazados toma tu departamento registrado y calcula una distancia simulada en kilómetros respecto a la ubicación del proveedor.'],
+                    'EntreLazados mide los kilómetros **por carretera** desde tu ubicación hasta la del proveedor. Marca tu punto en el mapa de tu **Perfil** para que sea exacta; si no, se usa la cabecera de tu departamento. El costo del envío se acuerda con el proveedor.'],
                 ['📞 ¿Cómo puedo contactar directo al proveedor si necesito un pedido especial?', '¿Cómo puedo contactar directo al proveedor si necesito un pedido especial?',
                     'En el perfil de cualquier oferta publicada encontrarás acceso directo al Chat de la plataforma para coordinar entregas personalizadas.']
             ]

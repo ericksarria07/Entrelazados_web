@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useCategorias } from "@/lib/cliente/categorias";
+import { RADIO } from "@/lib/distancias-reglas";
 import { useUsuario } from "./ProveedorSitio";
 
 export default function Buscador({ radio }: { radio?: number }) {
@@ -23,7 +24,7 @@ export default function Buscador({ radio }: { radio?: number }) {
     if (q) params.set("q", q);
     if (categoria !== "todos") params.set("categoria", categoria);
 
-    if (radio !== undefined) {
+    if (radio !== undefined && radio < RADIO.maximo) {
       const departamento = usuario?.departamento || "Managua";
       try {
         // El servidor filtra y solo cuenta: basta pedir una oferta para saber si hay alguna
@@ -33,7 +34,7 @@ export default function Buscador({ radio }: { radio?: number }) {
         const res = await fetch(`/api/ofertas?${filtros}`);
         if (!res.ok) throw new Error("Error al obtener ofertas");
         if (!((await res.json()) as { total: number }).total) {
-          alert(`No hay ofertas disponibles dentro de un radio de ${radio}km desde ${departamento}.`);
+          alert(`No hay ofertas disponibles a ${radio} km o menos de ti.`);
           return;
         }
         params.set("radio", String(radio));
