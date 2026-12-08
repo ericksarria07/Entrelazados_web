@@ -281,6 +281,8 @@ export const mensajesChat = pgTable(
     // Contador de mensajes no leídos
     index("idx_mensajes_no_leidos").on(t.destinatarioId, t.esLeido),
     index("idx_mensajes_remitente").on(t.remitenteId),
+    // Una conversación por páginas, del mensaje más nuevo al más viejo (api/chat/mensajes)
+    index("idx_mensajes_conversacion").on(t.remitenteId, t.destinatarioId, t.mensajeId),
   ]
 );
 

@@ -2,15 +2,19 @@
 // CHAT: contactos, conversación, Kan dentro del chat y vista de celular
 // - Los mensajes nuevos llegan por tiempo real ("chat:mensaje"); si no hay conexión
 //   en vivo, se pregunta cada 2 s (y de respaldo cada 15 s aunque la haya).
-// - /chat?contacto=ID abre directamente esa conversación.
+// - Con la pestaña oculta no se consulta nada: así "Visto" significa que alguien lo vio.
+// - La lista trae solo a quienes ya hablaron conmigo; el buscador encuentra a los demás.
+// - /chat?contacto=ID abre directamente esa conversación, aunque sea la primera vez.
 // - Todo el texto lo escapa JSX: lo único con formato es **negrita** en lo que dice Kan.
 // ==========================================================================
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { conNegritas } from "@/componentes/sitio/Kan";
 import { useEventoTiempoReal, useSitio } from "@/componentes/sitio/ProveedorSitio";
-import { api, conJSON } from "@/lib/cliente/api";
+import { api, apiJSON, conJSON, mensajeDeError } from "@/lib/cliente/api";
+import { avisar } from "@/lib/cliente/avisos";
+import { conAnteriores, CONVERSACION_VACIA, conUltimos, type Conversacion, type Mensaje } from "@/lib/cliente/chat";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
 
 type Contacto = {
@@ -20,7 +24,6 @@ type Contacto = {
   NombreDepartamento: string | null;
   NoLeidos?: number;
 };
-type MensajeBD = { RemitenteID: number; ContenidoTexto: string; FechaEnvio: string; EsLeido: boolean };
 type MensajeKan = { texto: string; mio: boolean; hora: string };
 
 const POSES = {
@@ -97,7 +100,13 @@ export default function Chat() {
   const [errorContactos, setErrorContactos] = useState(false);
   const [seleccion, setSeleccion] = useState<"kan" | number | null>(null);
   const [movil, setMovil] = useState(false);
-  const [mensajes, setMensajes] = useState<MensajeBD[]>([]);
+  const [contacto, setContacto] = useState<Contacto | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  // Resultados de la última búsqueda terminada; lista = null si falló
+  const [resultados, setResultados] = useState<{ q: string; lista: Contacto[] | null } | null>(null);
+  const [conversacion, setConversacion] = useState<Conversacion>(CONVERSACION_VACIA);
+  const [cargandoAnteriores, setCargandoAnteriores] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const [kan, setKan] = useState<MensajeKan[]>([]);
   // Mientras llega la respuesta de la IA no se manda otra pregunta a Kan
   const [kanEscribiendo, setKanEscribiendo] = useState(false);
@@ -105,7 +114,6 @@ export default function Chat() {
   const [poseVisible, setPoseVisible] = useState(true);
   const [texto, setTexto] = useState("");
   const [avisoNoLeidos, setAvisoNoLeidos] = useState(false);
-  useEventoTiempoReal("no-leidos", () => setAvisoNoLeidos(true));
   const area = useRef<HTMLDivElement>(null);
   const ultimaCarga = useRef(0);
   const abrioInicial = useRef(false);
@@ -114,40 +122,66 @@ export default function Chat() {
     conectadoRef.current = conectado;
   }, [conectado]);
 
-  const contacto = typeof seleccion === "number" ? contactos?.find((c) => c.UsuarioID === seleccion) : undefined;
+  // La conversación abierta ahora mismo: una respuesta que llega tarde no se mezcla con otra
+  const abierta = useRef<"kan" | number | null>(null);
+  const q = busqueda.trim();
+  const buscando = q.length >= 2;
   const kanTextos = OPCIONES_KAN[miRol === "proveedor" ? "proveedor" : "emprendedor"];
 
   const cargarContactos = useCallback(async () => {
     try {
-      const res = await api(`/api/chat/contactos?userId=${miId}`);
-      if (!res.ok) throw new Error("Error en la respuesta del servidor");
-      setContactos((await res.json()) as Contacto[]);
+      setContactos(await apiJSON<Contacto[]>("/api/chat/contactos"));
       setErrorContactos(false);
     } catch (error) {
       console.error("Error al cargar contactos:", error);
       setErrorContactos(true);
     }
-  }, [miId]);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(cargarContactos, 0);
     return () => clearTimeout(t);
   }, [cargarContactos]);
 
+  // Alguien que no estaba en la lista me escribió (también sin tiempo real, cada 30 s)
+  useEventoTiempoReal<{ porContacto?: Record<string, number> }>("no-leidos", (d) => {
+    setAvisoNoLeidos(true);
+    const ids = Object.keys(d?.porContacto ?? {}).map(Number);
+    if (contactos && ids.some((id) => !contactos.some((c) => c.UsuarioID === id))) cargarContactos();
+  });
+
+  // Buscador: espera a que se deje de escribir y descarta las respuestas viejas
+  useEffect(() => {
+    if (!buscando) return;
+    let vigente = true;
+    const t = setTimeout(async () => {
+      const lista = await apiJSON<Contacto[]>(`/api/chat/contactos?q=${encodeURIComponent(q)}`).catch(() => null);
+      if (vigente) setResultados({ q, lista });
+    }, 300);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+  }, [q, buscando]);
+
   const cargarMensajes = useCallback(
     async (id: number, primera = false) => {
+      // Pedir los mensajes los marca como vistos: con la pestaña oculta se espera a que vuelva
+      if (document.hidden) return;
       ultimaCarga.current = Date.now();
       try {
-        const res = await api(`/api/chat/mensajes?remitenteId=${miId}&destinatarioId=${id}`);
+        const res = await api(`/api/chat/mensajes?destinatarioId=${id}`);
         if (!res.ok) return;
-        setMensajes((await res.json()) as MensajeBD[]);
+        const pagina = (await res.json()) as Mensaje[];
+        if (abierta.current !== id) return;
+        setConversacion((c) => conUltimos(c, pagina));
         // Al abrir la conversación sus mensajes quedan leídos: se actualiza el contador del menú
         if (primera) actualizarNoLeidos();
       } catch (error) {
         console.error("Error sincronizando chat:", error);
       }
     },
-    [miId, actualizarNoLeidos]
+    [actualizarNoLeidos]
   );
 
   // Conversación abierta: primera carga y respaldo por si no hay tiempo real
@@ -158,30 +192,71 @@ export default function Chat() {
       if (conectadoRef.current && Date.now() - ultimaCarga.current < 15000) return;
       cargarMensajes(seleccion);
     }, 2000);
+    const alVolver = () => cargarMensajes(seleccion, true);
+    document.addEventListener("visibilitychange", alVolver);
     return () => {
       clearTimeout(t);
       clearInterval(reloj);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, [seleccion, cargarMensajes]);
 
-  // Baja al último mensaje si ya estaba abajo
+  // Baja al último mensaje si ya estaba abajo. Al agregar anteriores arriba, se queda en el
+  // mismo mensaje: se conserva la distancia hasta el final.
   const estabaAbajo = useRef(true);
-  useEffect(() => {
+  const distanciaAlFinal = useRef<number | null>(null);
+  useLayoutEffect(() => {
     const el = area.current;
-    if (el && estabaAbajo.current) el.scrollTop = el.scrollHeight;
-  }, [mensajes, kan, seleccion]);
+    if (!el) return;
+    if (distanciaAlFinal.current !== null) {
+      el.scrollTop = el.scrollHeight - distanciaAlFinal.current;
+      distanciaAlFinal.current = null;
+    } else if (estabaAbajo.current) el.scrollTop = el.scrollHeight;
+  }, [conversacion, kan, seleccion]);
+
+  async function verAnteriores() {
+    const antes = conversacion.mensajes[0]?.MensajeID;
+    if (typeof seleccion !== "number" || !antes || cargandoAnteriores) return;
+    setCargandoAnteriores(true);
+    try {
+      const pagina = await apiJSON<Mensaje[]>(`/api/chat/mensajes?destinatarioId=${seleccion}&antes=${antes}`);
+      if (abierta.current !== seleccion) return;
+      const el = area.current;
+      if (el) {
+        estabaAbajo.current = false;
+        distanciaAlFinal.current = el.scrollHeight - el.scrollTop;
+        // El botón se mueve o desaparece: el teclado sigue en la conversación
+        el.focus({ preventScroll: true });
+      }
+      setConversacion((c) => conAnteriores(c, pagina, antes));
+    } catch {
+      avisar("No se pudieron cargar los mensajes anteriores. Inténtalo de nuevo.", true);
+    } finally {
+      setCargandoAnteriores(false);
+    }
+  }
 
   // /chat?contacto=ID abre esa conversación
   useEffect(() => {
     if (abrioInicial.current || !contactos || !contactoInicial) return;
-    if (contactos.some((c) => c.UsuarioID === contactoInicial)) {
+    const t = setTimeout(async () => {
       abrioInicial.current = true;
-      const t = setTimeout(() => {
-        abrir(contactoInicial);
+      const conocido = contactos.find((c) => c.UsuarioID === contactoInicial);
+      if (conocido) {
+        abrir(conocido);
         document.getElementById(`contacto-${contactoInicial}`)?.scrollIntoView({ block: "nearest" });
-      }, 0);
-      return () => clearTimeout(t);
-    }
+        return;
+      }
+      try {
+        const [persona] = await apiJSON<Contacto[]>(`/api/chat/contactos?id=${contactoInicial}`);
+        // Si mientras tanto abrió otra conversación, no se la cambia
+        if (persona && abierta.current === null) abrir(persona);
+        else if (!persona) avisar("No encontramos a esa persona.", true);
+      } catch {
+        avisar("No se pudo abrir la conversación. Inténtalo de nuevo.", true);
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [contactos, contactoInicial]);
 
   // TIEMPO REAL: llegó un mensaje (o lo envié desde otra pestaña)
@@ -192,15 +267,20 @@ export default function Chat() {
     if (otro && contactos && !contactos.some((c) => c.UsuarioID === otro)) cargarContactos();
   });
 
-  function abrir(id: number) {
+  function abrir(c: Contacto) {
     estabaAbajo.current = true;
-    setMensajes([]);
-    setSeleccion(id);
+    // Volver a tocar la conversación abierta no la vacía
+    if (abierta.current !== c.UsuarioID) setConversacion(CONVERSACION_VACIA);
+    abierta.current = c.UsuarioID;
+    setContacto(c);
+    setSeleccion(c.UsuarioID);
+    setBusqueda("");
     setMovil(true);
   }
 
   function abrirKan() {
     estabaAbajo.current = true;
+    abierta.current = "kan";
     setSeleccion("kan");
     setMovil(true);
     setKan([]);
@@ -269,15 +349,20 @@ export default function Chat() {
       }, 3000);
       return;
     }
-    if (typeof seleccion !== "number") return;
+    if (typeof seleccion !== "number" || enviando) return;
+    setEnviando(true);
     try {
-      const res = await api("/api/chat/enviar", conJSON("POST", { remitenteId: miId, destinatarioId: seleccion, texto: t }));
+      const res = await api("/api/chat/enviar", conJSON("POST", { destinatarioId: seleccion, texto: t }));
       if (res.ok) {
-        setTexto("");
+        // Lo que se haya escrito mientras se enviaba no se borra
+        setTexto((v) => (v.trim() === t ? "" : v));
         cargarMensajes(seleccion);
-      }
-    } catch (error) {
-      console.error("Error al enviar mensaje:", error);
+        if (!contactos?.some((c) => c.UsuarioID === seleccion)) cargarContactos();
+      } else if (res.status !== 401) avisar(await mensajeDeError(res, "No se pudo enviar el mensaje."), true);
+    } catch {
+      avisar("No se pudo enviar el mensaje. Revisa tu conexión e inténtalo de nuevo.", true);
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -289,12 +374,29 @@ export default function Chat() {
     return noLeidos.porContacto[String(c.UsuarioID)] ?? 0;
   };
 
+  // Con 2 letras o más se ve la búsqueda; null mientras llega
+  const encontrados = resultados?.q === q ? resultados : null;
+  const lista = buscando ? (encontrados?.lista ?? null) : contactos;
+  const fallo = buscando ? encontrados?.lista === null : errorContactos && !contactos;
+
   return (
     <div id="app">
       <div className={`chat-layout${movil ? " mobile-active" : ""}`} id="chat-layout-box">
         <div className="chat-sidebar">
           <div className="sidebar-header" id="rol-title">
             {miRol === "proveedor" ? "💬 Emprendedores Interesados" : "🏭 Proveedores de Materiales"}
+          </div>
+          <div className="buscar-contacto">
+            <input
+              id="buscar-contacto"
+              type="search"
+              placeholder="Buscar a alguien por su nombre"
+              aria-label="Buscar a alguien por su nombre"
+              autoComplete="off"
+              maxLength={100}
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
           </div>
           <div className="contact-list" id="lista-contactos">
             <div
@@ -330,17 +432,19 @@ export default function Chat() {
               </div>
             </div>
 
-            {errorContactos ? (
-              <div style={{ padding: 15, textAlign: "center", color: "red", fontSize: 12 }}>
-                Error al conectar con la lista de usuarios.
-              </div>
-            ) : !contactos ? (
-              <p style={{ textAlign: "center", padding: 20, color: "var(--text-muted)", fontSize: 13 }}>Buscando contactos...</p>
-            ) : !contactos.length ? (
-              <div className="texto-gris" style={{ padding: 15, textAlign: "center", fontSize: 13 }}>No hay otros usuarios registrados aún.</div>
+            {fallo ? (
+              <p className="nota-contactos" role="status">
+                {buscando ? "No se pudo buscar. Inténtalo de nuevo." : "No se pudieron cargar tus conversaciones. Recarga la página."}
+              </p>
+            ) : !lista ? (
+              <p className="nota-contactos" role="status">{buscando ? "Buscando…" : "Cargando tus conversaciones…"}</p>
+            ) : !lista.length ? (
+              <p className="nota-contactos" role="status">
+                {buscando ? `No encontramos a nadie con «${q}».` : "Todavía no tienes conversaciones. Busca a alguien por su nombre para escribirle."}
+              </p>
             ) : (
               // Llegan primero los que tienen mensajes sin leer y luego las conversaciones recientes
-              contactos.map((c) => {
+              lista.map((c) => {
                 const n = sinLeer(c);
                 return (
                   <div
@@ -349,8 +453,8 @@ export default function Chat() {
                     id={`contacto-${c.UsuarioID}`}
                     role="button"
                     tabIndex={0}
-                    onClick={() => abrir(c.UsuarioID)}
-                    onKeyDown={(e) => e.key === "Enter" && abrir(c.UsuarioID)}
+                    onClick={() => abrir(c)}
+                    onKeyDown={(e) => e.key === "Enter" && abrir(c)}
                   >
                     <div className="contact-avatar-side">{(c.NombreRazonSocial || "").substring(0, 2).toUpperCase()}</div>
                     <div style={{ overflow: "hidden", flex: 1 }}>
@@ -386,7 +490,7 @@ export default function Chat() {
               <i className="ti ti-message-dots" style={{ fontSize: 48, marginBottom: 12, color: "var(--color-principal)" }} aria-hidden="true" />
               <p style={{ fontSize: 15, fontWeight: 700, color: "var(--color-secundario)" }}>Tus Mensajes Directos</p>
               <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
-                Selecciona un usuario de la lista lateral para iniciar conversación.
+                Elige una conversación o busca a alguien por su nombre.
               </p>
             </div>
           ) : (
@@ -426,7 +530,10 @@ export default function Chat() {
               <div
                 className="chat-messages"
                 id="chat-msgs"
-                aria-busy={seleccion === "kan" && kanEscribiendo}
+                role="region"
+                aria-label="Mensajes"
+                tabIndex={0}
+                aria-busy={seleccion === "kan" ? kanEscribiendo : cargandoAnteriores}
                 ref={area}
                 onScroll={(e) => {
                   const el = e.currentTarget;
@@ -462,10 +569,16 @@ export default function Chat() {
                     ))}
                   </>
                 ) : (
-                  mensajes.map((m, i) => {
+                  <>
+                  {conversacion.hayAnteriores && (
+                    <button type="button" className="btn-anteriores" id="btn-anteriores" onClick={verAnteriores} aria-disabled={cargandoAnteriores}>
+                      {cargandoAnteriores ? "Cargando…" : "Ver anteriores"}
+                    </button>
+                  )}
+                  {conversacion.mensajes.map((m) => {
                     const esMio = m.RemitenteID === miId;
                     return (
-                      <div className={`msg ${esMio ? "me" : "them"}`} key={i}>
+                      <div className={`msg ${esMio ? "me" : "them"}`} key={m.MensajeID}>
                         <div className="msg-bubble">{m.ContenidoTexto}</div>
                         <div className="msg-time">
                           {new Date(m.FechaEnvio).toLocaleTimeString("es-NI", { hour: "2-digit", minute: "2-digit", hour12: true })}
@@ -486,7 +599,8 @@ export default function Chat() {
                         </div>
                       </div>
                     );
-                  })
+                  })}
+                  </>
                 )}
               </div>
 
@@ -503,7 +617,7 @@ export default function Chat() {
                     if (e.key === "Enter") enviar();
                   }}
                 />
-                <button className="chat-send" onClick={enviar} aria-label="Enviar">
+                <button className="chat-send" onClick={enviar} aria-label="Enviar" aria-disabled={enviando}>
                   <i className="ti ti-send" aria-hidden="true" />
                 </button>
               </div>

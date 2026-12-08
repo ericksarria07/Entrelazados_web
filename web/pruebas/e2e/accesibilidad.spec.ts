@@ -28,6 +28,7 @@ async function revisar(pagina: Page, nombre: string) {
 }
 
 let cuenta: Cuenta;
+let contacto: Cuenta;
 
 test.describe.serial("Accesibilidad (axe)", () => {
   // Cada prueba revisa cinco páginas con axe
@@ -37,6 +38,10 @@ test.describe.serial("Accesibilidad (axe)", () => {
     cuenta = await crearCuenta("Proveedor", "Curtiembre Accesible", 1);
     await q(`INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, distancia_simulada_km)
              SELECT $1, 'Badana accesible', min(categoria_id), 100, 'por pie²', 0 FROM categorias_materiales`, [cuenta.id]);
+    contacto = await crearCuenta("Emprendedor", "Taller Accesible", 2);
+    await q(`INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto)
+             SELECT CASE WHEN n % 2 = 0 THEN $1::int ELSE $2::int END, CASE WHEN n % 2 = 0 THEN $2::int ELSE $1::int END, 'Mensaje ' || n
+             FROM generate_series(1, 60) n ORDER BY n`, [cuenta.id, contacto.id]);
   });
 
   test.afterAll(async () => {
@@ -61,6 +66,9 @@ test.describe.serial("Accesibilidad (axe)", () => {
         await page.goto(ruta);
         await revisar(page, `${ruta} (${tema})`);
       }
+      await page.goto(`/chat?contacto=${contacto.id}`);
+      await expect(page.locator("#btn-anteriores")).toBeAttached({ timeout: 15_000 });
+      await revisar(page, `conversación del chat (${tema})`);
       await page.context().close();
     });
 

@@ -426,6 +426,9 @@ try {
     await paso('Emprendedor 1', 'Enviar un mensaje', 'El emprendedor 1 abre la conversación con el proveedor y le escribe.', async (pg) => {
         await ir(pg, '/chat');
         const provId = (await q(`SELECT usuario_id FROM usuarios WHERE correo_electronico = $1`, [cuentas.prov]))[0].usuario_id;
+        // La primera vez no está en la lista: se busca por su nombre
+        const provNombre = (await q(`SELECT nombre_razon_social FROM perfiles_usuarios WHERE usuario_id = $1`, [provId]))[0].nombre_razon_social;
+        await pg.fill('#buscar-contacto', provNombre);
         await pg.click(`#contacto-${provId}`);
         await pg.fill('#chat-text', '¡Hola! ¿El cuero café tiene 1.8 mm de grosor?');
         await pg.press('#chat-text', 'Enter');

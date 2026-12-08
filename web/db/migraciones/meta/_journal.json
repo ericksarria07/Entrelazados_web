@@ -43,6 +43,13 @@
       "when": 1796686656898,
       "tag": "0005_compra_directa",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796704835012,
+      "tag": "0006_indice_conversacion",
+      "breakpoints": true
     }
   ]
 }

@@ -55,6 +55,15 @@ export async function entrar(browser: Browser, cuenta: Cuenta | { email: string;
   pagina.on("dialog", (d) => {
     throw new Error(`Salió un ${d.type()} del navegador: ${d.message()}`);
   });
+  // React manda la página en partes: por unos milisegundos puede haber dos copias del
+  // contenido, la visible y una oculta (<div hidden id="S:1">) que borra al terminar.
+  // Se espera a que no quede ninguna; si se quedara pegada, la prueba falla.
+  const ir = pagina.goto.bind(pagina);
+  pagina.goto = async (...args) => {
+    const respuesta = await ir(...args);
+    await pagina.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, { timeout: 15_000 });
+    return respuesta;
+  };
   await pagina.goto("/login");
   await pagina.fill("#login-email", cuenta.email);
   await pagina.fill("#login-password", "clave" in cuenta ? cuenta.clave : CLAVE);

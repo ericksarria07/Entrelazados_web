@@ -632,8 +632,13 @@ paths:
     get:
       tags: [Chat y Kan]
       summary: Personas con quien conversar
-      description: Primero las que tienen mensajes sin leer, luego las conversaciones más recientes.
+      description: |
+        Sin parámetros, solo las personas con quienes ya hubo mensajes: primero las que tienen mensajes sin
+        leer, luego las conversaciones más recientes. Con `q` busca entre todas las cuentas activas.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, description: "Buscar por nombre, sin acentos (2 letras o más; máximo 20 resultados)", schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: id, in: query, description: Una sola persona, aunque no hayan hablado, schema: { type: integer } }
       responses:
         "200":
           description: Contactos
@@ -674,10 +679,13 @@ paths:
     get:
       tags: [Chat y Kan]
       summary: Conversación con una persona
-      description: Marca como leídos los mensajes que esa persona te envió.
+      description: |
+        Los últimos 50 mensajes, y marca como leídos los que esa persona te envió.
+        Con `antes` da los 50 anteriores a ese mensaje, sin marcar nada.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       parameters:
         - { name: destinatarioId, in: query, required: true, schema: { type: integer } }
+        - { name: antes, in: query, description: MensajeID del mensaje más antiguo que ya tienes, schema: { type: integer, minimum: 1 } }
       responses:
         "200":
           description: Mensajes, del más antiguo al más nuevo
@@ -701,7 +709,7 @@ paths:
     post:
       tags: [Chat y Kan]
       summary: Enviar un mensaje
-      description: El remitente es siempre el usuario de la sesión.
+      description: El remitente es siempre el usuario de la sesión. Máximo 20 mensajes por minuto.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -721,6 +729,8 @@ paths:
               schema: { type: object, properties: { success: { type: boolean }, message: { type: string } } }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
 
   /api/chat/ia:
     post:

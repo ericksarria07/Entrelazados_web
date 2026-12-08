@@ -32,6 +32,15 @@ export default async function correr(ctx) {
     const pasaron = rafaga.filter((x) => x.status === 200).length;
     check('…con 12 preguntas a la vez no se cuela ninguna de más (pasan 10 de 12)', pasaron === 10 && rafaga.every((x) => [200, 429].includes(x.status)), `pasaron=${pasaron} ${rafaga.map((x) => x.status).join(',')}`);
 
+    // Chat: 20 por minuto; los mensajes que no son válidos no cuentan
+    await q(`DELETE FROM limites_uso WHERE clave = $1`, [`chat:u${ctx.e1.id}`]);
+    const escribir = (texto) => api('POST', '/api/chat/enviar', { token: ctx.e1.token, body: { destinatarioId: ctx.admin.id, texto } });
+    await escribir('   ');
+    limite = await hasta429((i) => escribir(`mensaje seguido ${i}`), 25);
+    check('Chat: pasan 20 mensajes en un minuto y el 21 → 429', limite.intentos === 21 && /muy rápido/.test(limite.resp.data.message), `intentos=${limite.intentos}`);
+    const [{ n: guardados }] = await q(`SELECT count(*)::int AS n FROM mensajes_chat WHERE remitente_id = $1 AND contenido_texto LIKE 'mensaje seguido %'`, [ctx.e1.id]);
+    check('…y el que se pasó no se guarda', guardados === 20, String(guardados));
+
     limite = await hasta429((i) => ctx.reg(`masivo${i}@prueba.com`, 'Emprendedor'), 50);
     check('Registro: crear cuentas sin parar desde la misma IP → 429', limite.intentos !== null, `intentos=${limite.intentos}`);
 
