@@ -83,7 +83,7 @@ const personas = {};
 async function abrirPersona(nombre) {
     const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-NI', acceptDownloads: true });
     const pagina = await contexto.newPage();
-    const p = { nombre, contexto, pagina, errores: [], dialogos: [], respuestaPrompt: '' };
+    const p = { nombre, contexto, pagina, errores: [], dialogos: [] };
     pagina.on('console', (m) => { if (m.type() === 'error') p.errores.push(`consola: ${m.text().slice(0, 200)}`); });
     pagina.on('pageerror', (e) => p.errores.push(`error de la página: ${e.message.slice(0, 200)}`));
     pagina.on('response', (r) => {
@@ -92,10 +92,19 @@ async function abrirPersona(nombre) {
             p.errores.push(`${r.status()} ${r.request().method()} ${u.replace(BASE, '')}`);
         }
     });
-    pagina.on('dialog', async (d) => {
-        p.dialogos.push(d.message());
-        if (d.type() === 'prompt') await d.accept(p.respuestaPrompt);
-        else await d.accept();
+    // Anota los avisos, las ventanas y los errores de formulario del sitio (componentes/Avisos.tsx)
+    // y acepta las ventanas solas, menos la de calificar, que la llena su paso
+    await pagina.exposeFunction('anotarAviso', (texto) => { p.dialogos.push(texto); });
+    await pagina.addInitScript(() => {
+        const vistos = new WeakSet();
+        new MutationObserver(() => {
+            for (const el of document.querySelectorAll('.aviso, .error-campo, dialog.ventana-aviso')) {
+                if (vistos.has(el) || !el.textContent.trim()) continue;
+                vistos.add(el);
+                window.anotarAviso(el.innerText.replace(/\s+/g, ' ').trim());
+                if (el.matches('dialog') && !el.querySelector('input[type="radio"]')) setTimeout(() => el.querySelector('button[type="submit"]')?.click(), 400);
+            }
+        }).observe(document, { childList: true, subtree: true });
     });
     personas[nombre] = p;
     return p;
@@ -178,7 +187,7 @@ async function crearCuentaEnBase(email, rol, nombre, depto) {
 // Resultado del formulario de registro: éxito, o el límite de registros por hora
 async function resultadoRegistro(p, email, rol, nombre, depto) {
     const msg = p.dialogos.join(' ');
-    if (/xito/.test(msg)) return msg.slice(0, 160);
+    if (/xito|cuenta está creada/.test(msg)) return msg.slice(0, 160);
     if (/demasiadas cuentas/i.test(msg)) {
         await crearCuentaEnBase(email, rol, nombre, depto);
         return `Límite de registros por hora alcanzado (protección funcionando): "${msg.slice(0, 90)}". La cuenta se creó directo en la base para seguir.`;
@@ -458,11 +467,13 @@ try {
         return (p.dialogos.join(' ') || 'Completado').slice(0, 120);
     });
 
-    await paso('Emprendedor 2', 'Calificar al proveedor', 'El ganador da 5 estrellas con un comentario.', async (pg, p) => {
-        p.respuestaPrompt = 'Excelente cuero, entrega puntual';
+    await paso('Emprendedor 2', 'Calificar al proveedor', 'El ganador da 5 estrellas con un comentario.', async (pg) => {
         await ir(pg, '/dashboard');
         await pg.waitForTimeout(2500);
-        await pg.locator('.trato-estrellas .estrella').first().click();
+        await pg.locator('.trato-acciones button:has-text("Calificar")').first().click();
+        await pg.getByRole('radio', { name: '5 estrellas' }).check();
+        await pg.fill('#ventana-campo', 'Excelente cuero, entrega puntual');
+        await pg.click('dialog.ventana-aviso button[type="submit"]');
         await pg.waitForTimeout(3000);
         const [c] = await q(`SELECT puntuacion FROM calificaciones c JOIN tratos_cerrados t ON t.trato_id = c.trato_id WHERE t.origen_id = $1`, [subastaId]);
         if (!c) throw new Error('No se guardó la calificación');

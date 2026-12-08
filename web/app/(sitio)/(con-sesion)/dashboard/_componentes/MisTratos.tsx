@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
+import { avisar, confirmar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
 import { textoCantidad } from "@/lib/compras-reglas";
 import { loteDelTrato } from "@/lib/tratos-estados";
 import { dinero, estrellasFijas, haceCuanto } from "./formatos";
@@ -59,11 +60,9 @@ const POR_PAGINA = 5;
 
 export default function MisTratos({
   rol,
-  avisar,
   alCambiarTotales,
 }: {
   rol: string;
-  avisar: (texto: string, error?: boolean) => void;
   alCambiarTotales: () => void;
 }) {
   const [pagina, setPagina] = useState(1);
@@ -91,15 +90,13 @@ export default function MisTratos({
     return () => clearTimeout(t);
   }, [cargar, pagina, version]);
 
-  async function calificar(id: number, puntuacion: number) {
-    const comentario = prompt(
-      `Vas a dar ${puntuacion} estrella${puntuacion === 1 ? "" : "s"}. Puedes escribir un comentario (opcional, máximo 300 letras):`,
-      ""
-    );
-    if (comentario === null) return;
+  async function calificar(t: Trato) {
+    const id = Number(t.id);
+    const calificacion = await pedirCalificacion(t.contraparte);
+    if (!calificacion) return;
     setOcupado(id);
     try {
-      const res = await api(`/api/tratos/${id}/calificacion`, conJSON("POST", { puntuacion, comentario: comentario.trim() }));
+      const res = await api(`/api/tratos/${id}/calificacion`, conJSON("POST", calificacion));
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       avisar(r.message || (res.ok ? "¡Gracias por calificar!" : "No se pudo guardar la calificación."), !res.ok);
       setVersion((v) => v + 1);
@@ -114,14 +111,29 @@ export default function MisTratos({
     const id = Number(t.id);
     const cuerpo: { estado: string; motivo?: string } = { estado };
     if (estado === "Cancelado") {
-      const motivo = prompt(
-        `¿Seguro que quieres ${esSolicitud(t) ? (t.soyProveedor ? "rechazar esta solicitud" : "retirar tu solicitud") : "cancelar este trato"}? Puedes escribir el motivo (opcional):`,
-        ""
-      );
+      const [titulo, aceptar] = !esSolicitud(t)
+        ? ["¿Cancelar este trato?", "Cancelar trato"]
+        : t.soyProveedor
+          ? ["¿Rechazar esta solicitud?", "Rechazar"]
+          : ["¿Retirar tu solicitud?", "Retirar solicitud"];
+      const motivo = await pedirTexto({
+        titulo,
+        texto: `«${loteDelTrato(t.descripcion)}». No se puede deshacer y le avisaremos a ${t.contraparte}.`,
+        etiqueta: "Motivo (opcional)",
+        largo: 200,
+        aceptar,
+        cancelar: "Volver",
+        peligro: true,
+      });
       if (motivo === null) return;
-      cuerpo.motivo = motivo.trim();
+      cuerpo.motivo = motivo;
     } else if (estado === "Completado") {
-      if (!confirm("¿Confirmas que el material ya se entregó y se pagó?")) return;
+      const seguir = await confirmar({
+        titulo: "¿Ya se entregó y se pagó?",
+        texto: `Al completar el trato «${loteDelTrato(t.descripcion)}» ya no se podrá cambiar. Después podrás calificar a ${t.contraparte}.`,
+        aceptar: "Sí, completar",
+      });
+      if (!seguir) return;
     }
     setOcupado(id);
     try {
@@ -212,24 +224,9 @@ export default function MisTratos({
                       Tu calificación: <span className="estrellas-fijas">{estrellasFijas(mia)}</span>
                     </span>
                   ) : (
-                    <span className="trato-calificacion">
-                      Califica a {t.contraparte}:
-                      <span className="trato-estrellas">
-                        {[5, 4, 3, 2, 1].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            className="estrella"
-                            disabled={bloqueado}
-                            title={`${n} estrella${n === 1 ? "" : "s"}`}
-                            aria-label={`${n} estrella${n === 1 ? "" : "s"}`}
-                            onClick={() => calificar(id, n)}
-                          >
-                            ★
-                          </button>
-                        ))}
-                      </span>
-                    </span>
+                    <button type="button" className="principal" disabled={bloqueado} onClick={() => calificar(t)}>
+                      <i className="ti ti-star" aria-hidden="true" /> Calificar a {t.contraparte}
+                    </button>
                   ))}
                 {t.estado === "Completado" && suya > 0 && (
                   <span className="trato-calificacion">

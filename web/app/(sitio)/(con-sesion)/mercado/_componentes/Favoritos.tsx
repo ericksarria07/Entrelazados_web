@@ -4,8 +4,9 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
 import type { Categoria } from "@/lib/cliente/categorias";
-import { Paginacion } from "./Comunes";
+import { CORAZON, Paginacion } from "./Comunes";
 import type { Oferta, Pagina } from "./tipos";
+import { avisar } from "@/lib/cliente/avisos";
 
 type Alerta = { id: number; descripcion: string };
 const POR_PAGINA = 6;
@@ -97,13 +98,13 @@ const Favoritos = forwardRef<
         categoriaId: form.categoria || null,
         precioMaximo: form.precio || null,
       });
-      alert(r.message);
+      avisar(r.message, !r.ok);
       if (r.ok) {
         setForm({ palabra: "", categoria: "", precio: "" });
         cargarAlertas();
       }
     } catch {
-      alert("Error al conectar con el servidor.");
+      avisar("Error al conectar con el servidor.", true);
     } finally {
       setGuardando(false);
     }
@@ -112,9 +113,9 @@ const Favoritos = forwardRef<
   async function borrarAlerta(id: number) {
     try {
       const res = await api(`/api/alertas/${id}`, { method: "DELETE" });
-      if (!res.ok) alert(((await res.json().catch(() => ({}))) as { message?: string }).message || "No se pudo borrar la alerta.");
+      if (!res.ok) avisar(((await res.json().catch(() => ({}))) as { message?: string }).message || "No se pudo borrar la alerta.", true);
     } catch {
-      alert("Error al conectar con el servidor.");
+      avisar("Error al conectar con el servidor.", true);
     }
     cargarAlertas();
   }
@@ -203,7 +204,7 @@ const Favoritos = forwardRef<
 
       <div className="filter-bar" style={{ marginBottom: 14 }}>
         <div className="titulo-bloque">
-          <i className="ti ti-heart-filled" style={{ color: "var(--color-terciario)" }} aria-hidden="true" /> Publicaciones guardadas
+          <span style={{ color: "var(--color-terciario)" }} aria-hidden="true">{CORAZON}</span> Publicaciones guardadas
         </div>
         <p className="nota-bloque" style={{ marginBottom: 0 }}>
           Guarda una publicación con el corazón. Si baja de precio, te avisamos.

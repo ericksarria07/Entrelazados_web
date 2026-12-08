@@ -6,6 +6,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { avisar } from "@/lib/cliente/avisos";
 import { useCategorias } from "@/lib/cliente/categorias";
 import { RADIO } from "@/lib/distancias-reglas";
 import { useUsuario } from "./ProveedorSitio";
@@ -34,14 +35,14 @@ export default function Buscador({ radio }: { radio?: number }) {
         const res = await fetch(`/api/ofertas?${filtros}`);
         if (!res.ok) throw new Error("Error al obtener ofertas");
         if (!((await res.json()) as { total: number }).total) {
-          alert(`No hay ofertas disponibles a ${radio} km o menos de ti.`);
+          avisar(`No hay ofertas disponibles a ${radio} km o menos de ti.`);
           return;
         }
         params.set("radio", String(radio));
         params.set("depto", departamento);
       } catch (error) {
         console.error("Error comprobando ofertas:", error);
-        alert("Ocurrió un error al verificar la disponibilidad de productos en tu zona.");
+        avisar("No se pudo comprobar si hay ofertas en tu zona. Inténtalo de nuevo.", true);
         return;
       }
     }

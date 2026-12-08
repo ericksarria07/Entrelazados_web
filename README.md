@@ -401,6 +401,8 @@ El CI de GitHub corre todo menos el recorrido en cada push y *pull request*, y l
   - los periodos de los reportes.
 - **Regla para la lógica pura:** va en módulos sin el alias `@/` ni imports de Next o de la base de datos, para que Node la pueda cargar sola. Por ejemplo `lib/alertas.ts`, `lib/tratos-estados.ts`, `lib/kan-respuestas.ts`, `lib/ofertas-reglas.ts` y `lib/lotes.ts`. Esos módulos se importan entre sí con rutas relativas `.ts`. Los módulos de siempre (`lib/favoritos.ts`, `lib/tratos.ts`, `lib/kan.ts`, `lib/ofertas.ts`, `lib/subastas.ts`) los re-exportan, así que el resto del código no cambia.
 
+**Mensajes a la persona en `web/`:** no se usan `alert()`, `confirm()` ni `prompt()` (la regla `no-alert` de ESLint los rechaza). `lib/cliente/avisos.ts` tiene mensajes breves, confirmaciones y ventanas con texto o estrellas, y se puede llamar desde cualquier archivo del cliente. En los formularios, el error va junto a su campo con `lib/cliente/errores.tsx`.
+
 **Versión anterior (`backend/`, Express).** Hay dos tipos de pruebas:
 
 | | Cuántas | Qué necesitan | Comando (desde `backend/`) |
@@ -707,7 +709,8 @@ RECORRIDO_URL=http://localhost:3000 npm run recorrido
 - **`flujos.spec.ts`, los 5 flujos clave:** el proveedor publica; dos emprendedores pujan (el segundo supera al primero); la subasta cierra y el trato se completa, se califica y se abre el comprobante; comprador y proveedor se escriben por el chat; un emprendedor edita su perfil.
 - **`sesion-atras.spec.ts`:** con el botón Atrás, una página que el navegador guardó en memoria se recarga si se cerró la sesión o entró otra cuenta, y no recarga si la sesión es la misma; `/login` restaurado manda al inicio si hay sesión y borra la contraseña si no.
 - **`paginas-error.spec.ts`:** una dirección que no existe responde 404 con el aviso en español, sin indexar, y el botón lleva a la portada.
-- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 11 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
+- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 11 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. También revisa la ventana de publicar con errores y una de confirmar. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
+- **`avisos.spec.ts`:** en `/login` y `/unirse` cada error sale junto a su campo; las ventanas de confirmar se usan con el teclado (Escape cancela y el foco vuelve al botón); y si la sesión vence, `/login` lo explica.
 - **`ayudas.ts`:** crea las cuentas e inicia sesión, y lo comparten las dos.
 
 Antes de empezar se vacía y se siembra la base de pruebas, y Playwright levanta `next start` en el puerto 3066. No dependen de Gemini, Ably ni Blob, así que el CI las corre en cada push (job "E2E (Playwright)", contra un Postgres desechable; si fallan, sube el informe y las trazas).

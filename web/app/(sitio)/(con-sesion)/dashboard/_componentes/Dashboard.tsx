@@ -13,6 +13,7 @@ import { colorVar, dibujar, tooltipBase, type TipoChart } from "@/lib/cliente/gr
 import { dinero, dineroCorto, entero, haceCuanto, nombreLote, nombreMes, porcentaje, tiempoRestante } from "./formatos";
 import MisTratos from "./MisTratos";
 import PublicarMaterial from "./PublicarMaterial";
+import { avisar } from "@/lib/cliente/avisos";
 
 type MiActividad = Record<string, number> & { rol: string };
 type Datos = {
@@ -177,18 +178,10 @@ export default function Dashboard() {
   const [verTodas, setVerTodas] = useState(false);
   const [tratos, setTratos] = useState(0); // recarga "Mis tratos"
   const [tema, setTema] = useState(0);
-  const [toast, setToast] = useState({ texto: "", error: false, visible: false });
   const dash = useRef<HTMLDivElement>(null);
   const lienzoActividad = useRef<HTMLCanvasElement>(null);
   const lienzoDepartamentos = useRef<HTMLCanvasElement>(null);
   const lienzoCategorias = useRef<HTMLCanvasElement>(null);
-  const relojToast = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const avisar = useCallback((texto: string, esError = false) => {
-    setToast({ texto, error: esError, visible: true });
-    clearTimeout(relojToast.current);
-    relojToast.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 3500);
-  }, []);
 
   const cargar = useCallback(async (periodo: string) => {
     setCargando(true);
@@ -675,7 +668,7 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-                <MisTratos key={tratos} rol={d!.miActividad.rol} avisar={avisar} alCambiarTotales={() => cargar(meses)} />
+                <MisTratos key={tratos} rol={d!.miActividad.rol} alCambiarTotales={() => cargar(meses)} />
               </section>
             )}
 
@@ -980,7 +973,7 @@ export default function Dashboard() {
               </article>
 
               {rol === "proveedor" ? (
-                <PublicarMaterial avisar={avisar} alPublicar={() => cargar(meses)} />
+                <PublicarMaterial alPublicar={() => cargar(meses)} />
               ) : (
                 <article className="card" id="cardAccesos">
                   <div className="card-cabecera">
@@ -1007,10 +1000,6 @@ export default function Dashboard() {
             </div>
           </div>
         </main>
-      </div>
-
-      <div className={`toast${toast.visible ? " visible" : ""}${toast.error ? " error" : ""}`} id="toast" role="status" aria-live="polite">
-        {toast.texto}
       </div>
     </>
   );

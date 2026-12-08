@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Cabecera from "@/componentes/sitio/Cabecera";
 import { useEventoTiempoReal, useSitio } from "@/componentes/sitio/ProveedorSitio";
 import { api, conJSON } from "@/lib/cliente/api";
+import { avisar, confirmar } from "@/lib/cliente/avisos";
 import { buscarCategoriaPorTexto, useCategorias } from "@/lib/cliente/categorias";
 import { RADIO, textoRadio } from "@/lib/distancias-reglas";
 import { Paginacion, TarjetaOferta } from "./Comunes";
@@ -139,7 +140,7 @@ export default function Mercado() {
         method: guardada ? "DELETE" : "POST",
       });
       const d = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) return alert(d.message || "No se pudo actualizar tus favoritos.");
+      if (!res.ok) return avisar(d.message || "No se pudieron actualizar tus favoritos.", true);
       setFavoritosIds((s) => {
         const n = new Set(s);
         if (guardada) n.delete(id);
@@ -149,7 +150,7 @@ export default function Mercado() {
       // En la pestaña de favoritos la siguiente publicación sube a ocupar su lugar
       if (guardada && pestana === "favorites") favoritosRef.current?.recargar();
     } catch {
-      alert("Error al conectar con el servidor.");
+      avisar("Error al conectar con el servidor.", true);
     } finally {
       setFavOcupado(null);
     }
@@ -195,17 +196,23 @@ export default function Mercado() {
   }, [filtros, filtroFijo, paginaOfertas, versionOfertas, busqueda]);
 
   async function eliminarOferta(id: number) {
-    if (!confirm("¿Estás seguro de que deseas eliminar esta oferta?")) return;
+    const seguir = await confirmar({
+      titulo: "¿Eliminar esta oferta?",
+      texto: "Dejará de verse en el Mercado, junto con su subasta abierta si la tiene. No se puede deshacer.",
+      aceptar: "Eliminar oferta",
+      peligro: true,
+    });
+    if (!seguir) return;
     try {
       const res = await api(`/api/ofertas/${id}`, conJSON("DELETE", { proveedorId: miId }));
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) {
-        alert(r.message || "Oferta eliminada exitosamente.");
+        avisar(r.message || "Oferta eliminada.");
         setVersionOfertas((v) => v + 1);
         setVersionSubastas((v) => v + 1);
-      } else alert(r.message);
+      } else avisar(r.message || "No se pudo eliminar la oferta.", true);
     } catch {
-      alert("Error al conectar con el servidor.");
+      avisar("Error al conectar con el servidor.", true);
     }
   }
 
@@ -269,9 +276,9 @@ export default function Mercado() {
     // El precio pudo subir mientras tanto (tiempo real): se usa el que muestra la tarjeta
     const precioActual = enVivo[s.SubastaID]?.precio ?? Number(s.PrecioActual);
     const monto = parseFloat(pujas[s.SubastaID] ?? "");
-    if (miRol === "proveedor") return alert("Los proveedores no pueden realizar pujas.");
+    if (miRol === "proveedor") return avisar("Los proveedores no pueden realizar pujas.", true);
     if (!monto || monto <= precioActual)
-      return alert(`Tu puja debe ser mayor al precio actual de C$${precioActual.toLocaleString()}`);
+      return avisar(`Tu puja debe ser mayor al precio actual de C$${precioActual.toLocaleString()}`, true);
     try {
       const res = await api(
         "/api/pujas",
@@ -283,12 +290,12 @@ export default function Mercado() {
       );
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) {
-        alert(r.message);
+        avisar(r.message || "Tu puja fue aceptada.");
         setPujas((p) => ({ ...p, [s.SubastaID]: "" }));
         setVersionSubastas((v) => v + 1);
-      } else alert("Error: " + r.message);
+      } else avisar(r.message || "No se pudo registrar la puja.", true);
     } catch {
-      alert("No se pudo procesar la puja con el servidor.");
+      avisar("No se pudo procesar la puja con el servidor.", true);
     }
   }
 
@@ -354,22 +361,16 @@ export default function Mercado() {
   async function crearAlertaDeBusqueda() {
     const q = texto.trim();
     if (!q && (!categoria || categoria === "todos")) {
-      alert('Escribe qué buscas o elige una categoría en el buscador, o crea la alerta desde "Favoritos y Alertas".');
+      avisar('Escribe qué buscas o elige una categoría en el buscador, o crea la alerta desde "Favoritos y Alertas".');
       cambiarPestana("favorites");
       favoritosRef.current?.enfocarAlerta();
       return;
     }
     try {
-      alert(
-        (
-          await enviarAlerta({
-            palabraClave: q,
-            categoriaId: categoria === "todos" ? null : categoria,
-          })
-        ).message,
-      );
+      const r = await enviarAlerta({ palabraClave: q, categoriaId: categoria === "todos" ? null : categoria });
+      avisar(r.message, !r.ok);
     } catch {
-      alert("Error al conectar con el servidor.");
+      avisar("Error al conectar con el servidor.", true);
     }
   }
 
