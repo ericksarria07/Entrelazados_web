@@ -191,8 +191,7 @@ html[data-tema="oscuro"] .estado-trato.pendiente { background: #3d3214; color: #
 
 /* Lugares donde --color-secundario era FONDO (en oscuro esa variable es un color de texto claro) */
 html[data-tema="oscuro"] .login-header,
-html[data-tema="oscuro"] .sidebar-header,
-html[data-tema="oscuro"] .toast { background-color: #1f1410 !important; color: #f1e8e3; }
+html[data-tema="oscuro"] .sidebar-header { background-color: #1f1410 !important; color: #f1e8e3; }
 html[data-tema="oscuro"] .mi-actividad { background: linear-gradient(135deg, #3D170A, #5a2512) !important; }
 html[data-tema="oscuro"] .profile-header-banner { background: linear-gradient(135deg, #3D170A 0%, #7D381B 100%) !important; }
 html[data-tema="oscuro"] .kan-header { background: linear-gradient(135deg, #3D170A, #7D381B) !important; }

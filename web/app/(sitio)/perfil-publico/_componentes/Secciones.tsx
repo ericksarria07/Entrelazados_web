@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { estrellasFijas, plural } from "./formato";
 import FotoOferta from "@/componentes/FotoOferta";
+import { mostrarTexto } from "@/lib/cliente/avisos";
 
 type Pagina<T> = { datos: T[]; total: number; pagina: number; paginas: number };
 
@@ -233,7 +234,7 @@ export function BotonCompartir({ perfilId, nombre }: { perfilId: number; nombre:
       setTimeout(() => setCopiado(false), 2000);
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return; // cerró el menú de compartir
-      window.prompt("Copia este enlace:", url);
+      await mostrarTexto("Copia el enlace", "Enlace del perfil", url);
     }
   }
   return (

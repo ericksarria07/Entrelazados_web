@@ -7,6 +7,8 @@
 // - cuenta sin confirmar: ofrece reenviar el enlace.
 import { type FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { avisarAlLlegar, confirmar, informar } from "@/lib/cliente/avisos";
+import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import {
   cerrarSesion,
   type DatosLogin,
@@ -29,6 +31,7 @@ export default function FormularioLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const { errores, mostrar, limpiar, atributos } = useErrores();
   const router = useRouter();
 
   // GUARDIÁN: con sesión activa no tiene sentido mostrar el login. Se pregunta al servidor
@@ -66,14 +69,11 @@ export default function FormularioLogin() {
     evento.preventDefault();
     const correo = email.trim();
     const clave = password.trim();
-    if (!correo || !REGEX_EMAIL.test(correo)) {
-      alert("Por favor, ingresa un correo electrónico válido con su dominio completo (ejemplo: usuario@gmail.com).");
-      return;
-    }
-    if (!clave) {
-      alert("Por favor, ingresa tu contraseña.");
-      return;
-    }
+    const hayErrores = mostrar({
+      "login-email": !REGEX_EMAIL.test(correo) && "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
+      "login-password": !clave && "Escribe tu contraseña.",
+    });
+    if (hayErrores) return;
 
     setEnviando(true);
     try {
@@ -86,26 +86,32 @@ export default function FormularioLogin() {
 
       if (res.ok) {
         guardarSesion(correo, data);
-        alert(`¡Bienvenido de vuelta, ${data.nombre}!`);
+        avisarAlLlegar(`¡Hola de nuevo, ${data.nombre}!`);
         irAlInicio(data.rol);
         return;
       }
       if (data.verificacionPendiente) {
         // Cuenta nueva que todavía no confirmó su correo: se ofrece reenviar el enlace
-        if (confirm(`${data.message}\n\n¿Quieres que te enviemos un enlace nuevo a ${correo}?`)) {
+        const reenviar = await confirmar({
+          titulo: "Falta confirmar tu correo",
+          texto: `${data.message} El enlace nuevo llegará a ${correo}.`,
+          aceptar: "Enviar enlace nuevo",
+          cancelar: "Cerrar",
+        });
+        if (reenviar) {
           const reenvio = await fetch("/api/reenviar-verificacion", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: correo }),
           });
           const datosReenvio = await leerJSON<{ message?: string }>(reenvio);
-          alert(datosReenvio.message || "Listo. Revisa tu correo.");
+          await informar({ titulo: reenvio.ok ? "Revisa tu correo" : "No se pudo enviar", texto: datosReenvio.message || "Inténtalo de nuevo en unos minutos." });
         }
         return;
       }
-      alert(data.message || "Correo o contraseña incorrectos.");
+      mostrar({ general: data.message || "Correo o contraseña incorrectos." });
     } catch {
-      alert("Error al conectar con el servidor.");
+      mostrar({ general: "Error al conectar con el servidor." });
     } finally {
       setEnviando(false);
     }
@@ -119,7 +125,7 @@ export default function FormularioLogin() {
   }
 
   return (
-    <form id="loginForm" onSubmit={procesarLogin}>
+    <form id="loginForm" onSubmit={procesarLogin} noValidate>
       <div className="form-group">
         <label htmlFor="login-email">Correo Electrónico</label>
         <div className="input-wrapper">
@@ -134,9 +140,14 @@ export default function FormularioLogin() {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              limpiar("login-email");
+            }}
+            {...atributos("login-email")}
           />
         </div>
+        <ErrorCampo id="login-email" errores={errores} />
       </div>
 
       <div className="form-group">
@@ -151,14 +162,20 @@ export default function FormularioLogin() {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              limpiar("login-password");
+            }}
+            {...atributos("login-password")}
           />
         </div>
+        <ErrorCampo id="login-password" errores={errores} />
         <a href="/restablecer" onClick={solicitarRecuperacion} className="forgot-link">
           ¿Olvidaste tu contraseña?
         </a>
       </div>
 
+      <ErrorCampo id="general" errores={errores} />
       <button type="submit" id="btn-submit-login" className="btn-primary" disabled={enviando}>
         {enviando ? (
           <>

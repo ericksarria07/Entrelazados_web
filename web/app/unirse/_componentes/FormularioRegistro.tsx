@@ -3,6 +3,8 @@
 // (Proveedor o Emprendedor), cambian los campos de abajo y se envía a POST /registro.
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { informar } from "@/lib/cliente/avisos";
+import { ErrorCampo, type Errores, useErrores } from "@/lib/cliente/errores";
 import { leerJSON, REGEX_EMAIL } from "@/lib/cliente/sesion";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
 
@@ -32,6 +34,7 @@ function Campo({
   icono,
   valor,
   cambiar,
+  errores,
   tipo = "text",
   ...resto
 }: {
@@ -40,6 +43,7 @@ function Campo({
   icono: string;
   valor: string;
   cambiar: (id: keyof Campos, valor: string) => void;
+  errores: Errores;
   tipo?: string;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "value" | "onChange" | "type">) {
   return (
@@ -47,8 +51,18 @@ function Campo({
       <label htmlFor={id}>{etiqueta}</label>
       <div className="input-wrapper">
         <i className={`ti ${icono}`} aria-hidden="true" />
-        <input type={tipo} id={id} className="form-control" value={valor} onChange={(e) => cambiar(id, e.target.value)} {...resto} />
+        <input
+          type={tipo}
+          id={id}
+          className="form-control"
+          value={valor}
+          onChange={(e) => cambiar(id, e.target.value)}
+          aria-invalid={!!errores[id] || undefined}
+          aria-describedby={errores[id] ? `${id}-error` : undefined}
+          {...resto}
+        />
       </div>
+      <ErrorCampo id={id} errores={errores} />
     </div>
   );
 }
@@ -58,7 +72,11 @@ export default function FormularioRegistro() {
   const [c, setC] = useState<Campos>(CAMPOS_INICIALES);
   const [enviando, setEnviando] = useState(false);
   const router = useRouter();
-  const cambiar = (id: keyof Campos, valor: string) => setC((antes) => ({ ...antes, [id]: valor }));
+  const { errores, mostrar, limpiar, atributos } = useErrores();
+  const cambiar = (id: keyof Campos, valor: string) => {
+    setC((antes) => ({ ...antes, [id]: valor }));
+    limpiar(id);
+  };
 
   async function enviarDatos(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -67,22 +85,15 @@ export default function FormularioRegistro() {
     const telefono = c.telefono.trim();
     const deptoId = c.deptoId.trim();
 
-    if (!nombre || !email || !telefono || !deptoId || !c.password || !c.confirmPassword) {
-      alert("Por favor, rellena todos los campos obligatorios antes de continuar.");
-      return;
-    }
-    if (!REGEX_EMAIL.test(email)) {
-      alert("Por favor, ingresa un correo electrónico válido con su dominio completo (ejemplo: usuario@gmail.com).");
-      return;
-    }
-    if (c.password.length < 8) {
-      alert("La contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
-    if (c.password !== c.confirmPassword) {
-      alert("Las contraseñas no coinciden. Por favor verifícalas.");
-      return;
-    }
+    const hayErrores = mostrar({
+      nombreNegocio: !nombre && "Escribe tu nombre o razón social.",
+      correo: !REGEX_EMAIL.test(email) && "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
+      telefono: !telefono && "Escribe tu teléfono de WhatsApp.",
+      deptoId: !deptoId && "Elige tu departamento.",
+      password: c.password.length < 8 && "La contraseña debe tener al menos 8 caracteres.",
+      confirmPassword: (!c.confirmPassword && "Repite la contraseña.") || (c.password !== c.confirmPassword && "Las contraseñas no coinciden."),
+    });
+    if (hayErrores) return;
 
     const datos = {
       nombre,
@@ -109,13 +120,13 @@ export default function FormularioRegistro() {
       });
       const resultado = await leerJSON<{ message?: string }>(res);
       if (res.ok) {
-        alert("¡Éxito! " + (resultado.message || "Registro completado exitosamente."));
+        await informar({ titulo: "¡Tu cuenta está creada!", texto: resultado.message || "Ya puedes iniciar sesión.", aceptar: "Ir a iniciar sesión" });
         router.push("/login");
       } else {
-        alert("Error del servidor: " + (resultado.message || "No se pudo registrar."));
+        mostrar({ general: resultado.message || "No se pudo crear la cuenta." });
       }
     } catch {
-      alert("No se pudo conectar al servidor. Intenta de nuevo en unos minutos.");
+      mostrar({ general: "No se pudo conectar al servidor. Intenta de nuevo en unos minutos." });
     } finally {
       setEnviando(false);
     }
@@ -141,13 +152,14 @@ export default function FormularioRegistro() {
         {opcion("Emprendedor", "optEmprendedor", "ti-shoe")}
       </div>
 
-      <form id="registerForm" onSubmit={enviarDatos}>
-        <Campo id="nombreNegocio" etiqueta="Nombre o Razón Social" icono="ti-building-store" valor={c.nombreNegocio} cambiar={cambiar} placeholder="Ej. Taller Jiménez" required />
+      <form id="registerForm" onSubmit={enviarDatos} noValidate>
+        <Campo id="nombreNegocio" etiqueta="Nombre o Razón Social" icono="ti-building-store" errores={errores} valor={c.nombreNegocio} cambiar={cambiar} placeholder="Ej. Taller Jiménez" required />
         <Campo
           id="correo"
           etiqueta="Correo Electrónico"
           icono="ti-mail"
           tipo="email"
+          errores={errores}
           valor={c.correo}
           cambiar={cambiar}
           placeholder="contacto@taller.com"
@@ -156,12 +168,12 @@ export default function FormularioRegistro() {
           autoComplete="email"
           required
         />
-        <Campo id="telefono" etiqueta="Teléfono WhatsApp" icono="ti-brand-whatsapp" valor={c.telefono} cambiar={cambiar} placeholder="Ej. +505 8888-8888" autoComplete="tel" required />
+        <Campo id="telefono" etiqueta="Teléfono WhatsApp" icono="ti-brand-whatsapp" errores={errores} valor={c.telefono} cambiar={cambiar} placeholder="Ej. +505 8888-8888" autoComplete="tel" required />
         <div className="form-group">
           <label htmlFor="deptoId">Departamento</label>
           <div className="input-wrapper">
             <i className="ti ti-map-pin" aria-hidden="true" />
-            <select id="deptoId" className="form-control" value={c.deptoId} onChange={(e) => cambiar("deptoId", e.target.value)} required>
+            <select id="deptoId" className="form-control" value={c.deptoId} onChange={(e) => cambiar("deptoId", e.target.value)} required {...atributos("deptoId")}>
               <option value="" disabled>
                 Elige tu departamento
               </option>
@@ -172,6 +184,7 @@ export default function FormularioRegistro() {
               ))}
             </select>
           </div>
+          <ErrorCampo id="deptoId" errores={errores} />
         </div>
 
         {rol === "Proveedor" ? (
@@ -179,12 +192,13 @@ export default function FormularioRegistro() {
             <h3>
               <i className="ti ti-box" aria-hidden="true" /> Datos del Proveedor
             </h3>
-            <Campo id="numeroRuc" etiqueta="Número RUC" icono="ti-id" valor={c.numeroRuc} cambiar={cambiar} placeholder="Ej. J0310000000000" />
-            <Campo id="nombreComercial" etiqueta="Nombre Comercial" icono="ti-briefcase" valor={c.nombreComercial} cambiar={cambiar} placeholder="Ej. Cueros e Insumos Nicaragua" />
+            <Campo id="numeroRuc" etiqueta="Número RUC" icono="ti-id" errores={errores} valor={c.numeroRuc} cambiar={cambiar} placeholder="Ej. J0310000000000" />
+            <Campo id="nombreComercial" etiqueta="Nombre Comercial" icono="ti-briefcase" errores={errores} valor={c.nombreComercial} cambiar={cambiar} placeholder="Ej. Cueros e Insumos Nicaragua" />
             <Campo
               id="tipoMateriaPrimaPrincipal"
               etiqueta="Materia Prima Principal"
               icono="ti-packages"
+              errores={errores}
               valor={c.tipoMateriaPrimaPrincipal}
               cambiar={cambiar}
               placeholder="Ej. Cuero vacuno, Suelas, Sillas, Herrajes"
@@ -208,11 +222,12 @@ export default function FormularioRegistro() {
             <h3>
               <i className="ti ti-cut" aria-hidden="true" /> Datos del Emprendedor
             </h3>
-            <Campo id="nombreMarca" etiqueta="Nombre de la Marca" icono="ti-tag" valor={c.nombreMarca} cambiar={cambiar} placeholder="Ej. Calzados Artesanales M&R" />
+            <Campo id="nombreMarca" etiqueta="Nombre de la Marca" icono="ti-tag" errores={errores} valor={c.nombreMarca} cambiar={cambiar} placeholder="Ej. Calzados Artesanales M&R" />
             <Campo
               id="especialidadCalzado"
               etiqueta="Especialidad en Calzado"
               icono="ti-shoe"
+              errores={errores}
               valor={c.especialidadCalzado}
               cambiar={cambiar}
               placeholder="Ej. Botas de cuero, Sandalias, Calzado formal"
@@ -222,6 +237,7 @@ export default function FormularioRegistro() {
               etiqueta="Capacidad de Producción Mensual (Pares)"
               icono="ti-report-analytics"
               tipo="number"
+              errores={errores}
               valor={c.capacidadProduccionMensual}
               cambiar={cambiar}
               placeholder="Ej. 250"
@@ -229,12 +245,13 @@ export default function FormularioRegistro() {
           </div>
         )}
 
-        <Campo id="password" etiqueta="Crear Contraseña" icono="ti-lock" tipo="password" valor={c.password} cambiar={cambiar} placeholder="••••••••" autoComplete="new-password" required />
+        <Campo id="password" etiqueta="Crear Contraseña" icono="ti-lock" tipo="password" errores={errores} valor={c.password} cambiar={cambiar} placeholder="••••••••" autoComplete="new-password" required />
         <Campo
           id="confirmPassword"
           etiqueta="Confirmar Contraseña"
           icono="ti-lock-check"
           tipo="password"
+          errores={errores}
           valor={c.confirmPassword}
           cambiar={cambiar}
           placeholder="••••••••"
@@ -242,6 +259,7 @@ export default function FormularioRegistro() {
           required
         />
 
+        <ErrorCampo id="general" errores={errores} />
         <button type="submit" className="btn-primary" disabled={enviando}>
           <i className="ti ti-user-plus" aria-hidden="true" /> Completar Registro
         </button>

@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFocoModal } from "@/lib/cliente/foco";
 import { api, conJSON } from "@/lib/cliente/api";
+import { avisar } from "@/lib/cliente/avisos";
+import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import type { Categoria } from "@/lib/cliente/categorias";
 import type { Oferta } from "./tipos";
 
@@ -72,6 +74,8 @@ export default function ModalOferta({
   const [subasta, setSubasta] = useState(true); // solo al publicar
   const [fotos, setFotos] = useState<FotoNueva[]>([]);
   const [existentes] = useState<string[]>(() => (Array.isArray(editando?.Fotos) ? [...editando.Fotos] : []));
+  const { errores, mostrar, limpiar, atributos } = useErrores();
+  const [errorFotos, setErrorFotos] = useState("");
   const [quitar, setQuitar] = useState<string[]>([]);
   const [ia, setIa] = useState<{ contenido: ReactNode; error: boolean } | null>(null);
   const [ocupado, setOcupado] = useState<"" | "guardar" | "describir" | "precio">("");
@@ -98,32 +102,37 @@ export default function ModalOferta({
     };
   }, []);
 
-  const cambiar = (campo: keyof typeof VACIO) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [campo]: e.target.value }));
+  const cambiar = (campo: keyof typeof VACIO) => (e: { target: { id: string; value: string } }) => {
+    setForm((f) => ({ ...f, [campo]: e.target.value }));
+    limpiar(e.target.id);
+  };
   const visibles = existentes.filter((u) => !quitar.includes(u));
 
   async function elegirFotos(e: React.ChangeEvent<HTMLInputElement>) {
     const archivos = Array.from(e.target.files ?? []);
     e.target.value = "";
     const espacio = MAX_FOTOS - fotos.length - visibles.length;
+    const problemas: string[] = [];
     if (archivos.length > espacio) {
-      alert(
+      problemas.push(
         espacio > 0
-          ? `Puedes subir como máximo ${MAX_FOTOS} fotos. Se agregarán solo las primeras ${espacio}.`
+          ? `Puedes subir como máximo ${MAX_FOTOS} fotos: se agregaron solo las primeras ${espacio}.`
           : `Ya tienes ${MAX_FOTOS} fotos, el máximo por oferta.`
       );
     }
     for (const archivo of archivos.slice(0, Math.max(0, espacio))) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
-        alert(`"${archivo.name}" no es una foto JPG, PNG o WebP.`);
+        problemas.push(`"${archivo.name}" no es una foto JPG, PNG o WebP.`);
         continue;
       }
       try {
         const blob = await reducirFoto(archivo);
         setFotos((f) => [...f, { blob, url: URL.createObjectURL(blob) }]);
       } catch (err) {
-        alert(`No se pudo usar "${archivo.name}": ${(err as Error).message}.`);
+        problemas.push(`No se pudo usar "${archivo.name}": ${(err as Error).message}.`);
       }
     }
+    setErrorFotos(problemas.join(" "));
   }
 
   function quitarNueva(i: number) {
@@ -135,10 +144,13 @@ export default function ModalOferta({
 
   async function guardar() {
     const { titulo: t, precio: p, unidad, categoriaId } = form;
-    if (!t.trim() || !p.trim() || !unidad.trim() || !categoriaId) {
-      alert("Por favor llena todos los campos obligatorios.");
-      return;
-    }
+    const hayErrores = mostrar({
+      ofertaTitulo: !t.trim() && "Escribe el título del material.",
+      ofertaPrecio: !(parseFloat(p) > 0) && "Escribe un precio mayor que 0.",
+      ofertaUnidad: !unidad.trim() && "Escribe la unidad de medida.",
+      ofertaCategoria: !categoriaId && "Elige una categoría.",
+    });
+    if (hayErrores) return;
     // Los datos y las fotos viajan juntos como formulario (multipart/form-data)
     const datos = new FormData();
     if (editando && quitar.length) datos.append("fotosQuitar", JSON.stringify(quitar));
@@ -157,11 +169,11 @@ export default function ModalOferta({
         : await api("/api/ofertas", { method: "POST", body: datos });
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) {
-        alert("¡Éxito! " + r.message);
+        avisar(r.message || "Publicación guardada.");
         alGuardar(!!editando);
-      } else alert("Error: " + r.message);
+      } else mostrar({ general: r.message || "No se pudo guardar la oferta." });
     } catch {
-      alert("Error de red al guardar la oferta.");
+      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
     } finally {
       setOcupado("");
     }
@@ -368,7 +380,9 @@ export default function ModalOferta({
             placeholder="Ej. Lote Suelas TR Caballero"
             value={form.titulo}
             onChange={cambiar("titulo")}
+            {...atributos("ofertaTitulo")}
           />
+          <ErrorCampo id="ofertaTitulo" errores={errores} />
         </div>
 
         <div className="form-group">
@@ -403,7 +417,9 @@ export default function ModalOferta({
             placeholder="Ej. 450"
             value={form.precio}
             onChange={cambiar("precio")}
+            {...atributos("ofertaPrecio")}
           />
+          <ErrorCampo id="ofertaPrecio" errores={errores} />
         </div>
 
         <div className="form-group">
@@ -418,14 +434,16 @@ export default function ModalOferta({
             placeholder="Ej. por par, por pie², por docena"
             value={form.unidad}
             onChange={cambiar("unidad")}
+            {...atributos("ofertaUnidad")}
           />
+          <ErrorCampo id="ofertaUnidad" errores={errores} />
         </div>
 
         <div className="form-group">
           <label className="form-label" htmlFor="ofertaCategoria">
             Categoría del Material
           </label>
-          <select className="form-input" id="ofertaCategoria" style={{ height: 42 }} value={form.categoriaId} onChange={cambiar("categoriaId")}>
+          <select className="form-input" id="ofertaCategoria" style={{ height: 42 }} value={form.categoriaId} onChange={cambiar("categoriaId")} {...atributos("ofertaCategoria")}>
             <option value="" disabled>
               -- Selecciona una categoría --
             </option>
@@ -435,6 +453,7 @@ export default function ModalOferta({
               </option>
             ))}
           </select>
+          <ErrorCampo id="ofertaCategoria" errores={errores} />
         </div>
 
         <div className="form-group">
@@ -443,7 +462,6 @@ export default function ModalOferta({
             className="upload-box"
             role="button"
             tabIndex={0}
-            aria-label="Tomar o seleccionar fotos del material"
             onClick={() => entradaFotos.current?.click()}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -465,6 +483,9 @@ export default function ModalOferta({
             style={{ display: "none" }}
             onChange={elegirFotos}
           />
+          <p className="error-campo" role="alert">
+            {errorFotos}
+          </p>
           <div className="photo-preview-grid" id="previewGrid">
             {existentes.map((url, i) =>
               quitar.includes(url) ? null : (
@@ -503,6 +524,7 @@ export default function ModalOferta({
           </label>
         )}
 
+        <ErrorCampo id="general" errores={errores} />
         <button
           className="btn-primary"
           id="btnGuardarOferta"

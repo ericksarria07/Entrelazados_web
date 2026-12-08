@@ -6,6 +6,7 @@
 //   const res = await api(`/api/ofertas?${filtros}`);
 //   const datos = await apiJSON<Oferta[]>("/api/categorias");
 // ==========================================================================
+import { avisarAlLlegar } from "./avisos";
 import { cerrarSesion } from "./sesion";
 
 let cerrando = false;
@@ -15,7 +16,7 @@ export async function api(url: string, opciones?: RequestInit): Promise<Response
   if (res.status === 401 && !url.startsWith("/api/login") && !cerrando) {
     cerrando = true;
     await cerrarSesion();
-    alert("Tu sesión expiró. Por favor inicia sesión nuevamente.");
+    avisarAlLlegar("Tu sesión expiró. Inicia sesión de nuevo.", true);
     window.location.href = new URL("/login", window.location.origin).href;
   }
   return res;

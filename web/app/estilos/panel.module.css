@@ -709,28 +709,6 @@
     font-size: 14px;
 }
 
-.pagina :global(.trato-acciones button.estrella) {
-    padding: 2px 4px;
-    border: none;
-    background: transparent;
-    color: #f6e3d8;
-    font-size: 18px;
-    line-height: 1;
-}
-
-/* Las estrellas van al revés (5…1) para que al pasar el mouse se iluminen también las anteriores */
-
-.pagina :global(.trato-estrellas) {
-    display: inline-flex;
-    flex-direction: row-reverse;
-}
-
-.pagina :global(.trato-estrellas button.estrella:hover),
-.pagina :global(.trato-estrellas button.estrella:hover ~ button.estrella) {
-    color: #ffd43b;
-    background: transparent;
-}
-
 @media (max-width: 600px) {
     .pagina :global(.trato) {
         flex-direction: column;
@@ -1169,33 +1147,6 @@
 
 .pagina :global(.acceso-admin i) {
     color: #b46e00;
-}
-
-.pagina :global(.toast) {
-    position: fixed;
-    left: 50%;
-    bottom: 26px;
-    transform: translateX(-50%) translateY(20px);
-    background: var(--color-secundario);
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
-    z-index: 10000;
-    max-width: calc(100vw - 32px);
-}
-
-.pagina :global(.toast.visible) {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-.pagina :global(.toast.error) {
-    background: #a12a1a;
 }
 
 .pagina :global(.sr-only) {

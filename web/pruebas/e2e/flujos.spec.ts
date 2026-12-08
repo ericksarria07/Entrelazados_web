@@ -10,7 +10,7 @@
 // Cada persona usa su propio navegador (contexto) con su cookie de sesión.
 // ==========================================================================
 import { expect, test, type Page } from "@playwright/test";
-import { type Cuenta, cerrarBase, crearCuenta, entrar, q, sufijo } from "./ayudas";
+import { type Cuenta, cerrarBase, crearCuenta, entrar, q, sufijo, ventana } from "./ayudas";
 
 let proveedor: Cuenta, comprador1: Cuenta, comprador2: Cuenta;
 let pProveedor: Page, pComprador1: Page, pComprador2: Page;
@@ -107,6 +107,7 @@ test.describe.serial("Flujos clave", () => {
     const admin = await entrar(browser, { email: "admin@prueba.com", clave: "Admin123!" });
     await admin.goto("/admin");
     await admin.click(`[data-verificar="${proveedor.id}"]`);
+    await ventana(admin).getByRole("button", { name: "Verificar" }).click();
     await expect(admin.locator(`[data-verificar="${proveedor.id}"]`)).toHaveAttribute("aria-label", "Quitar la verificación");
     await p.reload();
     await expect(tarjeta.locator(".badge-verified")).toBeVisible();
@@ -154,6 +155,7 @@ test.describe.serial("Flujos clave", () => {
     await expect(trato(v)).toContainText("En proceso");
     await c.reload();
     await trato(c).getByRole("button", { name: "Marcar completado" }).click();
+    await ventana(c).getByRole("button", { name: "Sí, completar" }).click();
     await expect(trato(c)).toContainText("Completado");
     const enlace = await trato(c).getByRole("link", { name: "Comprobante" }).getAttribute("href");
     await c.goto(enlace!);
@@ -175,10 +177,9 @@ test.describe.serial("Flujos clave", () => {
     // Una puja que no supera la actual se rechaza sin llegar al servidor
     const p = pComprador1;
     await p.goto("/mercado#tab-auctions");
-    const mensaje = p.waitForEvent("dialog");
     await p.locator(`#subasta-input-${subastaId}`).fill("580");
     await p.locator(`.auction-card:has(#subasta-input-${subastaId}) button.cta`).click();
-    expect((await mensaje).message()).toContain("mayor al precio actual");
+    await expect(p.locator("#avisos [role=alert]")).toContainText("mayor al precio actual");
     // El proveedor no puede pujar en su propio lote
     await pProveedor.goto("/mercado#tab-auctions");
     await expect(pProveedor.locator(`#subasta-input-${subastaId}`)).toBeDisabled();
@@ -201,17 +202,26 @@ test.describe.serial("Flujos clave", () => {
     await pProveedor.goto("/dashboard");
     const tratoVendido = pProveedor.locator("[data-trato]", { hasText: TITULO });
     await tratoVendido.getByRole("button", { name: "Completado" }).click();
+    await ventana(pProveedor).getByRole("button", { name: "Sí, completar" }).click();
     await expect(tratoVendido.locator(".estado-trato")).toContainText("Completado");
 
-    // El ganador califica con 5 estrellas
+    // El ganador califica con 5 estrellas y un comentario; sin estrellas no se envía
     await pComprador2.reload();
-    await pComprador2.locator(".trato-estrellas .estrella").first().click();
+    await trato.getByRole("button", { name: "Calificar" }).click();
+    const calificar = ventana(pComprador2);
+    await calificar.getByRole("button", { name: "Enviar calificación" }).click();
+    await expect(calificar).toContainText("Elige de 1 a 5 estrellas");
+    await calificar.getByRole("radio", { name: "4 estrellas" }).check();
+    await expect(calificar.locator(".ventana-estrellas label > [aria-hidden]")).toHaveText(["★", "★", "★", "★", "☆"]);
+    await calificar.getByRole("radio", { name: "5 estrellas" }).check();
+    await calificar.getByLabel("Comentario").fill("Todo excelente");
+    await calificar.getByRole("button", { name: "Enviar calificación" }).click();
     await expect(pComprador2.locator(".trato-calificacion").first()).toContainText("Tu calificación");
-    const [c] = await q<{ puntuacion: number }>(
-      `SELECT c.puntuacion FROM calificaciones c JOIN tratos_cerrados t ON t.trato_id = c.trato_id WHERE t.origen_id = $1`,
+    const [c] = await q<{ puntuacion: number; comentario: string }>(
+      `SELECT c.puntuacion, c.comentario FROM calificaciones c JOIN tratos_cerrados t ON t.trato_id = c.trato_id WHERE t.origen_id = $1`,
       [subastaId]
     );
-    expect(c?.puntuacion).toBe(5);
+    expect(c).toEqual({ puntuacion: 5, comentario: "Todo excelente" });
 
     // Comprobante para imprimir
     const [t] = await q<{ trato_id: number }>(`SELECT trato_id FROM tratos_cerrados WHERE origen_id = $1`, [subastaId]);

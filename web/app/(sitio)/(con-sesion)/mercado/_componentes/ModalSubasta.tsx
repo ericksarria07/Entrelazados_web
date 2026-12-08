@@ -2,7 +2,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
+import { avisar } from "@/lib/cliente/avisos";
 import type { Categoria } from "@/lib/cliente/categorias";
+import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { useFocoModal } from "@/lib/cliente/foco";
 import type { Oferta } from "./tipos";
 
@@ -24,6 +26,7 @@ export default function ModalSubasta({
   const [form, setForm] = useState(VACIO);
   const [mias, setMias] = useState<Oferta[]>([]);
   const [enviando, setEnviando] = useState(false);
+  const { errores, mostrar, limpiar, atributos } = useErrores();
   const caja = useRef<HTMLDivElement>(null);
   useFocoModal(caja, abierto);
 
@@ -44,12 +47,14 @@ export default function ModalSubasta({
 
   function cerrar() {
     setForm(VACIO);
+    mostrar({});
     alCerrar();
   }
 
   // Al elegir una publicación propia se copian su título, precio y categoría
   function elegirPublicacion(id: string) {
     const o = mias.find((x) => String(x.OfertaID) === id);
+    mostrar({});
     setForm((f) =>
       o
         ? { ...f, ofertaId: id, titulo: o.TituloMaterial, precioBase: String(parseFloat(String(o.Precio))), categoriaId: String(o.CategoriaID) }
@@ -59,10 +64,12 @@ export default function ModalSubasta({
 
   async function guardar() {
     const precioBase = parseFloat(form.precioBase);
-    if (!form.titulo.trim() || !form.categoriaId || !(precioBase > 0)) {
-      alert("Escribe el título del lote, el precio base (mayor que 0) y elige una categoría.");
-      return;
-    }
+    const hayErrores = mostrar({
+      subastaTitulo: !form.titulo.trim() && "Escribe el título del lote.",
+      subastaPrecioBase: !(precioBase > 0) && "Escribe un precio base mayor que 0.",
+      subastaCategoria: !form.categoriaId && "Elige una categoría.",
+    });
+    if (hayErrores) return;
     setEnviando(true);
     try {
       // El proveedor lo toma el servidor de la sesión
@@ -78,18 +85,21 @@ export default function ModalSubasta({
       );
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) {
-        alert(r.message || "¡Subasta creada correctamente!");
+        avisar(r.message || "¡Subasta creada correctamente!");
         setForm(VACIO);
         alCrear();
-      } else alert("Error: " + r.message);
+      } else mostrar({ general: r.message || "No se pudo crear la subasta." });
     } catch {
-      alert("Error de red al publicar la subasta.");
+      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
     } finally {
       setEnviando(false);
     }
   }
 
-  const cambiar = (campo: keyof typeof VACIO) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [campo]: e.target.value }));
+  const cambiar = (campo: keyof typeof VACIO) => (e: { target: { id: string; value: string } }) => {
+    setForm((f) => ({ ...f, [campo]: e.target.value }));
+    limpiar(e.target.id);
+  };
 
   return (
     <div
@@ -146,7 +156,9 @@ export default function ModalSubasta({
             placeholder="Ej. Lote de 50m2 Gamuza Negra"
             value={form.titulo}
             onChange={cambiar("titulo")}
+            {...atributos("subastaTitulo")}
           />
+          <ErrorCampo id="subastaTitulo" errores={errores} />
         </div>
 
         <div className="form-group">
@@ -162,7 +174,9 @@ export default function ModalSubasta({
             placeholder="Ej. 1200"
             value={form.precioBase}
             onChange={cambiar("precioBase")}
+            {...atributos("subastaPrecioBase")}
           />
+          <ErrorCampo id="subastaPrecioBase" errores={errores} />
         </div>
 
         <div className="form-group">
@@ -189,6 +203,7 @@ export default function ModalSubasta({
             disabled={!!elegida}
             value={form.categoriaId}
             onChange={cambiar("categoriaId")}
+            {...atributos("subastaCategoria")}
           >
             <option value="" disabled>
               -- Selecciona una categoría --
@@ -199,8 +214,10 @@ export default function ModalSubasta({
               </option>
             ))}
           </select>
+          <ErrorCampo id="subastaCategoria" errores={errores} />
         </div>
 
+        <ErrorCampo id="general" errores={errores} />
         <button
           id="btnGuardarSubasta"
           className="btn-primary"

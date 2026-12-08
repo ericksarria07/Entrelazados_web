@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { api, conJSON } from "@/lib/cliente/api";
 import { cerrarSesion } from "@/lib/cliente/sesion";
 import { olvidarCategorias } from "@/lib/cliente/categorias";
+import { avisar, avisarAlLlegar, confirmar, pedirTexto } from "@/lib/cliente/avisos";
 
 type Pagina<T> = { datos: T[]; total: number; pagina: number; paginas: number };
 type Metricas = {
@@ -32,7 +33,7 @@ async function apiAdmin(url: string, opciones?: RequestInit) {
   const res = await api(url, opciones);
   if (url.includes("/api/admin/") && res.status === 403) {
     await cerrarSesion();
-    alert("Esta sección es solo para administradores.");
+    avisarAlLlegar("Esta sección es solo para administradores.", true);
     window.location.href = new URL("/login", window.location.origin).href;
   }
   return res;
@@ -45,6 +46,9 @@ async function mensaje(res: Response) {
     return "";
   }
 }
+
+const avisarRespuesta = async (res: Response) =>
+  avisar((await mensaje(res)) || (res.ok ? "Listo." : "No se pudo completar la acción."), !res.ok);
 
 function Paginacion({ datos, ir }: { datos: Pagina<unknown> | null; ir: (p: number) => void }) {
   if (!datos || datos.paginas <= 1) return null;
@@ -146,49 +150,64 @@ export default function PanelAdmin() {
 
   // Corrige un correo mal escrito (p. ej. "erick@gmail" sin ".com"): confírmalo antes con la persona
   async function corregirCorreo(id: number, actual: string) {
-    const correo = prompt(
-      `Correo nuevo para el usuario #${id}.\nConfírmalo antes con la persona: con él iniciará sesión y recuperará su contraseña.`,
-      actual
-    );
-    if (correo === null || correo.trim() === actual) return;
+    const correo = await pedirTexto({
+      titulo: `Corregir el correo del usuario #${id}`,
+      texto: "Confírmalo antes con la persona: con él iniciará sesión y recuperará su contraseña.",
+      etiqueta: "Correo nuevo",
+      valor: actual,
+      unaLinea: true,
+      aceptar: "Guardar correo",
+    });
+    if (correo === null || correo === actual) return;
     try {
-      const res = await apiAdmin(`/api/admin/usuarios/${id}/correo`, conJSON("PUT", { correo: correo.trim() }));
-      alert(await mensaje(res));
+      const res = await apiAdmin(`/api/admin/usuarios/${id}/correo`, conJSON("PUT", { correo }));
+      await avisarRespuesta(res);
       if (res.ok) {
         cargarUsuarios();
         cargarMetricas();
       }
     } catch {
-      alert("Error al actualizar el correo.");
+      avisar("Error al actualizar el correo.", true);
     }
   }
 
   async function confirmarCorreo(id: number) {
-    if (!confirm(`¿Dar por confirmado el correo del usuario #${id}? Hazlo solo si comprobaste que el correo es suyo.`)) return;
+    const seguir = await confirmar({
+      titulo: `¿Dar por confirmado el correo del usuario #${id}?`,
+      texto: "Hazlo solo si comprobaste que el correo es suyo.",
+      aceptar: "Confirmar correo",
+    });
+    if (!seguir) return;
     try {
       const res = await apiAdmin(`/api/admin/usuarios/${id}/verificar`, { method: "PUT" });
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       if (res.ok) {
         cargarUsuarios();
         cargarMetricas();
       }
     } catch {
-      alert("Error al actualizar la cuenta.");
+      avisar("Error al actualizar la cuenta.", true);
     }
   }
 
   // La insignia "Verificado" de sus publicaciones (distinto de confirmar el correo)
   async function cambiarVerificacion(id: number, nombre: string, verificado: boolean) {
-    const pregunta = verificado
-      ? `¿Verificar a ${nombre}? Sus publicaciones mostrarán la insignia "Verificado". Hazlo solo si comprobaste que el negocio es real.`
-      : `¿Quitarle la verificación a ${nombre}?`;
-    if (!confirm(pregunta)) return;
+    const seguir = await confirmar(
+      verificado
+        ? {
+            titulo: `¿Verificar a ${nombre}?`,
+            texto: 'Sus publicaciones mostrarán la insignia "Verificado". Hazlo solo si comprobaste que el negocio es real.',
+            aceptar: "Verificar",
+          }
+        : { titulo: `¿Quitarle la verificación a ${nombre}?`, texto: "Sus publicaciones dejarán de mostrar la insignia.", aceptar: "Quitar verificación" }
+    );
+    if (!seguir) return;
     try {
       const res = await apiAdmin(`/api/admin/usuarios/${id}/verificacion`, conJSON("PUT", { verificado }));
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       if (res.ok) cargarUsuarios();
     } catch {
-      alert("Error al actualizar la verificación.");
+      avisar("Error al actualizar la verificación.", true);
     }
   }
 
@@ -196,34 +215,46 @@ export default function PanelAdmin() {
     if (!nuevoEstado) return;
     try {
       const res = await apiAdmin(`/api/admin/usuarios/${id}/estado`, conJSON("PUT", { nuevoEstado }));
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       cargarUsuarios();
     } catch {
-      alert("Error al actualizar el estado del usuario.");
+      avisar("Error al actualizar el estado del usuario.", true);
     }
   }
 
   async function eliminarUsuario(id: number) {
-    if (!confirm(`¿Estás seguro de eliminar el usuario #${id}? Esta acción borrará todas sus publicaciones y registros.`)) return;
+    const seguir = await confirmar({
+      titulo: `¿Eliminar el usuario #${id}?`,
+      texto: "Se borrarán todas sus publicaciones y registros. No se puede deshacer.",
+      aceptar: "Eliminar usuario",
+      peligro: true,
+    });
+    if (!seguir) return;
     try {
       const res = await apiAdmin(`/api/admin/usuarios/${id}`, { method: "DELETE" });
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       cargarUsuarios();
       cargarMetricas();
     } catch {
-      alert("Error al eliminar el usuario.");
+      avisar("Error al eliminar el usuario.", true);
     }
   }
 
   async function eliminarOferta(id: number) {
-    if (!confirm(`¿Deseas eliminar la oferta #${id}?`)) return;
+    const seguir = await confirmar({
+      titulo: `¿Eliminar la oferta #${id}?`,
+      texto: "También se cancelará su subasta, si sigue abierta. No se puede deshacer.",
+      aceptar: "Eliminar oferta",
+      peligro: true,
+    });
+    if (!seguir) return;
     try {
       const res = await apiAdmin(`/api/admin/ofertas/${id}`, { method: "DELETE" });
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       cargarOfertas();
       cargarMetricas();
     } catch {
-      alert("Error al eliminar la oferta.");
+      avisar("Error al eliminar la oferta.", true);
     }
   }
 
@@ -235,14 +266,14 @@ export default function PanelAdmin() {
         "/api/admin/categorias",
         conJSON("POST", { nombreCategoria: catNombre.trim(), descripcion: catDesc.trim() })
       );
-      alert(await mensaje(res));
+      await avisarRespuesta(res);
       if (res.ok) {
         setCatNombre("");
         setCatDesc("");
         olvidarCategorias();
       }
     } catch {
-      alert("Error al intentar registrar la categoría.");
+      avisar("Error al intentar registrar la categoría.", true);
     }
   }
 

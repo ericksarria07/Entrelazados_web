@@ -44,11 +44,17 @@ export async function crearCuenta(rol: "Proveedor" | "Emprendedor", nombre: stri
   return { id, email, nombre };
 }
 
+// La ventana propia que esté abierta (confirmar, escribir un motivo, calificar)
+export const ventana = (pagina: Page) => pagina.locator("dialog.ventana-aviso");
+
 // Abre un navegador nuevo, inicia sesión por el formulario y devuelve la página
 export async function entrar(browser: Browser, cuenta: Cuenta | { email: string; clave: string }): Promise<Page> {
   const contexto = await browser.newContext();
   const pagina = await contexto.newPage();
-  pagina.on("dialog", (d) => d.accept(d.type() === "prompt" ? "Todo excelente" : undefined));
+  // El sitio usa sus propias ventanas (componentes/Avisos.tsx): una del navegador es un error
+  pagina.on("dialog", (d) => {
+    throw new Error(`Salió un ${d.type()} del navegador: ${d.message()}`);
+  });
   await pagina.goto("/login");
   await pagina.fill("#login-email", cuenta.email);
   await pagina.fill("#login-password", "clave" in cuenta ? cuenta.clave : CLAVE);

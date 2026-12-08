@@ -6,7 +6,7 @@
 // ==========================================================================
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { type Cuenta, cerrarBase, crearCuenta, entrar } from "./ayudas";
+import { type Cuenta, cerrarBase, crearCuenta, entrar, q, ventana } from "./ayudas";
 
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -35,9 +35,13 @@ test.describe.serial("Accesibilidad (axe)", () => {
 
   test.beforeAll(async () => {
     cuenta = await crearCuenta("Proveedor", "Curtiembre Accesible", 1);
+    await q(`INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, distancia_simulada_km)
+             SELECT $1, 'Badana accesible', min(categoria_id), 100, 'por pie²', 0 FROM categorias_materiales`, [cuenta.id]);
   });
 
   test.afterAll(async () => {
+    // Otras pruebas cuentan con que no haya ofertas cerca de Managua
+    await q(`DELETE FROM ofertas WHERE proveedor_id = $1`, [cuenta.id]);
     await cerrarBase();
   });
 
@@ -57,6 +61,22 @@ test.describe.serial("Accesibilidad (axe)", () => {
         await page.goto(ruta);
         await revisar(page, `${ruta} (${tema})`);
       }
+      await page.context().close();
+    });
+
+    test(`ventanas, avisos y errores de campo (modo ${tema})`, async ({ browser }) => {
+      const page = await entrar(browser, cuenta);
+      await page.evaluate((t) => localStorage.setItem("entrelazados-tema", t), tema);
+      await page.goto("/mercado");
+      await page.click("#btn-publicar-modal");
+      await page.click("#btnGuardarOferta");
+      await expect(page.locator("#ofertaTitulo-error")).toBeVisible();
+      await revisar(page, `publicar con errores (${tema})`);
+      await page.keyboard.press("Escape");
+      await page.locator("[data-oferta] button", { hasText: "Eliminar" }).first().click();
+      await revisar(page, `confirmar (${tema})`);
+      await page.keyboard.press("Escape");
+      await expect(ventana(page)).toHaveCount(0);
       await page.context().close();
     });
   }

@@ -10,6 +10,7 @@ import { useEventoTiempoReal, useUsuario } from "@/componentes/sitio/ProveedorSi
 import { api } from "@/lib/cliente/api";
 import { agregarHoja, descargarLibro, fechaExcel, FORMATO, hoyTexto, libroNuevo } from "@/lib/cliente/excel";
 import { colorVar, dibujar, ejeCategoria, ejeValor, tooltipBase, type TipoChart } from "@/lib/cliente/graficas";
+import { avisar } from "@/lib/cliente/avisos";
 
 type Mes = { mes: string; tratos: number; completados: number; cancelados: number; monto: number; montoCompletado: number };
 type Datos = {
@@ -155,7 +156,6 @@ export default function Reportes() {
   const [recargando, setRecargando] = useState(false);
   const [excel, setExcel] = useState(false);
   const [tablas, setTablas] = useState({ ventas: false, materiales: false, precios: false });
-  const [toast, setToast] = useState<{ texto: string; error: boolean; visible: boolean }>({ texto: "", error: false, visible: false });
   const [tema, setTema] = useState(0); // cambia al pasar a claro/oscuro: se redibuja
   const dash = useRef<HTMLDivElement>(null);
   const lienzoVentas = useRef<HTMLCanvasElement>(null);
@@ -163,13 +163,6 @@ export default function Reportes() {
   const lienzoMateriales = useRef<HTMLCanvasElement>(null);
   const lienzoPrecios = useRef<HTMLCanvasElement>(null);
   const graficas = useRef<Record<string, TipoChart>>({});
-  const relojToast = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const mostrarToast = useCallback((texto: string, esError = false) => {
-    setToast({ texto, error: esError, visible: true });
-    clearTimeout(relojToast.current);
-    relojToast.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 4500);
-  }, []);
 
   const cargar = useCallback(async (periodo: string) => {
     setRecargando(true);
@@ -447,7 +440,7 @@ export default function Reportes() {
 
   // El PDF sale de la impresión del navegador ("Guardar como PDF"), siempre en claro
   function exportarPdf() {
-    mostrarToast('En la ventana de impresión elige "Guardar como PDF" como destino.');
+    avisar('En la ventana de impresión elige "Guardar como PDF" como destino.');
     const raiz = document.documentElement;
     const oscuro = raiz.getAttribute("data-tema") === "oscuro";
     if (oscuro) {
@@ -585,10 +578,10 @@ export default function Reportes() {
       );
       const nombre = `EntreLazados_${t.titulo.replace(/\s+/g, "_")}_${hoyTexto()}.xlsx`;
       await descargarLibro(libro, nombre);
-      mostrarToast(`Reporte descargado: ${nombre}`);
+      avisar(`Reporte descargado: ${nombre}`);
     } catch (err) {
       console.error("Error al exportar:", err);
-      mostrarToast("No se pudo generar el archivo de Excel. Inténtalo de nuevo.", true);
+      avisar("No se pudo generar el archivo de Excel. Inténtalo de nuevo.", true);
     } finally {
       setExcel(false);
     }
@@ -924,10 +917,6 @@ export default function Reportes() {
             </article>
           </div>
         </main>
-      </div>
-
-      <div className={`toast${toast.visible ? " visible" : ""}${toast.error ? " error" : ""}`} id="toast" role="status" aria-live="polite">
-        {toast.texto}
       </div>
     </>
   );
