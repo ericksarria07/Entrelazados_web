@@ -91,7 +91,7 @@ Página **Reportes** (`/reportes`) con gráficas y tablas del periodo elegido (3
   - consulta el mercado real con **herramientas** (*tool calling*, `web/lib/kan-herramientas.ts`) en vez de recibir todo el inventario en el mensaje: `buscarOfertas` (por texto o categoría), `subastasActivas` (las que cierran antes primero), `misSubastas` (las del proveedor, o en las que pujó el emprendedor y si va ganando) y `preciosDeReferencia` (mínimo, mediana y máximo de una categoría). Solo leen; el usuario de "mis subastas" sale de la sesión. En los registros de Vercel queda qué herramientas usó cada respuesta (`Kan consultó: ...`).
 
   `POST /api/chat/ia` responde JSON por defecto y texto en trozos con `Accept: text/plain`.
-- **Chat** directo entre proveedores y emprendedores, con **contador de mensajes no leídos** en el menú de todas las páginas y en cada contacto, y la marca "Visto".
+- **Chat** directo entre proveedores y emprendedores, con **contador de mensajes no leídos** en el menú de todas las páginas y en cada contacto, y la marca "Visto" (solo se pone si la pestaña está a la vista). La lista muestra a las personas con quienes ya hablaste y un buscador por nombre encuentra a las demás; cada conversación abre con los últimos 50 mensajes y *Ver anteriores*. Máximo 20 mensajes por minuto (`LIMITE_CHAT`).
 - **Confirmación del correo al registrarse**: enlace de 24 horas; sin confirmarlo no se puede entrar (se puede pedir otro enlace desde el login).
 - **Recuperación de contraseña por correo**: enlace de un solo uso que vence en 1 hora.
 - Diseño adaptado a celular.
@@ -502,9 +502,9 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/ofertas/:id/compra` 🔒 | Solicitar la compra: `{ cantidad, precioVisto? }` (emprendedor). Crea un trato `Pendiente` |
 | POST | `/api/subastas` 🔒 | Crear una subasta: `{ precioBase, dias, ofertaId }` o `{ tituloLote, precioBase, categoriaId, dias }` (proveedor) |
 | POST | `/api/pujas` 🔒 | Pujar en una subasta (emprendedor) |
-| GET | `/api/chat/contactos`, `/api/chat/mensajes` 🔒 | Conversaciones propias (primero las que tienen mensajes sin leer). Abrir una conversación marca sus mensajes como leídos |
+| GET | `/api/chat/contactos`, `/api/chat/mensajes` 🔒 | Conversaciones propias (primero las que tienen mensajes sin leer); `contactos?q=` busca por nombre y `?id=` da a una persona. `mensajes` trae los últimos 50 y los marca como leídos; con `&antes=mensajeId`, los 50 anteriores |
 | GET | `/api/chat/no-leidos` 🔒 | `{ total, porContacto }` mensajes sin leer |
-| POST | `/api/chat/enviar` 🔒 | Enviar un mensaje |
+| POST | `/api/chat/enviar` 🔒 | Enviar un mensaje (máximo 20 por minuto) |
 | POST | `/api/chat/ia` 🔒 | Preguntar a Kan (`mensajeUsuario` y, opcional, `historial` con los últimos mensajes) |
 | GET | `/api/tratos` 🔒 | Mis compras o ventas (primero las abiertas). `?origen=Subasta` u `Oferta`, `?pagina=&porPagina=` |
 | PUT | `/api/tratos/:id/estado` 🔒 | `{ estado: 'EnProceso' \| 'Completado' \| 'Cancelado', motivo? }` (solo las dos partes del trato) |
@@ -709,8 +709,9 @@ RECORRIDO_URL=http://localhost:3000 npm run recorrido
 - **`flujos.spec.ts`, los 5 flujos clave:** el proveedor publica; dos emprendedores pujan (el segundo supera al primero); la subasta cierra y el trato se completa, se califica y se abre el comprobante; comprador y proveedor se escriben por el chat; un emprendedor edita su perfil.
 - **`sesion-atras.spec.ts`:** con el botón Atrás, una página que el navegador guardó en memoria se recarga si se cerró la sesión o entró otra cuenta, y no recarga si la sesión es la misma; `/login` restaurado manda al inicio si hay sesión y borra la contraseña si no.
 - **`paginas-error.spec.ts`:** una dirección que no existe responde 404 con el aviso en español, sin indexar, y el botón lleva a la portada.
-- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 11 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. También revisa la ventana de publicar con errores y una de confirmar. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
+- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 11 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. También revisa una conversación abierta del chat, la ventana de publicar con errores y una de confirmar. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
 - **`avisos.spec.ts`:** en `/login` y `/unirse` cada error sale junto a su campo; las ventanas de confirmar se usan con el teclado (Escape cancela y el foco vuelve al botón); y si la sesión vence, `/login` lo explica.
+- **`chat.spec.ts`:** buscar a alguien por su nombre y escribirle por primera vez; una conversación larga con *Ver anteriores* sin que salte; con la pestaña oculta no se consulta ni se marca "Visto"; y el aviso al pasarse del límite, sin perder el texto.
 - **`ayudas.ts`:** crea las cuentas e inicia sesión, y lo comparten las dos.
 
 Antes de empezar se vacía y se siembra la base de pruebas, y Playwright levanta `next start` en el puerto 3066. No dependen de Gemini, Ably ni Blob, así que el CI las corre en cada push (job "E2E (Playwright)", contra un Postgres desechable; si fallan, sube el informe y las trazas).

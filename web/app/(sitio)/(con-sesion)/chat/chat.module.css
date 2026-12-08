@@ -223,6 +223,45 @@
     border-bottom: 3px solid var(--color-principal);
 }
 
+.pagina :global(.buscar-contacto) {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pagina :global(.buscar-contacto input) {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #8a7a6d;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-dark);
+    font-family: var(--font-secundaria);
+    font-size: 16px;
+}
+
+.pagina :global(.nota-contactos) {
+    padding: 20px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.pagina :global(.btn-anteriores) {
+    align-self: center;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid #8a7a6d;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-dark);
+    font-family: var(--font-secundaria);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .pagina :global(.contact-list) {
     background-color: #ffffff;
     overflow-y: auto;
@@ -418,6 +457,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    /* La posición al cargar anteriores la cuida Chat.tsx */
+    overflow-anchor: none;
 }
 
 .pagina :global(.msg) {

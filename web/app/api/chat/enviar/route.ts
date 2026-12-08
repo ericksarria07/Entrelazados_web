@@ -1,7 +1,9 @@
 // POST /api/chat/enviar { destinatarioId, texto }. El remitente es siempre el usuario de la sesión.
+// Máximo 20 por minuto (LIMITE_CHAT); los avisos automáticos de tratos y subastas no cuentan.
 // El destinatario (y las otras pestañas del remitente) reciben "chat:mensaje" en tiempo real.
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
+import { limite } from "@/lib/limites";
 import { exigirSesion } from "@/lib/sesion";
 import { aUsuario } from "@/lib/tiempo-real";
 import { enteroPositivo } from "@/lib/utilidades";
@@ -16,6 +18,7 @@ export const POST = ruta(async (req) => {
   const destino = enteroPositivo(destinatarioId);
   if (destino === remitenteId) throw new ErrorHttp(400, "No puedes enviarte mensajes a ti mismo.");
   if (!destino) throw new ErrorHttp(404, "Esa persona no existe.");
+  await limite("chat", `u${remitenteId}`).consumir();
   try {
     await obtenerPool().query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       remitenteId,

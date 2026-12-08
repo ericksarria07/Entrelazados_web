@@ -1,0 +1,1 @@
+CREATE INDEX "idx_mensajes_conversacion" ON "mensajes_chat" USING btree ("remitente_id","destinatario_id","mensaje_id");
