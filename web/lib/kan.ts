@@ -52,7 +52,8 @@ REGLAS DE RESPUESTA:
 3. Los precios están en córdobas: escríbelos como C$ seguido del número.
 4. Categorías del mercado: ${categorias.join(", ") || "(no disponibles)"}.
 5. El usuario es ${rolNormalizado}; adapta la respuesta a su rol.
-6. Respuestas concisas (máximo 3 párrafos).
+6. Para comprar una oferta, el emprendedor pulsa "Solicitar compra" en el Mercado y el proveedor la acepta o la rechaza en su dashboard; el pago y la entrega se acuerdan por el chat. Tú no puedes enviar solicitudes ni pujas.
+7. Respuestas concisas (máximo 3 párrafos).
 `;
   // streamText no lanza los errores: los avisa por onError (o, si vence el tiempo, el texto
   // simplemente termina sin nada). Por eso, si no llegó ningún trozo, se usa el respaldo.

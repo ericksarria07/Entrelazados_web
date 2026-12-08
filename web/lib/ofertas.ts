@@ -16,7 +16,7 @@ const MOTIVO_MODERACION = "por moderación del administrador";
 
 // Reglas puras de una publicación (en ofertas-reglas.ts para poder probarlas sin base de datos)
 import { DIAS_SUBASTA } from "@/lib/ofertas-reglas";
-export { DIAS_SUBASTA, LARGO_DESCRIPCION, PRECIO_MAXIMO, validarOferta, type DatosOferta } from "@/lib/ofertas-reglas";
+export { DIAS_SUBASTA, LARGO_DESCRIPCION, PRECIO_MAXIMO, quiereSubasta, validarOferta, type DatosOferta } from "@/lib/ofertas-reglas";
 
 // Postgres rechaza la llave foránea (23503) cuando la categoría elegida no existe
 export function traducirErrorCategoria(err: unknown): unknown {

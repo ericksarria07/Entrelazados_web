@@ -482,6 +482,70 @@
     margin-top: 4px;
 }
 
+/* Casilla "Abrir también una subasta" (ModalOferta) */
+.pagina :global(.casilla-subasta) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 4px 0 12px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.pagina :global(.casilla-subasta input) {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--color-principal);
+}
+
+/* Un enlace con aspecto de botón */
+.pagina :global(.enlace-boton) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+}
+
+/* Solicitar compra (ModalCompra) */
+.pagina :global(.compra-texto) {
+    margin-bottom: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pagina :global(.compra-total) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.pagina :global(.compra-total strong) {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pagina :global(.compra-error) {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c92a2a;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.compra-error) {
+    color: #ff9b9b;
+}
+
+.pagina :global(.compra-enviar) {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    text-decoration: none;
+}
+
 .pagina :global(.bid-track) {
     background-color: var(--bg-main);
     padding: 14px;

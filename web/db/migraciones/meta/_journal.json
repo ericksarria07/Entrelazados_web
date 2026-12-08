@@ -36,6 +36,13 @@
       "when": 1796684216200,
       "tag": "0004_ubicacion_y_rutas",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796686656898,
+      "tag": "0005_compra_directa",
+      "breakpoints": true
     }
   ]
 }

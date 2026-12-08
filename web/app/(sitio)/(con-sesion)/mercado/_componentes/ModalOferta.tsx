@@ -69,6 +69,7 @@ export default function ModalOferta({
         }
       : VACIO
   );
+  const [subasta, setSubasta] = useState(true); // solo al publicar
   const [fotos, setFotos] = useState<FotoNueva[]>([]);
   const [existentes] = useState<string[]>(() => (Array.isArray(editando?.Fotos) ? [...editando.Fotos] : []));
   const [quitar, setQuitar] = useState<string[]>([]);
@@ -141,6 +142,7 @@ export default function ModalOferta({
     // Los datos y las fotos viajan juntos como formulario (multipart/form-data)
     const datos = new FormData();
     if (editando && quitar.length) datos.append("fotosQuitar", JSON.stringify(quitar));
+    if (!editando) datos.append("subasta", String(subasta));
     datos.append("titulo", t.trim());
     datos.append("descripcion", form.descripcion.trim());
     datos.append("precio", String(parseFloat(p)));
@@ -490,6 +492,16 @@ export default function ModalOferta({
             ))}
           </div>
         </div>
+
+        {!editando && (
+          <label className="casilla-subasta" htmlFor="ofertaSubasta">
+            <input type="checkbox" id="ofertaSubasta" checked={subasta} onChange={(e) => setSubasta(e.target.checked)} />
+            <span>
+              Abrir también una subasta de 7 días
+              <small className="ayuda-form">Empieza con este mismo precio. Si alguien puja, la oferta se vende en la subasta.</small>
+            </span>
+          </label>
+        )}
 
         <button
           className="btn-primary"

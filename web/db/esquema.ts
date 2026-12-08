@@ -243,6 +243,11 @@ export const tratosCerrados = pgTable(
     origenId: integer(),
     descripcionResumen: varchar({ length: 255 }).notNull(),
     montoTotal: dinero().notNull(),
+    // Solo en las compras directas (tipo_origen 'Oferta'): lo que se pidió y a qué precio. Se copian
+    // de la publicación para que el trato no cambie si después la editan o la borran
+    cantidad: numeric({ precision: 10, scale: 2 }),
+    unidadMedida: varchar({ length: 30 }),
+    precioUnitario: dinero(),
     estadoTrato: varchar({ length: 20 }).default("Completado"),
     fechaCierre: fecha().defaultNow(),
   },
@@ -313,7 +318,7 @@ export const notificaciones = pgTable(
       .notNull()
       .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
     // PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada,
-    // TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado
+    // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),

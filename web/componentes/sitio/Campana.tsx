@@ -30,6 +30,7 @@ const ICONOS: Record<string, string> = {
   SubastaGanada: "ti-trophy",
   SubastaTerminada: "ti-flag-check",
   SubastaCancelada: "ti-ban",
+  SolicitudCompra: "ti-shopping-cart",
   TratoActualizado: "ti-truck-delivery",
   CalificacionRecibida: "ti-star",
   AlertaBusqueda: "ti-bell-ringing",

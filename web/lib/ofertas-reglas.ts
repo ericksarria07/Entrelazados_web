@@ -10,6 +10,9 @@ export const DIAS_SUBASTA = { minimo: 1, maximo: 14, porDefecto: 7 };
 export const PRECIO_MAXIMO = 99999999;
 export const LARGO_DESCRIPCION = 1000;
 
+// Al publicar se abre también su subasta, salvo que se pida que no (en un formulario llega como texto)
+export const quiereSubasta = (valor: unknown) => !(valor === false || valor === "false");
+
 export type DatosOferta = {
   titulo: string;
   unidad: string;

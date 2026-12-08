@@ -1,6 +1,7 @@
 // ==========================================================================
 // LOS FLUJOS CLAVE DE ENTRELAZADOS, DE PUNTA A PUNTA (ROADMAP 2.8)
 //   1. El proveedor publica una oferta (se abre su subasta de 7 días).
+//      1d. Otra oferta, sin subasta, se compra directo: solicitar, aceptar y completar.
 //   2. Dos emprendedores pujan; el segundo supera al primero.
 //   3. La subasta cierra: el ganador ve el trato, el proveedor lo completa,
 //      el ganador califica y abre el comprobante.
@@ -111,6 +112,54 @@ test.describe.serial("Flujos clave", () => {
     await expect(tarjeta.locator(".badge-verified")).toBeVisible();
   });
 
+  test("1d. Compra directa: publicar sin subasta, solicitar, aceptar y completar", async () => {
+    const titulo = `Suela directa E2E ${sufijo()}`;
+    const v = pProveedor;
+    await v.goto("/mercado");
+    await v.click("#btn-publicar-modal");
+    await v.fill("#ofertaTitulo", titulo);
+    await v.fill("#ofertaPrecio", "19.99");
+    await v.fill("#ofertaUnidad", "por par");
+    await v.selectOption("#ofertaCategoria", { index: 1 });
+    await v.uncheck("#ofertaSubasta");
+    await v.click("#btnGuardarOferta");
+    await expect(v.locator("#modalOferta")).toBeHidden({ timeout: 20_000 });
+    const tarjetaDe = (p: Page) => p.locator(".listing-card", { hasText: titulo });
+    await expect(tarjetaDe(v)).toBeVisible();
+    await expect(tarjetaDe(v).locator("[data-comprar]")).toHaveCount(0); // no compra lo suyo
+    const subastas = await q(`SELECT 1 FROM subastas s JOIN ofertas o USING (oferta_id) WHERE o.titulo_material = $1`, [titulo]);
+    expect(subastas).toHaveLength(0);
+
+    // El comprador la solicita
+    const c = pComprador1;
+    await c.goto("/mercado");
+    await tarjetaDe(c).locator("[data-comprar]").click();
+    await expect(c.locator("#compraCantidad")).toBeFocused();
+    await c.fill("#compraCantidad", "0");
+    await c.click("#btnEnviarCompra");
+    await expect(c.locator("#compraError")).toContainText("mayor que 0");
+    await c.fill("#compraCantidad", "3");
+    await expect(c.locator("#compraTotal")).toHaveText(/59[.,]97/);
+    await c.click("#btnEnviarCompra");
+    await expect(c.locator("#modalCompra")).toContainText("Solicitud enviada");
+    await c.click("#modalCompra >> text=Ver mis compras");
+    const trato = (p: Page) => p.locator("[data-trato]", { hasText: titulo });
+    await expect(trato(c)).toContainText("Pendiente");
+    await expect(trato(c)).not.toContainText("Comprobante");
+    await expect(trato(c).getByRole("button")).toHaveText(["Retirar solicitud"]);
+
+    // El proveedor la acepta y el comprador la completa
+    await v.goto("/dashboard");
+    await trato(v).getByRole("button", { name: "Aceptar solicitud" }).click();
+    await expect(trato(v)).toContainText("En proceso");
+    await c.reload();
+    await trato(c).getByRole("button", { name: "Marcar completado" }).click();
+    await expect(trato(c)).toContainText("Completado");
+    const enlace = await trato(c).getByRole("link", { name: "Comprobante" }).getAttribute("href");
+    await c.goto(enlace!);
+    await expect(c.locator("article.hoja")).toContainText("Compra directa · Cantidad: 3 (por par)");
+  });
+
   test("2. Dos emprendedores pujan y el segundo supera al primero", async () => {
     for (const [p, monto] of [
       [pComprador1, 550],
@@ -144,14 +193,15 @@ test.describe.serial("Flujos clave", () => {
 
     // El ganador ve el trato en su dashboard
     await pComprador2.goto("/dashboard");
-    const trato = pComprador2.locator("[data-trato]").first();
+    const trato = pComprador2.locator("[data-trato]", { hasText: TITULO });
     await expect(trato).toContainText(TITULO);
     await expect(trato).toContainText("Pendiente");
 
     // El proveedor lo marca como completado
     await pProveedor.goto("/dashboard");
-    await pProveedor.locator('.trato-acciones button:has-text("Completado")').first().click();
-    await expect(pProveedor.locator("[data-trato]").first()).toContainText("Completado");
+    const tratoVendido = pProveedor.locator("[data-trato]", { hasText: TITULO });
+    await tratoVendido.getByRole("button", { name: "Completado" }).click();
+    await expect(tratoVendido.locator(".estado-trato")).toContainText("Completado");
 
     // El ganador califica con 5 estrellas
     await pComprador2.reload();

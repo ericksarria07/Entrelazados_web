@@ -17,6 +17,8 @@ export type Oferta = {
   NombreProveedor?: string | null;
   CalificacionProveedor?: number | null;
   TotalCalificaciones?: number | null;
+  ConPujas?: boolean; // su subasta ya tiene pujas: no se vende directo
+  SolicitudAbierta?: boolean; // quien mira ya pidió comprarla
   Fotos?: string[];
 };
 export type Subasta = {

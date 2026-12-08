@@ -517,6 +517,11 @@
     color: #e3cfc4;
 }
 
+.pagina :global(.trato-info .trato-origen) {
+    display: block;
+    margin-top: 2px;
+}
+
 .pagina :global(.trato-lado) {
     display: flex;
     align-items: center;
@@ -1094,6 +1099,24 @@
 .pagina :global(.form-control:focus) {
     border-color: var(--color-principal);
     box-shadow: 0 0 0 3px rgba(125, 56, 27, 0.12);
+}
+
+/* Casilla "Abrir también una subasta" (PublicarMaterial) */
+.pagina :global(.casilla-subasta) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 4px 0 14px;
+    font-size: 13px;
+    color: var(--texto-2);
+    cursor: pointer;
+}
+
+.pagina :global(.casilla-subasta input) {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--color-principal);
 }
 
 .pagina :global(.form-fila) {

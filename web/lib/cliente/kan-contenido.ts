@@ -12,7 +12,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
             saludo: '¡Hola! 👋 Soy **Kan**. ¿Necesitas ayuda para publicar tus materiales o conectar con talleres de calzado?',
             opciones: [
                 ['📦 ¿Cómo publicar insumos?', '¿Cómo puedo publicar mis insumos?',
-                    'Puedes ingresar al **Dashboard** desde el menú principal. Ahí encontrarás el formulario para publicar tus lotes de materia prima, establecer el precio por unidad y generar automáticamente subastas, o también puedes hacerlo en el apartado de **Mercado**.'],
+                    'Puedes ingresar al **Dashboard** desde el menú principal. Ahí encontrarás el formulario para publicar tus lotes de materia prima, establecer el precio por unidad y, si quieres, abrir su subasta, o también puedes hacerlo en el apartado de **Mercado**.'],
                 ['💬 Chatear con compradores', '¿Cómo me contactan los compradores?',
                     'Los artesanos y calzaderistas te escribirán a través del apartado de **Chat** de la plataforma. Recibirás una notificación cuando te envíen un mensaje interesándose por tus insumos.'],
                 ['📍 Radio de envíos', '¿Cómo funciona el radio de envíos?',
@@ -50,7 +50,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
             chips: true,
             opciones: [
                 ['🛍️ ¿Cómo comprar insumos?', '¿Cómo compro o contacto por ofertas directas?',
-                    'En la pestaña **Ofertas Directas** verás los productos. Haz clic en el botón **Contactar Proveedor** para iniciar una conversación privada.'],
+                    'En la pestaña **Ofertas Directas** verás los productos. Haz clic en **Solicitar compra**, escribe la cantidad y envíala; cuando el proveedor la acepte, acuerdan el pago y la entrega por el chat. Si antes tienes dudas, usa **Contactar Proveedor**.'],
                 ['🔨 ¿Cómo pujar en subastas?', '¿Cómo puedo participar en una subasta?',
                     'Ingresa a la pestaña **Subastas Activas**, escribe un monto superior al precio actual y presiona **Pujar**.'],
                 ['🗺 Ver mapa de proveedores', '¿Cómo funciona el mapa de proveedores?',
@@ -64,7 +64,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
             saludo: '¡Hola! 👋 Soy **Kan**. ¿Qué deseas consultar sobre tus publicaciones?',
             opciones: [
                 ['📦 ¿Cómo se generan las subastas al publicar un insumo?', '¿Cómo se generan las subastas al publicar un insumo?',
-                    'Cada vez que publicas un nuevo material desde tu formulario en el dashboard, el sistema de EntreLazados crea automáticamente un lote en la sección de Subastas utilizando el precio base que estableciste.'],
+                    'Cada vez que publicas un nuevo material desde tu formulario en el dashboard, puedes dejar marcada la casilla para abrir también una subasta de 7 días con ese precio. Si la desmarcas, solo queda como oferta directa.'],
                 ['🗑️ ¿Cómo edito o elimino un material que ya se agotó?', '¿Cómo edito o elimino un material que ya se agotó?',
                     'En el **Mercado**, cada publicación tuya tiene los botones **Editar** y **Eliminar**. Con Editar cambias el título, el precio, la categoría o las fotos; con Eliminar retiras el material de inmediato (si su subasta ya tiene pujas, tendrás que esperar a que cierre).'],
                 ['💬 ¿Cómo sé qué talleres están interesados en mi materia prima?', '¿Cómo sé qué talleres están interesados en mi materia prima?',
@@ -93,7 +93,7 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
             ['🛡️ ¿Cómo moderar un lote?', '¿Cómo elimino o modero publicaciones inapropiadas?',
                 "En las tablas del **Panel Admin** puedes usar 'Cambiar estado' para suspender cuentas o 'Eliminar' para retirar cualquier publicación. En el Mercado también verás el botón **Admin: Eliminar** en cada oferta. Si tenía pujas, Kan avisa a quienes pujaron."],
             ['📦 ¿Cómo funcionan las subastas?', '¿Cómo funcionan las subastas en el sistema?',
-                'Cada publicación abre un lote en subasta por 7 días con su precio base. Al vencer, el sistema la cierra solo: gana la puja más alta, se crea el trato y se abre el chat entre las dos partes.']
+                'Al publicar, el proveedor puede abrir también una subasta de 7 días con su precio base. Al vencer, el sistema la cierra solo: gana la puja más alta, se crea el trato y se abre el chat entre las dos partes.']
         ]
     }
 };

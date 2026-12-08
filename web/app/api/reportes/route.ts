@@ -10,12 +10,16 @@ import { obtenerPool } from "@/lib/db";
 import { json, ruta } from "@/lib/http";
 import { inicioDelPeriodo, leerMeses, mesesDelPeriodo } from "@/lib/periodos";
 import { type Usuario, exigirSesion } from "@/lib/sesion";
+import { loteDelTrato } from "@/lib/tratos-estados";
 
 const ESTADO_SUBASTA = `
   CASE WHEN s.estado = 'Cancelada' THEN 'Canceladas'
        WHEN s.estado = 'Activa' AND s.fecha_fin > now() THEN 'En curso'
        WHEN (SELECT count(*) FROM pujas px WHERE px.subasta_id = s.subasta_id) > 0 THEN 'Con ganador'
        ELSE 'Sin pujas' END`;
+
+// Una solicitud de compra que el proveedor aún no acepta no es una venta
+const ES_TRATO = "NOT (t.tipo_origen = 'Oferta' AND t.estado_trato = 'Pendiente')";
 
 type Fila = Record<string, unknown>;
 const num = (v: unknown) => Number(v) || 0;
@@ -57,7 +61,7 @@ export const GET = ruta(async (req) => {
               COALESCE(sum(CASE WHEN t.estado_trato = 'Completado' THEN t.monto_total ELSE 0 END), 0) AS "montoCompletado",
               COALESCE(sum(CASE WHEN t.estado_trato <> 'Cancelado' THEN t.monto_total ELSE 0 END), 0) AS monto
        FROM tratos_cerrados t
-       WHERE ${alcance.tratos} AND t.fecha_cierre >= ${fechaDesde}
+       WHERE ${alcance.tratos} AND ${ES_TRATO} AND t.fecha_cierre >= ${fechaDesde}
        GROUP BY 1`,
       params
     ),
@@ -109,13 +113,13 @@ export const GET = ruta(async (req) => {
     ),
     consulta(
       `SELECT t.trato_id AS id, t.fecha_cierre AS fecha, t.descripcion_resumen AS descripcion,
-              t.monto_total AS monto, t.estado_trato AS estado,
+              t.monto_total AS monto, t.estado_trato AS estado, t.tipo_origen AS origen,
               COALESCE(pp.nombre_razon_social, 'Proveedor') AS proveedor,
               COALESCE(pe.nombre_razon_social, 'Emprendedor') AS comprador
        FROM tratos_cerrados t
        LEFT JOIN perfiles_usuarios pp ON pp.usuario_id = t.proveedor_id
        LEFT JOIN perfiles_usuarios pe ON pe.usuario_id = t.emprendedor_id
-       WHERE ${alcance.tratos} AND t.fecha_cierre >= ${fechaDesde}
+       WHERE ${alcance.tratos} AND ${ES_TRATO} AND t.fecha_cierre >= ${fechaDesde}
        ORDER BY t.fecha_cierre DESC, t.trato_id DESC
        LIMIT 200`,
       params
@@ -208,9 +212,8 @@ export const GET = ruta(async (req) => {
     tratos: tratos.map((t) => ({
       id: t.id,
       fecha: t.fecha,
-      lote: String(t.descripcion || "")
-        .replace(/^Subasta ganada:\s*/i, "")
-        .replace(/^Lote Subasta:\s*/i, ""),
+      lote: loteDelTrato(t.descripcion),
+      origen: t.origen,
       monto: redondear(t.monto),
       estado: t.estado,
       proveedor: t.proveedor,

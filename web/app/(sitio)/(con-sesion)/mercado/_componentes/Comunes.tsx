@@ -50,6 +50,7 @@ export function TarjetaOferta({
   guardada,
   ocupada,
   alFavorito,
+  alComprar,
   alEditar,
   alEliminar,
 }: {
@@ -59,6 +60,7 @@ export function TarjetaOferta({
   guardada: boolean;
   ocupada: boolean;
   alFavorito: (id: number) => void;
+  alComprar: (o: Oferta) => void;
   alEditar: (o: Oferta) => void;
   alEliminar: (id: number) => void;
 }) {
@@ -129,6 +131,22 @@ export function TarjetaOferta({
             <i className={`ti ${guardada ? "ti-heart-filled" : "ti-heart"}`} aria-hidden="true" />
           </button>
         )}
+        {/* Comprar directo: solo emprendedores, y no si su subasta ya tiene pujas */}
+        {miRol === "emprendedor" &&
+          !esDueno &&
+          (oferta.SolicitudAbierta ? (
+            <Link href="/dashboard" className="btn-sm enlace-boton">
+              <i className="ti ti-clock" aria-hidden="true" /> Ver mi solicitud
+            </Link>
+          ) : oferta.ConPujas ? (
+            <button type="button" className="btn-sm" title="Su subasta ya tiene pujas: se vende ahí" onClick={() => alComprar(oferta)}>
+              <i className="ti ti-gavel" aria-hidden="true" /> Ver en subastas
+            </button>
+          ) : (
+            <button type="button" className="btn-sm cta" data-comprar={id} onClick={() => alComprar(oferta)}>
+              <i className="ti ti-shopping-cart" aria-hidden="true" /> Solicitar compra
+            </button>
+          ))}
         {/* "Contactar Proveedor" abre el chat con quien publicó (no con uno mismo) */}
         {esDueno ? (
           <span style={{ fontSize: 12, color: "var(--text-muted)" }}>

@@ -1,0 +1,133 @@
+// Solicitar la compra de una oferta: cantidad, total y confirmación.
+// El precio y el total definitivos los calcula el servidor (lib/compras.ts).
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, conJSON } from "@/lib/cliente/api";
+import { useFocoModal } from "@/lib/cliente/foco";
+import { CANTIDAD_MAXIMA, leerCantidad, totalCompra } from "@/lib/compras-reglas";
+import type { Oferta } from "./tipos";
+
+const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Oferta; alCerrar: () => void; alEnviar: () => void }) {
+  const [texto, setTexto] = useState("1");
+  const [precio, setPrecio] = useState(Number(oferta.Precio));
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [enviada, setEnviada] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const seguir = useRef<HTMLAnchorElement>(null);
+  useFocoModal(caja, true);
+  // El formulario desaparece al enviarla: el foco pasa al enlace que queda
+  useEffect(() => {
+    if (enviada) seguir.current?.focus();
+  }, [enviada]);
+
+  const cantidad = leerCantidad(texto);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (!cantidad) {
+      setError(`Escribe una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
+      return;
+    }
+    setEnviando(true);
+    setError("");
+    try {
+      const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", { cantidad, precioVisto: precio }));
+      const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number };
+      if (res.ok) {
+        setEnviada(true);
+        alEnviar();
+        return;
+      }
+      if (r.precio) setPrecio(r.precio); // el proveedor lo cambió: se muestra el total nuevo
+      setError(r.message || "No se pudo enviar la solicitud.");
+    } catch {
+      setError("Error de conexión con el servidor. Inténtalo de nuevo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div
+      id="modalCompra"
+      ref={caja}
+      className="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="encabezadoModalCompra"
+      style={{ display: "block" }}
+      onKeyDown={(e) => e.key === "Escape" && alCerrar()}
+    >
+      <div className="modal-content">
+        <button type="button" className="close-btn" onClick={alCerrar} aria-label="Cerrar" style={{ border: "none", background: "none" }}>
+          &times;
+        </button>
+        <h3
+          id="encabezadoModalCompra"
+          style={{ marginBottom: 18, color: "var(--color-secundario)", display: "flex", alignItems: "center", gap: 8 }}
+        >
+          <i className="ti ti-shopping-cart" style={{ color: "var(--color-principal)" }} aria-hidden="true" />{" "}
+          {enviada ? "Solicitud enviada" : "Solicitar compra"}
+        </h3>
+
+        {enviada ? (
+          <div role="status">
+            <p className="compra-texto">
+              {oferta.NombreProveedor || "El proveedor"} ya recibió tu solicitud de «{oferta.TituloMaterial}». Te avisaremos cuando responda.
+            </p>
+            <Link ref={seguir} href="/dashboard" className="btn-primary compra-enviar">
+              Ver mis compras
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={enviar} noValidate>
+            <p className="compra-texto">
+              <strong>{oferta.TituloMaterial}</strong>
+              <br />
+              {dinero(precio)} · {oferta.UnidadMedida}
+            </p>
+            <div className="form-group">
+              <label className="form-label" htmlFor="compraCantidad">
+                Cantidad
+              </label>
+              <input
+                className="form-input"
+                type="text"
+                inputMode="decimal"
+                id="compraCantidad"
+                autoComplete="off"
+                maxLength={9}
+                value={texto}
+                aria-invalid={!!error && !cantidad}
+                aria-describedby="compraError compraNota"
+                onChange={(e) => {
+                  setTexto(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
+            <p className="compra-total">
+              <span>Total</span>
+              <strong id="compraTotal" aria-live="polite">
+                {cantidad ? dinero(totalCompra(precio, cantidad)) : "—"}
+              </strong>
+            </p>
+            <p id="compraError" className="compra-error" role="alert">
+              {error}
+            </p>
+            <p id="compraNota" className="ayuda-form">
+              Todavía no pagas nada. Si el proveedor acepta, acuerdan el pago y la entrega por el chat.
+            </p>
+            <button type="submit" id="btnEnviarCompra" className="btn-primary compra-enviar" disabled={enviando}>
+              {enviando ? "Enviando…" : "Enviar solicitud"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

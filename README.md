@@ -2,7 +2,7 @@
 
 **EntreLazados** es un mercado en línea de **insumos y materia prima para artesanos del cuero y el calzado en Nicaragua**. Conecta a **proveedores** de cuero, herrajes, suelas, pegamentos y otros materiales con **emprendedores** que fabrican calzado y artículos de cuero.
 
-Los proveedores publican sus materiales, y cada publicación abre una subasta. Los emprendedores comparan precios por cercanía, pujan y negocian por chat. **Kan**, el asistente virtual (con Google Gemini), orienta a los usuarios dentro de la plataforma.
+Los proveedores publican sus materiales, y cada publicación puede abrir una subasta. Los emprendedores comparan precios por cercanía, compran directo o pujan, y negocian por chat. **Kan**, el asistente virtual (con Google Gemini), orienta a los usuarios dentro de la plataforma.
 
 > **Sitio en producción: https://entrelazados.ericksv.com** (Next.js en Vercel, base de datos en Neon). La versión anterior (Express + MySQL en una VM de Azure, `backend/`) ya no está en línea: la VM de la escuela venció. Sigue en el repositorio hasta cerrar la migración (ver [ROADMAP](ROADMAP.md), sección 12).
 
@@ -12,30 +12,34 @@ Los proveedores publican sus materiales, y cada publicación abre una subasta. L
 
 ### Proveedor
 - Publica materiales con título, **descripción**, precio, unidad, categoría y **hasta 5 fotos**. Las fotos se reducen en el navegador antes de subirlas (una foto de celular de 5 MB queda en unos 400 KB).
-- Cada publicación crea automáticamente una **subasta** de 7 días con el mismo precio base, que muestra sus fotos.
+- Al publicar puede abrir también una **subasta** de 7 días con el mismo precio base, que muestra sus fotos (la casilla viene marcada).
+- **Solicitudes de compra**: las acepta o las rechaza desde el dashboard. Aceptar una no cancela la subasta de esa oferta: decide el proveedor.
 - **Crear subastas** desde el Mercado: de una de sus publicaciones o de un lote nuevo, de 3 a 14 días.
 - **Edita** sus publicaciones (título, precio, unidad, categoría y fotos): si tienen una subasta abierta, esta toma el título y la categoría nuevos.
 - Elimina sus publicaciones: si su subasta sigue abierta y sin pujas, se **cancela** con ella. Si ya tiene pujas, hay que esperar a que cierre (el administrador sí puede retirarla y se avisa por el chat a quienes pujaron).
 - Las **categorías** de los formularios y del buscador salen de la base de datos: una categoría nueva del administrador aparece sola.
-- Ve su actividad en el dashboard: ofertas, subastas, pujas recibidas y **subastas vendidas**.
+- Ve su actividad en el dashboard: ofertas, subastas, pujas recibidas y **subastas vendidas** y **ventas directas**.
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
 - **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
+- **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
-- **Subastas ganadas** en el dashboard, con un botón para coordinar la entrega por chat (de a 5, con *Anterior / Siguiente*).
+- **Mis compras** en el dashboard (subastas ganadas y compras directas), con un botón para coordinar la entrega por chat (de a 5, con *Anterior / Siguiente*).
 - **Favoritos**: guarda publicaciones con el corazón y las ve en la pestaña *Favoritos y Alertas*. Si una publicación guardada **baja de precio**, llega una notificación.
 - **Alertas de búsqueda**: "avísame cuando publiquen *cuero café* en *Cuero vacuno* por menos de C$500" (palabra clave, categoría y precio máximo; hasta 10). Cuando alguien publica algo que cumple, llega a la campana y por correo. El botón **Avísame de nuevas** crea la alerta con lo que está escrito en el buscador.
 - **Perfil público** (`/perfil-publico?id=N`): el nombre de cada proveedor en el Mercado, en el mapa y en los tratos lleva a su página, con sus publicaciones, subastas activas, tratos completados, calificación (con cuántas de cada estrella) y reseñas. Se puede **compartir** y se ve sin iniciar sesión; nunca muestra correo, teléfono, dirección ni RUC. Desde *Mi perfil* cada uno ve el suyo.
 - **Mapa de proveedores**: un círculo por departamento (crece con la cantidad de proveedores) con la lista de quién vende ahí, sus publicaciones y su calificación; respeta la categoría elegida en el buscador. *Ver publicaciones* filtra el Mercado por ese proveedor.
 
 ### Seguimiento de tratos
-Cada subasta ganada es un trato que proveedor y comprador avanzan desde el dashboard:
+Cada subasta ganada y cada solicitud de compra es un trato que proveedor y comprador avanzan desde el dashboard:
 
 `Pendiente` → `En proceso` (pago y entrega acordados) → `Completado`, o `Cancelado` (con motivo opcional) mientras no esté completado.
 
 Cualquiera de los dos puede cambiarlo; la otra parte recibe un aviso automático en el chat y un correo. Los tratos cancelados no cuentan en "subastas ganadas / vendidas".
+
+En una **compra directa**, `Pendiente` es una solicitud: solo el proveedor la acepta y no se puede completar (ni calificar) sin aceptarla. Hasta entonces no cuenta como venta ni tiene comprobante, porque este trae los datos de contacto. El trato guarda la cantidad, la unidad y el precio acordados, aunque después se edite la publicación.
 
 **Comprobante**: cada trato tiene un botón *Comprobante* (`/comprobante?trato=ID`) con folio (`EL-000042`), los datos de las dos partes, el lote, el precio base, las pujas, el monto en número y en letras y el estado (si se cancela queda "ANULADO"). Se guarda como **PDF** con la impresión del navegador. Aclara que no es una factura fiscal.
 
@@ -65,6 +69,7 @@ Una **campana** en el menú de todas las páginas, con el número sin leer. Avis
 - tu subasta recibe una puja nueva,
 - **ganas** una subasta, o termina o se cancela una en la que pujaste,
 - termina tu subasta (con o sin ganador),
+- alguien **solicita comprar** una de tus ofertas,
 - la otra parte cambia el estado de un trato o te **califica**,
 - se publica algo que cumple una de tus **alertas de búsqueda** (también por correo),
 - una publicación que guardaste en **favoritos baja de precio**.
@@ -456,7 +461,7 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 - Las rutas usan el usuario del token, **nunca un id enviado por el navegador**. Solo los proveedores publican y solo los emprendedores pujan.
 - **Consultas SQL parametrizadas** contra inyección SQL. Contra XSS, React escapa el texto (la versión Express usaba `esc()`); ya no se arma HTML con `innerHTML`.
 - Recuperación de contraseña y confirmación del correo: 1 correo por minuto por dirección (contado en `limites_uso`), la misma respuesta exista o no la cuenta, y enlace de un solo uso. La base guarda solo el **SHA-256 del token** del enlace: quien lea la base no puede usar los enlaces vigentes.
-- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
+- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
 - **Kan** solo responde con sesión iniciada y toma el rol del token, así nadie de fuera gasta la cuota de Gemini.
 - **Fotos**: máximo 5 por oferta y 5 MB cada una. El tipo real se comprueba por el contenido del archivo (no por la extensión) y el nombre lo pone el servidor. En producción van a Vercel Blob.
 - **Solo el propio sitio**: `web/proxy.ts` responde 403 a cualquier escritura (POST, PUT, PATCH, DELETE) a `/api/*` y a `/registro` cuyo `Origin` sea de otro sitio, y la cookie es `SameSite=Lax` (protección CSRF). En Express era CORS cerrado.
@@ -489,16 +494,17 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/validar-token-recuperacion` | Comprobar si un enlace sigue vigente |
 | POST | `/api/restablecer-password` | Guardar la nueva contraseña |
 | GET | `/api/ofertas`, `/api/subastas`, `/api/categorias`, `/api/estadisticas` | Datos públicos del mercado. Filtros `q`, `categoria` (en ofertas también `maxKm`, `proveedorId`, `id`, y en subastas `proveedorId`; `q` también busca en la descripción). Con `?pagina=N&porPagina=M` responden `{ datos, total, pagina, porPagina, paginas }` |
-| POST | `/api/ofertas` 🔒 | Publicar material (proveedor). JSON, o `multipart/form-data` con hasta 5 archivos en `fotos` |
+| POST | `/api/ofertas` 🔒 | Publicar material (proveedor). JSON, o `multipart/form-data` con hasta 5 archivos en `fotos`. Con `subasta: false` no abre su subasta |
 | PUT | `/api/ofertas/:id` 🔒 | Editar una publicación propia (o cualquiera si eres admin). Mismos campos que al publicar, más `fotosQuitar` y fotos nuevas |
 | DELETE | `/api/ofertas/:id` 🔒 | Eliminar una publicación propia (cancela su subasta abierta; 409 si ya tiene pujas) |
+| POST | `/api/ofertas/:id/compra` 🔒 | Solicitar la compra: `{ cantidad, precioVisto? }` (emprendedor). Crea un trato `Pendiente` |
 | POST | `/api/subastas` 🔒 | Crear una subasta: `{ precioBase, dias, ofertaId }` o `{ tituloLote, precioBase, categoriaId, dias }` (proveedor) |
 | POST | `/api/pujas` 🔒 | Pujar en una subasta (emprendedor) |
 | GET | `/api/chat/contactos`, `/api/chat/mensajes` 🔒 | Conversaciones propias (primero las que tienen mensajes sin leer). Abrir una conversación marca sus mensajes como leídos |
 | GET | `/api/chat/no-leidos` 🔒 | `{ total, porContacto }` mensajes sin leer |
 | POST | `/api/chat/enviar` 🔒 | Enviar un mensaje |
 | POST | `/api/chat/ia` 🔒 | Preguntar a Kan (`mensajeUsuario` y, opcional, `historial` con los últimos mensajes) |
-| GET | `/api/tratos` 🔒 | Mis subastas ganadas o vendidas (primero las abiertas). `?origen=Subasta`, `?pagina=&porPagina=` |
+| GET | `/api/tratos` 🔒 | Mis compras o ventas (primero las abiertas). `?origen=Subasta` u `Oferta`, `?pagina=&porPagina=` |
 | PUT | `/api/tratos/:id/estado` 🔒 | `{ estado: 'EnProceso' \| 'Completado' \| 'Cancelado', motivo? }` (solo las dos partes del trato) |
 | POST | `/api/tratos/:id/calificacion` 🔒 | `{ puntuacion: 1-5, comentario? }` una vez por persona, solo tratos completados |
 | GET | `/api/tratos/:id/comprobante` 🔒 | Datos del comprobante (las dos partes del trato o el admin) |

@@ -1,7 +1,8 @@
 // ==========================================================================
 // SEGUIMIENTO DE TRATOS (equivale a servicios/tratos.js)
 //
-// Cuando una subasta cierra con ganador, el trato nace 'Pendiente'. Desde el
+// Cuando una subasta cierra con ganador, o alguien solicita comprar una oferta
+// (lib/compras.ts), el trato nace 'Pendiente'. Desde el
 // dashboard, el proveedor o el comprador lo avanzan:
 //
 //   Pendiente ──► EnProceso ──► Completado
@@ -9,7 +10,7 @@
 //       └─────────────┴──► Cancelado
 //
 // (también se puede pasar de Pendiente a Completado). Completado y Cancelado son
-// finales. La otra parte recibe un mensaje automático en el chat, una notificación
+// finales. En una compra directa, solo el proveedor la acepta (tratos-estados.ts). La otra parte recibe un mensaje automático en el chat, una notificación
 // en la campana y un correo.
 //
 // CALIFICACIONES: con el trato Completado, cada parte califica a la otra una sola
@@ -24,7 +25,7 @@ import { enviarNotificaciones } from "@/lib/notificaciones";
 import { aUsuario } from "@/lib/tiempo-real";
 
 // La máquina de estados y el nombre del lote viven en tratos-estados.ts (pruebas unitarias)
-import { ESTADOS_ORIGEN, type Estado, loteDelTrato } from "@/lib/tratos-estados";
+import { ESTADOS_ORIGEN, type Estado, impedimentoCompra, loteDelTrato } from "@/lib/tratos-estados";
 export { ESTADOS_ORIGEN, loteDelTrato };
 
 const ETIQUETAS: Record<string, string> = {
@@ -41,6 +42,22 @@ const NO_EXISTE = "Ese trato no existe o no participas en él.";
 
 const esEstado = (valor: unknown): valor is Estado => typeof valor === "string" && valor in ESTADOS_ORIGEN;
 
+// Una solicitud de compra que cambia de estado: aceptada, rechazada por el proveedor o retirada
+// por quien la hizo. null en los demás cambios, que usan los textos generales.
+function respuestaASolicitud(trato: FilaTrato, usuarioId: number, estado: Estado) {
+  if (trato.tipo_origen !== "Oferta" || trato.estado_trato !== "Pendiente") return null;
+  if (estado === "EnProceso") {
+    return {
+      etiqueta: "aceptada",
+      chat: "✅ [Aviso automático de EntreLazados] Acepté tu solicitud de compra de",
+      frase: "aceptó tu solicitud de compra. Acuerden el pago y la entrega por el chat.",
+    };
+  }
+  return trato.proveedor_id === usuarioId
+    ? { etiqueta: "rechazada", chat: "❌ [Aviso automático de EntreLazados] No puedo aceptar tu solicitud de compra de", frase: "no aceptó tu solicitud de compra." }
+    : { etiqueta: "retirada", chat: "❌ [Aviso automático de EntreLazados] Retiré mi solicitud de compra de", frase: "retiró su solicitud de compra." };
+}
+
 function textoDelChat(estado: Estado, lote: string, motivo: string) {
   if (estado === "EnProceso") {
     return `🚚 [Aviso automático de EntreLazados] Marqué el trato «${lote}» como EN PROCESO: ya acordamos el pago y la entrega.`;
@@ -55,6 +72,7 @@ type FilaTrato = {
   trato_id: number;
   proveedor_id: number;
   emprendedor_id: number;
+  tipo_origen: string;
   descripcion_resumen: string;
   estado_trato: string;
 };
@@ -73,7 +91,7 @@ export async function cambiarEstado(
     const {
       rows: [trato],
     } = await c.query<FilaTrato>(
-      `SELECT trato_id, proveedor_id, emprendedor_id, descripcion_resumen, estado_trato
+      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato
        FROM tratos_cerrados
        WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)
        FOR UPDATE`,
@@ -85,12 +103,18 @@ export async function cambiarEstado(
     if (!ESTADOS_ORIGEN[estado].includes(trato.estado_trato)) {
       throw new ErrorHttp(409, `Este trato ya está ${ETIQUETAS[trato.estado_trato] || trato.estado_trato} y no se puede cambiar.`);
     }
+    const impedimento = trato.tipo_origen === "Oferta" && impedimentoCompra(trato.estado_trato, estado, trato.proveedor_id === usuarioId);
+    if (impedimento) throw new ErrorHttp(409, impedimento);
     await c.query("UPDATE tratos_cerrados SET estado_trato = $1 WHERE trato_id = $2", [estado, tratoId]);
     const contraparteId = trato.proveedor_id === usuarioId ? trato.emprendedor_id : trato.proveedor_id;
+    const lote = loteDelTrato(trato.descripcion_resumen);
+    const solicitud = respuestaASolicitud(trato, usuarioId, estado);
     await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       usuarioId,
       contraparteId,
-      textoDelChat(estado, loteDelTrato(trato.descripcion_resumen), motivoLimpio),
+      solicitud
+        ? `${solicitud.chat} «${lote}».` + (motivoLimpio ? ` Motivo: ${motivoLimpio}` : "")
+        : textoDelChat(estado, lote, motivoLimpio),
     ]);
     return { trato, contraparteId };
   });
@@ -105,24 +129,26 @@ export async function cambiarEstado(
   }
   for (const id of [contraparteId, usuarioId]) aUsuario(id, "chat:mensaje", { remitenteId: usuarioId, destinatarioId: contraparteId });
   const lote = loteDelTrato(trato.descripcion_resumen);
+  const solicitud = respuestaASolicitud(trato, usuarioId, estado);
+  const conMotivo = motivoLimpio ? ` Motivo: ${motivoLimpio}` : "";
   await enviarNotificaciones(
     [
       {
         usuarioId: contraparteId,
         tipo: "TratoActualizado",
         referenciaId: tratoId,
-        titulo: `Trato «${lote}»: ${ETIQUETAS[estado]}`,
-        mensaje: {
+        titulo: solicitud ? `Solicitud ${solicitud.etiqueta}: «${lote}»` : `Trato «${lote}»: ${ETIQUETAS[estado]}`,
+        mensaje: solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : {
           EnProceso: "La otra parte marcó el trato como en proceso: ya acordaron el pago y la entrega.",
           Completado: "La otra parte marcó el trato como completado. Ya puedes calificarla.",
-          Cancelado: "La otra parte canceló el trato." + (motivoLimpio ? ` Motivo: ${motivoLimpio}` : ""),
+          Cancelado: "La otra parte canceló el trato." + conMotivo,
         }[estado],
         enlace: "/dashboard",
       },
     ],
     urlBase
   );
-  return { tratoId, estadoAnterior: trato.estado_trato, estado, contraparteId };
+  return { tratoId, estadoAnterior: trato.estado_trato, estado, contraparteId, solicitud: solicitud?.etiqueta ?? null };
 }
 
 async function avisarPorCorreo(
@@ -140,7 +166,9 @@ async function avisarPorCorreo(
   if (!destino) return;
   const lote = loteDelTrato(trato.descripcion_resumen);
   const nombre = quien?.nombre || (trato.proveedor_id === usuarioId ? "El proveedor" : "El comprador");
-  const parrafos = {
+  const solicitud = respuestaASolicitud(trato, usuarioId, estado);
+  const etiqueta = solicitud ? `Solicitud ${solicitud.etiqueta}` : `Trato ${ETIQUETAS[estado]}`;
+  const parrafos = solicitud ? [`Sobre «${lote}»: ${nombre} ${solicitud.frase}`, ...(motivo ? [`Motivo: ${motivo}`] : [])] : {
     EnProceso: [`${nombre} marcó el trato «${lote}» como en proceso: ya acordaron el pago y la entrega.`],
     Completado: [`${nombre} marcó el trato «${lote}» como completado.`, "Si todavía falta algo por entregar o pagar, escríbele por el chat."],
     Cancelado: [
@@ -150,8 +178,8 @@ async function avisarPorCorreo(
     ],
   }[estado];
   await enviarAviso(destino.correo_electronico, {
-    asunto: `Trato ${ETIQUETAS[estado]}: ${lote}`,
-    titulo: `Trato ${ETIQUETAS[estado]}`,
+    asunto: `${etiqueta}: ${lote}`,
+    titulo: etiqueta,
     parrafos,
     boton: urlBase ? { texto: "Ver mis tratos", enlace: `${urlBase}/dashboard` } : null,
   });
@@ -171,7 +199,7 @@ export async function calificar(
     const {
       rows: [trato],
     } = await c.query<FilaTrato>(
-      `SELECT trato_id, proveedor_id, emprendedor_id, descripcion_resumen, estado_trato
+      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato
        FROM tratos_cerrados
        WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)
        FOR UPDATE`,
@@ -225,11 +253,19 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
   const {
     rows: [t],
   } = await pool.query(
-    `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total, estado_trato, fecha_cierre
+    `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total, estado_trato, fecha_cierre,
+            cantidad, unidad_medida, precio_unitario
      FROM tratos_cerrados WHERE trato_id = $1`,
     [tratoId]
   );
   if (!t || (!esAdmin && t.proveedor_id !== usuarioId && t.emprendedor_id !== usuarioId)) throw new ErrorHttp(404, NO_EXISTE);
+  // El comprobante trae correo, teléfono, dirección y RUC: no basta con enviar una solicitud de
+  // compra para verlos. Si se canceló, no se sabe si llegó a aceptarse: va sin esos datos.
+  const esCompra = t.tipo_origen === "Oferta";
+  if (esCompra && t.estado_trato === "Pendiente" && !esAdmin) {
+    throw new ErrorHttp(409, "El comprobante estará disponible cuando el proveedor acepte la solicitud.");
+  }
+  const conContacto = esAdmin || !esCompra || t.estado_trato !== "Cancelado";
   const { rows: partes } = await pool.query(
     `SELECT u.usuario_id, u.correo_electronico, p.nombre_razon_social, p.telefono_whatsapp, p.direccion_exacta,
             d.nombre_departamento, prov.numero_ruc, prov.nombre_comercial, emp.nombre_marca
@@ -248,11 +284,11 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
       rol,
       nombre: f.nombre_razon_social || "Usuario eliminado",
       nombreComercial: (rol === "Proveedor" ? f.nombre_comercial : f.nombre_marca) || null,
-      ruc: rol === "Proveedor" ? f.numero_ruc || null : null,
-      correo: f.correo_electronico || null,
-      telefono: f.telefono_whatsapp || null,
+      ruc: (conContacto && rol === "Proveedor" && f.numero_ruc) || null,
+      correo: (conContacto && f.correo_electronico) || null,
+      telefono: (conContacto && f.telefono_whatsapp) || null,
       departamento: f.nombre_departamento || null,
-      direccion: f.direccion_exacta || null,
+      direccion: (conContacto && f.direccion_exacta) || null,
     };
   };
 
@@ -293,5 +329,8 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
     proveedor: parte(t.proveedor_id, "Proveedor"),
     comprador: parte(t.emprendedor_id, "Emprendedor"),
     subasta,
+    compra: esCompra
+      ? { cantidad: Number(t.cantidad), unidad: t.unidad_medida as string, precioUnitario: Number(t.precio_unitario) }
+      : null,
   };
 }

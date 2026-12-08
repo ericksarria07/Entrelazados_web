@@ -22,7 +22,7 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["generan las subastas", "publicar un insumo"],
     respuesta:
-      "Cada vez que publicas un nuevo material desde tu formulario en el dashboard, el sistema de EntreLazados crea automáticamente un lote en la sección de Subastas utilizando el precio base que estableciste, dándole una vigencia de 7 días para que los emprendedores puedan pujar.",
+      "Cada vez que publicas un nuevo material desde tu formulario en el dashboard, puedes dejar marcada la casilla para abrir también una subasta: EntreLazados crea el lote con el precio que pusiste y los emprendedores pueden pujar durante 7 días. Si la desmarcas, solo queda como oferta directa.",
   },
   {
     frases: ["edito o elimino", "material que ya se agotó"],
