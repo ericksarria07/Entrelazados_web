@@ -77,6 +77,30 @@ test.describe.serial("Avisos propios", () => {
     await p.context().close();
   });
 
+  test("favoritos: el corazón guardado se ve relleno", async ({ browser }) => {
+    const titulo = `Oferta corazón ${sufijo()}`;
+    await q(
+      `INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, distancia_simulada_km)
+       SELECT $1, $2, min(categoria_id), 100, 'por pie²', 0 FROM categorias_materiales`,
+      [proveedor.id, titulo]
+    );
+    const p = await entrar(browser, await crearCuenta("Emprendedor", "Taller Corazón", 2));
+    try {
+      await p.goto("/mercado");
+      const corazon = p.locator("[data-oferta]", { hasText: titulo }).locator(".btn-fav");
+      await expect(corazon.locator(".ti-heart")).toBeVisible();
+      await Promise.all([
+        p.waitForResponse((r) => r.url().includes("/api/favoritos/") && r.request().method() === "POST"),
+        corazon.click(),
+      ]);
+      await expect(corazon).toHaveAttribute("aria-pressed", "true");
+      await expect(corazon).toContainText("♥");
+    } finally {
+      await p.context().close();
+      await q(`DELETE FROM ofertas WHERE titulo_material = $1`, [titulo]);
+    }
+  });
+
   test("sesión vencida: lo explica en /login", async ({ browser }) => {
     const p = await entrar(browser, proveedor);
     await p.goto("/mercado");

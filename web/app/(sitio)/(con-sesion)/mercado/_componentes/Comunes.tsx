@@ -30,6 +30,10 @@ export const EnlacePerfil = ({ id, nombre }: { id: number; nombre: string }) => 
   </Link>
 );
 
+// Corazón relleno: los íconos "-filled" no están en la fuente que carga el sitio.
+// El \uFE0E evita que el celular lo cambie por un emoji.
+export const CORAZON = "♥\uFE0E";
+
 // "★ 4.5 (3)" o "Sin calificaciones"
 export function Estrellas({ promedio, total }: { promedio?: number | null; total?: number | null }) {
   if (!total) return <span className="sin-calificar">Sin calificaciones</span>;
@@ -38,7 +42,7 @@ export function Estrellas({ promedio, total }: { promedio?: number | null; total
       className="estrellas"
       title={`${promedio} de 5 en ${total} trato${total === 1 ? "" : "s"} completado${total === 1 ? "" : "s"}`}
     >
-      <i className="ti ti-star-filled" aria-hidden="true" /> {Number(promedio).toFixed(1)} <small>({total})</small>
+      <span aria-hidden="true">★</span> {Number(promedio).toFixed(1)} <small>({total})</small>
     </span>
   );
 }
@@ -65,7 +69,7 @@ export function TarjetaOferta({
   alEliminar: (id: number) => void;
 }) {
   const esAdmin = miRol === "administrador" || miRol === "admin";
-  const iconoCat = (oferta.NombreCategoria || "").toLowerCase().includes("cuero") ? "ti-cow" : "ti-shoe";
+  const iconoCat = (oferta.NombreCategoria || "").toLowerCase().includes("cuero") ? "ti-paw" : "ti-shoe";
   const fotos = oferta.Fotos ?? [];
   const esDueno = miId === Number(oferta.ProveedorID);
   const id = Number(oferta.OfertaID);
@@ -128,7 +132,7 @@ export function TarjetaOferta({
             disabled={ocupada}
             onClick={() => alFavorito(id)}
           >
-            <i className={`ti ${guardada ? "ti-heart-filled" : "ti-heart"}`} aria-hidden="true" />
+            {guardada ? <span aria-hidden="true">{CORAZON}</span> : <i className="ti ti-heart" aria-hidden="true" />}
           </button>
         )}
         {/* Comprar directo: solo emprendedores, y no si su subasta ya tiene pujas */}
