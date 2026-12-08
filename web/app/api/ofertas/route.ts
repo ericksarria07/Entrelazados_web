@@ -1,13 +1,14 @@
 // /api/ofertas (de rutas/ofertas.js)
 //   GET   lista pública, con filtros y paginación
-//   POST  publicar (proveedor), con hasta 5 fotos; abre su lote en subasta (7 días)
+//   POST  publicar (proveedor), con hasta 5 fotos; abre su lote en subasta (7 días), salvo con subasta = false
+import { situacionDeCompra } from "@/lib/compras";
 import { urlPublica } from "@/lib/config";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { distanciasA, proveedoresCerca } from "@/lib/distancias";
 import { avisarNuevaPublicacion } from "@/lib/favoritos";
 import { borrarFotos, guardarFotos, leerArchivos, revisarArchivos, validarFotos } from "@/lib/fotos";
 import { ErrorHttp, conRespaldo, json, leerFormulario, ruta } from "@/lib/http";
-import { insertarSubasta, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
+import { insertarSubasta, quiereSubasta, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
 import { limite } from "@/lib/limites";
 import { type Usuario, exigirRoles, exigirSesion, traeSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
@@ -85,12 +86,14 @@ export const GET = conRespaldo([], async (req) => {
 
   const fotosPorOferta = await urlsDeFotos(rows.map((o) => o.OfertaID));
   const distancias = usuario ? await distanciasA(usuario.id, rows.map((o) => o.ProveedorID)) : null;
+  const compras = await situacionDeCompra(rows.map((o) => o.OfertaID), usuario?.id ?? null);
   const lista = rows.map((oferta) => ({
     ...oferta,
     Fotos: fotosPorOferta.get(oferta.OfertaID) || leerFotosAntiguas(oferta.Fotos),
     CalificacionProveedor: redondearCalificacion(oferta.CalificacionProveedor),
     TotalCalificaciones: Number(oferta.TotalCalificaciones),
     Distancia: distancias?.get(oferta.ProveedorID) ?? null,
+    ...compras(oferta.OfertaID),
   }));
   if (!pag) return json(lista);
   const {
@@ -111,6 +114,7 @@ export const POST = ruta(async (req) => {
   if (errorArchivos) throw new ErrorHttp(400, errorArchivos);
   const datos = validarOferta(campos);
   if ("error" in datos) throw new ErrorHttp(400, datos.error);
+  const conSubasta = quiereSubasta(campos.subasta);
   const fotos = await leerArchivos(archivos);
   const errorFotos = validarFotos(fotos);
   if (errorFotos) throw new ErrorHttp(400, errorFotos);
@@ -134,24 +138,30 @@ export const POST = ruta(async (req) => {
           [oferta.oferta_id, urls]
         );
       }
-      await insertarSubasta(c, {
-        proveedorId,
-        ofertaId: oferta.oferta_id,
-        categoriaId: datos.categoriaId,
-        titulo: datos.titulo,
-        precioBase: datos.precio,
-      });
+      if (conSubasta) {
+        await insertarSubasta(c, {
+          proveedorId,
+          ofertaId: oferta.oferta_id,
+          categoriaId: datos.categoriaId,
+          titulo: datos.titulo,
+          precioBase: datos.precio,
+        });
+      }
       return oferta.oferta_id as number;
     });
   } catch (err) {
     await borrarFotos(urls);
     throw traducirErrorCategoria(err);
   }
-  aTodos("subastas:cambio", { motivo: "nueva" });
+  if (conSubasta) aTodos("subastas:cambio", { motivo: "nueva" });
   // Alertas de búsqueda: después de responder (nunca hacen fallar la publicación)
   avisarNuevaPublicacion(
     { ofertaId, proveedorId, titulo: datos.titulo, descripcion: datos.descripcion, categoriaId: datos.categoriaId, precio: datos.precio },
     urlPublica(req)
   );
-  return json({ message: "¡Material publicado y lote en subasta activo exitosamente!", ofertaId, fotos: urls });
+  return json({
+    message: conSubasta ? "¡Material publicado y lote en subasta activo exitosamente!" : "¡Material publicado exitosamente!",
+    ofertaId,
+    fotos: urls,
+  });
 });

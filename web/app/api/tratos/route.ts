@@ -1,7 +1,7 @@
-// GET /api/tratos: subastas que gané (emprendedor) o que vendí (proveedor) (de rutas/tratos.js).
+// GET /api/tratos: mis compras (emprendedor) o mis ventas (proveedor), por subasta o directas.
 // Primero los que siguen abiertos (pendiente / en proceso), luego los más recientes.
 // Sin ?pagina responde la lista (hasta 50); con ?pagina=N responde { datos, total, pagina, porPagina, paginas }.
-// ?origen=Subasta deja solo los de subastas.
+// ?origen=Subasta u Oferta deja solo los de ese tipo.
 import { urlPublica } from "@/lib/config";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { obtenerPool } from "@/lib/db";
@@ -16,12 +16,13 @@ export const GET = ruta(async (req) => {
   const query = new URL(req.url).searchParams;
   const pag = leerPaginacion(query, 6, 20);
   const yo = usuario.id;
-  const where = `WHERE (t.proveedor_id = $1 OR t.emprendedor_id = $1)${query.get("origen") === "Subasta" ? " AND t.tipo_origen = 'Subasta'" : ""}`;
+  const origen = ["Subasta", "Oferta"].find((o) => o === query.get("origen"));
+  const where = `WHERE (t.proveedor_id = $1 OR t.emprendedor_id = $1)${origen ? ` AND t.tipo_origen = '${origen}'` : ""}`;
   const pool = obtenerPool();
   const { rows } = await pool.query(
     `SELECT t.trato_id AS id, t.tipo_origen AS origen, t.origen_id AS "origenId",
             t.descripcion_resumen AS descripcion, t.monto_total AS monto,
-            t.estado_trato AS estado, t.fecha_cierre AS fecha,
+            t.cantidad, t.unidad_medida AS unidad, t.estado_trato AS estado, t.fecha_cierre AS fecha,
             (t.proveedor_id = $1) AS "soyProveedor",
             CASE WHEN t.proveedor_id = $1 THEN t.emprendedor_id ELSE t.proveedor_id END AS "contraparteId",
             COALESCE(p.nombre_razon_social, 'Usuario') AS contraparte,
@@ -34,7 +35,7 @@ export const GET = ruta(async (req) => {
      LIMIT $2 OFFSET $3`,
     [yo, pag ? pag.porPagina : 50, pag ? pag.offset : 0]
   );
-  const lista = rows.map((t) => ({ ...t, monto: Number(t.monto), soyProveedor: !!t.soyProveedor }));
+  const lista = rows.map((t) => ({ ...t, monto: Number(t.monto), cantidad: t.cantidad === null ? null : Number(t.cantidad), soyProveedor: !!t.soyProveedor }));
   if (!pag) return json(lista);
   const {
     rows: [{ total }],

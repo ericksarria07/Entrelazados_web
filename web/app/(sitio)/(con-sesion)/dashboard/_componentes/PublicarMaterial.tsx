@@ -1,4 +1,4 @@
-// Publicar nueva materia prima desde el dashboard (proveedores): oferta + subasta de 7 días
+// Publicar nueva materia prima desde el dashboard (proveedores): oferta y, si quiere, su subasta de 7 días
 "use client";
 import { useState, type FormEvent } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
@@ -13,6 +13,7 @@ export default function PublicarMaterial({
 }) {
   const categorias = useCategorias();
   const [form, setForm] = useState({ titulo: "", categoriaId: "", precio: "", unidad: "" });
+  const [subasta, setSubasta] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const cambiar = (campo: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [campo]: e.target.value }));
@@ -28,6 +29,7 @@ export default function PublicarMaterial({
           categoriaId: Number(form.categoriaId),
           precio: parseFloat(form.precio),
           unidad: form.unidad.trim(),
+          subasta,
           fotos: [],
         })
       );
@@ -35,6 +37,7 @@ export default function PublicarMaterial({
       if (res.ok) {
         avisar(r.message || "¡Material publicado con éxito!");
         setForm({ titulo: "", categoriaId: "", precio: "", unidad: "" });
+        setSubasta(true);
         alPublicar();
       } else {
         avisar(r.message || "Error al publicar el material.", true);
@@ -53,7 +56,7 @@ export default function PublicarMaterial({
           <h2>
             <i className="ti ti-package-import" aria-hidden="true" /> Publicar nueva materia prima
           </h2>
-          <p className="card-sub">Se crea la oferta y su lote en subasta por 7 días</p>
+          <p className="card-sub">Queda en las ofertas directas del Mercado</p>
         </div>
       </div>
       <form id="formPublicar" onSubmit={publicar}>
@@ -118,8 +121,12 @@ export default function PublicarMaterial({
             />
           </div>
         </div>
+        <label className="casilla-subasta" htmlFor="pubSubasta">
+          <input type="checkbox" id="pubSubasta" checked={subasta} onChange={(e) => setSubasta(e.target.checked)} />
+          <span>Abrir también una subasta de 7 días con este precio</span>
+        </label>
         <button type="submit" className="btn btn-principal" id="btnPublicar" disabled={enviando}>
-          <i className="ti ti-upload" aria-hidden="true" /> Publicar oferta y subasta
+          <i className="ti ti-upload" aria-hidden="true" /> {subasta ? "Publicar oferta y subasta" : "Publicar oferta"}
         </button>
       </form>
     </article>

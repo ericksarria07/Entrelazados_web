@@ -1,0 +1,141 @@
+// ==========================================================================
+// COMPRA DIRECTA: un emprendedor solicita comprar una oferta, sin subasta.
+// Crea un trato 'Pendiente' con tipo_origen 'Oferta'; desde ahí sigue como los demás
+// (lib/tratos.ts): el proveedor lo acepta o lo rechaza, se completa y se califica.
+// El precio sale siempre de la base. No se paga en el sitio: lo acuerdan las dos partes.
+// ==========================================================================
+import { enTransaccion, obtenerPool } from "@/lib/db";
+import { CANTIDAD_MAXIMA, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
+import { ErrorHttp } from "@/lib/http";
+import { enviarNotificaciones } from "@/lib/notificaciones";
+import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
+import { aUsuario } from "@/lib/tiempo-real";
+import { cordobas, enteroPositivo } from "@/lib/utilidades";
+
+// Para el botón de cada tarjeta: ConPujas (su subasta ya tiene pujas, no se vende directo) y
+// SolicitudAbierta (quien mira ya la pidió). Devuelve una función ofertaId → esos dos datos.
+export async function situacionDeCompra(ofertaIds: number[], usuarioId: number | null) {
+  const conPujas = new Set<number>();
+  const solicitadas = new Set<number>();
+  if (ofertaIds.length) {
+    const { rows } = await obtenerPool().query<{ id: number; tipo: string }>(
+      `SELECT s.oferta_id AS id, 'pujas' AS tipo FROM subastas s
+       WHERE s.oferta_id = ANY($1) AND s.estado = 'Activa' AND EXISTS (SELECT 1 FROM pujas p WHERE p.subasta_id = s.subasta_id)
+       UNION ALL
+       SELECT t.origen_id, 'solicitud' FROM tratos_cerrados t
+       WHERE t.emprendedor_id = $2 AND t.tipo_origen = 'Oferta' AND t.origen_id = ANY($1) AND t.estado_trato IN ('Pendiente', 'EnProceso')`,
+      [ofertaIds, usuarioId]
+    );
+    for (const f of rows) (f.tipo === "pujas" ? conPujas : solicitadas).add(f.id);
+  }
+  return (ofertaId: number) => ({ ConPujas: conPujas.has(ofertaId), SolicitudAbierta: solicitadas.has(ofertaId) });
+}
+
+// Lanza ErrorHttp (400, 403, 404 o 409). precioVisto: el precio que mostraba la página; si el
+// proveedor lo cambió mientras tanto, no se crea nada y se responde el precio nuevo.
+export async function solicitarCompra(
+  { ofertaId: idOferta, compradorId, cantidad: pedida, precioVisto }: { ofertaId: unknown; compradorId: number; cantidad: unknown; precioVisto?: unknown },
+  urlBase: string | null
+) {
+  const ofertaId = enteroPositivo(idOferta);
+  const noExiste = new ErrorHttp(404, "Esa publicación ya no existe.");
+  if (!ofertaId) throw noExiste;
+  const cantidad = leerCantidad(pedida);
+  if (!cantidad) {
+    throw new ErrorHttp(400, `Escribe una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
+  }
+
+  const r = await enTransaccion(async (c) => {
+    // FOR UPDATE: dos clics seguidos no crean dos solicitudes, y el precio no cambia a medio camino
+    const {
+      rows: [oferta],
+    } = await c.query(
+      `SELECT o.proveedor_id, o.titulo_material, o.precio, o.unidad_medida, u.estado_cuenta
+       FROM ofertas o JOIN usuarios u ON u.usuario_id = o.proveedor_id
+       WHERE o.oferta_id = $1 FOR UPDATE OF o`,
+      [ofertaId]
+    );
+    if (!oferta) throw noExiste;
+    if (oferta.proveedor_id === compradorId) throw new ErrorHttp(403, "No puedes comprar tu propia publicación.");
+    if (String(oferta.estado_cuenta ?? "").toLowerCase() === "suspendido") {
+      throw new ErrorHttp(409, "Este proveedor no está disponible en este momento.");
+    }
+
+    const { rows: abiertas } = await c.query(
+      `SELECT 1 FROM tratos_cerrados
+       WHERE emprendedor_id = $1 AND tipo_origen = 'Oferta' AND origen_id = $2 AND estado_trato IN ('Pendiente', 'EnProceso') LIMIT 1`,
+      [compradorId, ofertaId]
+    );
+    if (abiertas.length) throw new ErrorHttp(409, "Ya tienes una solicitud abierta de esta publicación. Síguela en tu dashboard.");
+
+    // Primero se bloquea la subasta y después se cuentan las pujas: si una estaba entrando, ya se ve.
+    // Cuenta también la vencida que aún no se cierra: ese lote ya tiene ganador.
+    const { rows: subastas } = await c.query<{ subasta_id: number }>(
+      "SELECT subasta_id FROM subastas WHERE oferta_id = $1 AND estado = 'Activa' FOR UPDATE",
+      [ofertaId]
+    );
+    if (subastas.length) {
+      const { rows: pujas } = await c.query("SELECT 1 FROM pujas WHERE subasta_id = ANY($1) LIMIT 1", [subastas.map((s) => s.subasta_id)]);
+      if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Puedes participar en Subastas Activas.");
+    }
+
+    const precio = Number(oferta.precio);
+    if (precioVisto !== undefined && precioVisto !== null && Number(precioVisto) !== precio) {
+      throw new ErrorHttp(409, `El proveedor cambió el precio: ahora es ${cordobas(precio)}. Revisa el total y vuelve a enviarla.`, { precio });
+    }
+    const total = totalCompra(precio, cantidad);
+    if (total > PRECIO_MAXIMO) throw new ErrorHttp(400, "El total es demasiado alto. Pide una cantidad menor.");
+    if (total <= 0) throw new ErrorHttp(400, "El total es demasiado bajo. Pide una cantidad mayor.");
+
+    const titulo = oferta.titulo_material as string;
+    const unidad = oferta.unidad_medida as string;
+    const {
+      rows: [trato],
+    } = await c.query(
+      `INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total,
+                                    cantidad, unidad_medida, precio_unitario, estado_trato)
+       VALUES ($1, $2, 'Oferta', $3, $4, $5, $6, $7, $8, 'Pendiente') RETURNING trato_id`,
+      [oferta.proveedor_id, compradorId, ofertaId, `Compra directa: ${titulo}`.slice(0, 255), total, cantidad, unidad, precio]
+    );
+    await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
+      compradorId,
+      oferta.proveedor_id,
+      `🛒 [Aviso automático de EntreLazados] Quiero comprar «${titulo}». Cantidad: ${textoCantidad(cantidad, unidad)}. ` +
+        `Total: ${cordobas(total)}. Puedes aceptar o rechazar la solicitud en tu dashboard.`,
+    ]);
+    const {
+      rows: [perfil],
+    } = await c.query("SELECT nombre_razon_social FROM perfiles_usuarios WHERE usuario_id = $1", [compradorId]);
+    return {
+      tratoId: trato.trato_id as number,
+      proveedorId: oferta.proveedor_id as number,
+      comprador: (perfil?.nombre_razon_social as string | undefined) || "Un emprendedor",
+      titulo,
+      unidad,
+      total,
+    };
+  });
+
+  for (const id of [r.proveedorId, compradorId]) aUsuario(id, "chat:mensaje", { remitenteId: compradorId, destinatarioId: r.proveedorId });
+  const detalle = `${r.comprador} pide ${textoCantidad(cantidad, r.unidad)} por ${cordobas(r.total)}.`;
+  await enviarNotificaciones(
+    [
+      {
+        usuarioId: r.proveedorId,
+        tipo: "SolicitudCompra",
+        referenciaId: r.tratoId,
+        titulo: `Quieren comprar «${r.titulo}»`.slice(0, 120),
+        mensaje: `${detalle} Acéptala o recházala en tu dashboard.`,
+        enlace: "/dashboard",
+        correo: {
+          asunto: `Solicitud de compra: ${r.titulo}`,
+          titulo: "Tienes una solicitud de compra",
+          parrafos: [`Sobre «${r.titulo}»: ${detalle}`, "Entra a tu dashboard para aceptarla o rechazarla. El pago y la entrega se acuerdan por el chat."],
+          textoBoton: "Ver la solicitud",
+        },
+      },
+    ],
+    urlBase
+  );
+  return { tratoId: r.tratoId, total: r.total, cantidad };
+}

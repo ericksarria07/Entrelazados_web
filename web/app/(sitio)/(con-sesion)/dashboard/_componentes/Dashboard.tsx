@@ -106,6 +106,8 @@ function datosMiActividad(m: MiActividad | undefined) {
         ["Valor actual de mis lotes", dineroCorto(m.valorMisSubastas), m.valorMisSubastas],
         ["Subastas vendidas", entero(m.subastasVendidas), m.subastasVendidas],
         ["Monto vendido en subastas", dineroCorto(m.montoVendido), m.montoVendido],
+        ["Ventas directas", entero(m.ventasDirectas), m.ventasDirectas],
+        ["Monto de ventas directas", dineroCorto(m.montoVentasDirectas), m.montoVentasDirectas],
         ["Mensajes recibidos", entero(m.mensajesRecibidos), m.mensajesRecibidos],
         ["Mi calificación", textoCalificacion(m), m.miCalificacion || 0],
       ] as [string, string, number][],
@@ -120,6 +122,8 @@ function datosMiActividad(m: MiActividad | undefined) {
         ["Monto de los lotes que lidero", dineroCorto(m.montoLiderando), m.montoLiderando],
         ["Subastas ganadas", entero(m.subastasGanadas), m.subastasGanadas],
         ["Monto de subastas ganadas", dineroCorto(m.montoGanado), m.montoGanado],
+        ["Compras directas", entero(m.comprasDirectas), m.comprasDirectas],
+        ["Monto de compras directas", dineroCorto(m.montoComprasDirectas), m.montoComprasDirectas],
         ["Mensajes recibidos", entero(m.mensajesRecibidos), m.mensajesRecibidos],
         ["Mi calificación", textoCalificacion(m), m.miCalificacion || 0],
       ] as [string, string, number][],
@@ -671,7 +675,7 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-                <MisTratos key={tratos} rol={d!.miActividad.rol} avisar={avisar} alCancelar={() => cargar(meses)} />
+                <MisTratos key={tratos} rol={d!.miActividad.rol} avisar={avisar} alCambiarTotales={() => cargar(meses)} />
               </section>
             )}
 
@@ -807,7 +811,7 @@ export default function Dashboard() {
                     <p className="card-sub">Mínimo, promedio y máximo por categoría (C$)</p>
                   </div>
                 </div>
-                <div className="tabla-wrap" id="tablaPrecios">
+                <div className="tabla-wrap" id="tablaPrecios" role="region" aria-label="Tabla de precios por categoría" tabIndex={0}>
                   {d &&
                     (d.categorias.length ? (
                       <Tabla

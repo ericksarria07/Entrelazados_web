@@ -12,6 +12,7 @@
 //
 // Los avisos salen DESPUÉS de responder (after) y nunca hacen fallar la publicación.
 // ==========================================================================
+import { situacionDeCompra } from "@/lib/compras";
 import { after } from "next/server";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
@@ -59,12 +60,14 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
   );
   const fotos = await urlsDeFotos(rows.map((o) => o.OfertaID));
   const distancias = await distanciasA(usuarioId, rows.map((o) => o.ProveedorID));
+  const compras = await situacionDeCompra(rows.map((o) => o.OfertaID), usuarioId);
   const lista = rows.map((o) => ({
     ...o,
     Fotos: fotos.get(o.OfertaID) || [],
     CalificacionProveedor: redondearCalificacion(o.CalificacionProveedor),
     TotalCalificaciones: Number(o.TotalCalificaciones),
     Distancia: distancias.get(o.ProveedorID) ?? null,
+    ...compras(o.OfertaID),
   }));
   if (!pag) return lista;
   const {

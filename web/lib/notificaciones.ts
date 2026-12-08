@@ -26,6 +26,7 @@ export const TIPOS: Record<string, string> = {
   SubastaGanada: "Ganaste una subasta",
   SubastaTerminada: "Una subasta terminó",
   SubastaCancelada: "Una subasta fue cancelada",
+  SolicitudCompra: "Quieren comprar tu material",
   TratoActualizado: "Un trato cambió de estado",
   CalificacionRecibida: "Recibiste una calificación",
   AlertaBusqueda: "Se publicó algo que buscabas",
@@ -130,7 +131,7 @@ async function avisarPorCorreo(avisos: AvisoNotificacion[], urlBase: string | nu
         titulo: a.correo!.titulo || a.titulo || "Aviso",
         parrafos: a.correo!.parrafos || [a.mensaje || ""],
         boton:
-          urlBase && a.enlace ? { texto: a.correo!.textoBoton || "Abrir EntreLazados", enlace: `${urlBase}/${a.enlace}` } : null,
+          urlBase && a.enlace ? { texto: a.correo!.textoBoton || "Abrir EntreLazados", enlace: `${urlBase}/${a.enlace.replace(/^\//, "")}` } : null,
       })
     );
   for (const r of await Promise.allSettled(envios)) {

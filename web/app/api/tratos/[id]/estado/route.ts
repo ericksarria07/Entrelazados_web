@@ -13,9 +13,9 @@ const MENSAJES_ESTADO: Record<string, string> = {
 export const PUT = ruta<RouteContext<"/api/tratos/[id]/estado">>(async (req, ctx) => {
   const usuario = await exigirSesion(req);
   const b = await leerCuerpo(req);
-  const resultado = await cambiarEstado(
+  const { solicitud, ...resultado } = await cambiarEstado(
     { tratoId: Number((await ctx.params).id), usuarioId: usuario.id, estado: b.estado, motivo: b.motivo },
     urlPublica(req)
   );
-  return json({ message: `${MENSAJES_ESTADO[resultado.estado]} Le avisamos a la otra parte por el chat.`, ...resultado });
+  return json({ message: `${solicitud ? `Solicitud ${solicitud}.` : MENSAJES_ESTADO[resultado.estado]} Le avisamos a la otra parte por el chat.`, ...resultado });
 });

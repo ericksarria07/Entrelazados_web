@@ -8,6 +8,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { leerJSON } from "@/lib/cliente/sesion";
 import { enLetras } from "@/lib/cliente/numeros";
+import { textoCantidad } from "@/lib/compras-reglas";
 
 type Parte = {
   nombre: string;
@@ -31,6 +32,7 @@ type DatosComprobante = {
   proveedor: Parte;
   comprador: Parte;
   subasta?: { id: number; categoria?: string; pujas: number; cierre: string; precioBase: number } | null;
+  compra?: { cantidad: number; unidad: string | null; precioUnitario: number } | null;
 };
 type Estado = { tipo: "cargando" } | { tipo: "mensaje"; icono: string; texto: string } | { tipo: "listo"; c: DatosComprobante };
 
@@ -117,7 +119,7 @@ function Hoja({ c }: { c: DatosComprobante }) {
           <tr>
             <th scope="col">Concepto</th>
             <th scope="col" className="num">
-              Precio base
+              {c.compra ? "Precio unitario" : "Precio base"}
             </th>
             <th scope="col" className="num">
               Monto acordado
@@ -131,10 +133,12 @@ function Hoja({ c }: { c: DatosComprobante }) {
               <small>
                 {s
                   ? `Subasta #${Number(s.id)}${s.categoria ? " · " + s.categoria : ""} · ${Number(s.pujas)} puja${s.pujas === 1 ? "" : "s"} · cerró el ${fecha(s.cierre, true)}`
-                  : `Origen: ${c.origen}`}
+                  : c.compra
+                    ? `Compra directa · Cantidad: ${textoCantidad(c.compra.cantidad, c.compra.unidad)}`
+                    : `Origen: ${c.origen}`}
               </small>
             </td>
-            <td className="num">{s ? dinero(s.precioBase) : "—"}</td>
+            <td className="num">{s ? dinero(s.precioBase) : c.compra ? dinero(c.compra.precioUnitario) : "—"}</td>
             <td className="num">{dinero(c.monto)}</td>
           </tr>
         </tbody>

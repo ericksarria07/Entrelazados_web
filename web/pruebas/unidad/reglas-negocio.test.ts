@@ -81,6 +81,7 @@ test("nombreLote y loteDelTrato dejan solo el nombre del material", () => {
   assert.equal(nombreLote("Lote Subasta: Cuero café"), "Cuero café");
   assert.equal(nombreLote(""), "tu lote");
   assert.equal(loteDelTrato("Subasta ganada: Lote Subasta: Cuero café"), "Cuero café");
+  assert.equal(loteDelTrato("Compra directa: Cuero café"), "Cuero café");
   assert.equal(loteDelTrato("Suela de hule"), "Suela de hule");
   assert.equal(loteDelTrato(null), "tu lote");
 });

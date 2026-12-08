@@ -421,7 +421,7 @@ paths:
     post:
       tags: [Ofertas]
       summary: Publicar un material
-      description: Solo proveedores (20 publicaciones con fotos por hora). Abre su subasta de 7 días con precio base = precio.
+      description: "Solo proveedores (20 publicaciones con fotos por hora). Abre su subasta de 7 días con precio base = precio, salvo con `subasta: false`."
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -491,6 +491,50 @@ paths:
           content:
             application/json:
               schema: { type: object, properties: { message: { type: string }, pujas: { type: integer } } }
+
+  /api/ofertas/{id}/compra:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Ofertas]
+      summary: Solicitar la compra de una oferta
+      description: |
+        Solo emprendedores (20 por hora). Crea un trato `Pendiente` de origen `Oferta`; el total lo calcula el servidor
+        con el precio de la publicación. El proveedor la acepta (`EnProceso`) o la rechaza (`Cancelado`) en
+        `PUT /api/tratos/{id}/estado`. No se paga en el sitio.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number, description: "Mayor que 0, hasta 100000 y con 2 decimales como máximo", example: 3 }
+                precioVisto: { type: number, description: "Precio que veía quien compra; si ya cambió, responde 409" }
+      responses:
+        "201":
+          description: Solicitud enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  tratoId: { type: integer }
+                  total: { type: number }
+                  cantidad: { type: number }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409":
+          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido o cambió el precio (trae `precio`)
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string }, precio: { type: number } } }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
 
   # ------------------------------------------------------------------ SUBASTAS
   /api/subastas:
@@ -736,10 +780,10 @@ paths:
     get:
       tags: [Tratos]
       summary: Mis tratos
-      description: Subastas ganadas o vendidas, primero las abiertas. Sin `pagina`, los últimos 50; con `pagina`, una página.
+      description: Subastas ganadas o vendidas y compras directas, primero las abiertas. Sin `pagina`, los últimos 50; con `pagina`, una página.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       parameters:
-        - { name: origen, in: query, description: "`Subasta` deja solo los tratos que salieron de una subasta", schema: { type: string, enum: [Subasta] } }
+        - { name: origen, in: query, description: "Solo los tratos de una subasta (`Subasta`) o de una compra directa (`Oferta`)", schema: { type: string, enum: [Subasta, Oferta] } }
         - $ref: "#/components/parameters/Pagina"
         - { name: porPagina, in: query, description: "Máximo 20 (por defecto 6)", schema: { type: integer, maximum: 20 } }
       responses:
@@ -762,7 +806,7 @@ paths:
     put:
       tags: [Tratos]
       summary: Cambiar el estado de un trato
-      description: "Pendiente → EnProceso → Completado; se puede cancelar mientras no esté terminado. La otra parte recibe un aviso."
+      description: "Pendiente → EnProceso → Completado; se puede cancelar mientras no esté terminado. En una compra directa, solo el proveedor la pasa a EnProceso y no se completa sin aceptarla. La otra parte recibe un aviso."
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -790,7 +834,7 @@ paths:
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "404": { description: No existe o no participas }
-        "409": { description: Ya está en ese estado o ya terminó }
+        "409": { description: "Ya está en ese estado, ya terminó o el proveedor no ha aceptado la solicitud" }
 
   /api/tratos/{id}/calificacion:
     parameters:
@@ -868,8 +912,16 @@ paths:
                       pujas: { type: integer }
                       inicio: { type: string, format: date-time }
                       cierre: { type: string, format: date-time }
+                  compra:
+                    type: [object, "null"]
+                    description: Solo en las compras directas
+                    properties:
+                      cantidad: { type: number }
+                      unidad: { type: string }
+                      precioUnitario: { type: number }
         "401": { $ref: "#/components/responses/SinSesion" }
         "404": { description: No existe o no participas en él }
+        "409": { description: El proveedor todavía no acepta la solicitud de compra }
 
   /api/perfil/{id}:
     parameters:
@@ -1738,6 +1790,7 @@ components:
         precio: { type: number, exclusiveMinimum: 0, example: 450 }
         unidad: { type: string, maxLength: 30, example: pie² }
         categoriaId: { type: integer, example: 1 }
+        subasta: { type: boolean, default: true, description: Abrir también su subasta de 7 días (solo al publicar) }
         fotos:
           type: array
           maxItems: 5
@@ -1772,6 +1825,8 @@ components:
         NombreProveedor: { type: string }
         CalificacionProveedor: { type: [number, "null"] }
         TotalCalificaciones: { type: integer }
+        ConPujas: { type: boolean, description: "Su subasta abierta ya tiene pujas: no se vende directo" }
+        SolicitudAbierta: { type: boolean, description: Quien mira ya solicitó comprarla }
 
     Subasta:
       type: object
@@ -1793,8 +1848,10 @@ components:
       type: object
       properties:
         id: { type: integer }
-        origen: { type: string, example: Subasta }
+        origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto] }
         origenId: { type: integer }
+        cantidad: { type: [number, "null"], description: Solo en las compras directas }
+        unidad: { type: [string, "null"] }
         descripcion: { type: string }
         monto: { type: number }
         estado: { type: string, enum: [Pendiente, EnProceso, Completado, Cancelado] }
@@ -1848,7 +1905,7 @@ components:
         id: { type: integer }
         tipo:
           type: string
-          enum: [PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado]
+          enum: [PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada, SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado]
         titulo: { type: string, example: "Te superaron en «Cuero café»" }
         mensaje: { type: string, example: "Alguien ofreció C$540.00. Puja de nuevo antes de que cierre la subasta." }
         enlace: { type: [string, "null"], example: "/mercado#tab-auctions" }
@@ -1936,6 +1993,7 @@ components:
               id: { type: integer }
               fecha: { type: string, format: date-time }
               lote: { type: string }
+              origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto] }
               monto: { type: number }
               estado: { type: string }
               proveedor: { type: string }

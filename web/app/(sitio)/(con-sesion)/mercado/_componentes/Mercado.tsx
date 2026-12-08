@@ -17,6 +17,7 @@ import { RADIO, textoRadio } from "@/lib/distancias-reglas";
 import { Paginacion, TarjetaOferta } from "./Comunes";
 import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
+import ModalCompra from "./ModalCompra";
 import ModalOferta from "./ModalOferta";
 import ModalSubasta from "./ModalSubasta";
 import SubBarra from "./SubBarra";
@@ -378,6 +379,7 @@ export default function Mercado() {
     editando: Oferta | null;
   }>({ abierto: false, editando: null });
   const [modalSubasta, setModalSubasta] = useState(false);
+  const [comprando, setComprando] = useState<Oferta | null>(null);
 
   const tarjeta = (o: Oferta) => (
     <TarjetaOferta
@@ -388,6 +390,12 @@ export default function Mercado() {
       guardada={favoritosIds.has(Number(o.OfertaID))}
       ocupada={favOcupado === Number(o.OfertaID)}
       alFavorito={alternarFavorito}
+      alComprar={(o) => {
+        // Con pujas ya no se vende directo: se va a su subasta
+        if (!o.ConPujas) return setComprando(o);
+        desplazarSubastas.current = true;
+        cambiarPestana("auctions");
+      }}
       alEditar={(x) =>
         setModalOferta({
           abierto: true,
@@ -796,6 +804,16 @@ export default function Mercado() {
         />
       </main>
 
+      {comprando && (
+        <ModalCompra
+          oferta={comprando}
+          alCerrar={() => setComprando(null)}
+          alEnviar={() => {
+            setVersionOfertas((v) => v + 1);
+            if (pestana === "favorites") favoritosRef.current?.recargar();
+          }}
+        />
+      )}
       {modalOferta.abierto && (
         <ModalOferta
           key={modalOferta.editando?.OfertaID ?? "nueva"}

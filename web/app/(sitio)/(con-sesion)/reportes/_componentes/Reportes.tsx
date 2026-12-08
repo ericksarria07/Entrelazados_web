@@ -40,7 +40,7 @@ type Datos = {
     incremento: number;
     estado: string;
   }[];
-  tratos: { fecha: string; lote: string; proveedor: string; comprador: string; monto: number; estado: string }[];
+  tratos: { fecha: string; lote: string; origen: string; proveedor: string; comprador: string; monto: number; estado: string }[];
 };
 
 const TEXTOS = {
@@ -144,6 +144,8 @@ const COLORES_ESTADO: Record<string, string> = {
   "En curso": "#2f6fd6",
 };
 const PALETA = ["#993D24", "#008f6b", "#c98500", "#2f6fd6", "#8a3ffc"];
+
+const tipoTrato = (origen: string) => (origen === "Subasta" ? "Subasta" : "Compra directa");
 
 export default function Reportes() {
   const usuario = useUsuario();
@@ -563,7 +565,8 @@ export default function Reportes() {
         sub,
         [
           { clave: "f", titulo: "Fecha", formato: "fecha", ancho: 13 },
-          { clave: "l", titulo: "Lote", ancho: 36 },
+          { clave: "l", titulo: "Material", ancho: 36 },
+          { clave: "o", titulo: "Tipo", ancho: 16 },
           { clave: "p", titulo: "Proveedor", ancho: 26 },
           { clave: "c", titulo: "Comprador", ancho: 26 },
           { clave: "m", titulo: "Monto", formato: "dinero" },
@@ -572,12 +575,13 @@ export default function Reportes() {
         d.tratos.map((x) => [
           fechaExcel(x.fecha),
           x.lote,
+          tipoTrato(x.origen),
           x.proveedor,
           x.comprador,
           x.monto,
           x.estado === "EnProceso" ? "En proceso" : x.estado,
         ]),
-        ["", "Total", "", "", d.tratos.filter((x) => x.estado !== "Cancelado").reduce((s, x) => s + x.monto, 0), "sin cancelados"]
+        ["", "Total", "", "", "", d.tratos.filter((x) => x.estado !== "Cancelado").reduce((s, x) => s + x.monto, 0), "sin cancelados"]
       );
       const nombre = `EntreLazados_${t.titulo.replace(/\s+/g, "_")}_${hoyTexto()}.xlsx`;
       await descargarLibro(libro, nombre);
@@ -596,7 +600,7 @@ export default function Reportes() {
   const totalEstado = d ? d.estadoSubastas.reduce((s, e) => s + e.total, 0) : 0;
   const alternar = (clave: keyof typeof tablas) => setTablas((v) => ({ ...v, [clave]: !v[clave] }));
   const seriesPrecios = d ? d.preciosPorCategoria.series.map((s, i) => ({ ...s, nombre: s.categoria, color: PALETA[i % PALETA.length] })) : [];
-  const columnasTratos = [{ titulo: "Fecha" }, { titulo: "Lote" }];
+  const columnasTratos = [{ titulo: "Fecha" }, { titulo: "Material" }, { titulo: "Tipo" }];
   if (d?.alcance !== "ventas") columnasTratos.push({ titulo: "Proveedor" });
   if (d?.alcance !== "compras") columnasTratos.push({ titulo: "Comprador" });
 
@@ -899,7 +903,7 @@ export default function Reportes() {
                   </p>
                 </div>
               </div>
-              <div className="tabla-wrap" id="tablaTratos">
+              <div className="tabla-wrap" id="tablaTratos" role="region" aria-label="Tabla de tratos" tabIndex={0}>
                 {d && (
                   <Tabla
                     columnas={[...columnasTratos, { titulo: "Monto", num: true }, { titulo: "Estado" }]}
@@ -908,6 +912,7 @@ export default function Reportes() {
                       <span className="lote" key="l">
                         {x.lote}
                       </span>,
+                      tipoTrato(x.origen),
                       ...(d.alcance !== "ventas" ? [x.proveedor] : []),
                       ...(d.alcance !== "compras" ? [x.comprador] : []),
                       dinero(x.monto),
