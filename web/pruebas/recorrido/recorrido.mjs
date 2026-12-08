@@ -225,6 +225,7 @@ try {
         await pg.fill('#tipoMateriaPrimaPrincipal', 'Cuero vacuno');
         await pg.fill('#password', CLAVE);
         await pg.fill('#confirmPassword', CLAVE);
+        await pg.check('#acepta');
         await pg.click('#registerForm button[type="submit"]');
         await pg.waitForTimeout(3500);
         return resultadoRegistro(p, cuentas.prov, 'Proveedor', 'Curtiembre Recorrido', 'León');
@@ -240,6 +241,7 @@ try {
         await pg.fill('#nombreMarca', 'Calzado Recorrido');
         await pg.fill('#password', CLAVE);
         await pg.fill('#confirmPassword', CLAVE);
+        await pg.check('#acepta');
         await pg.click('#registerForm button[type="submit"]');
         await pg.waitForTimeout(3500);
         return resultadoRegistro(p, cuentas.emp1, 'Emprendedor', 'Zapatería Recorrido', 'Managua');

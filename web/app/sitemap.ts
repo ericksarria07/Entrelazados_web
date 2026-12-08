@@ -3,6 +3,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { urlDelSitio } from "@/lib/config";
+import { VERSION_LEGAL } from "@/lib/legal";
 import { listarPerfilesPublicos } from "@/lib/usuarios";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -11,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const publicas: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },
     { url: `${base}/unirse`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/terminos`, lastModified: VERSION_LEGAL, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${base}/privacidad`, lastModified: VERSION_LEGAL, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/login`, changeFrequency: "monthly", priority: 0.3 },
   ];
   // Si la base no contesta, al menos salen las páginas públicas

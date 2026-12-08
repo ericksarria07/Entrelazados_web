@@ -12,15 +12,15 @@ export const GET = ruta(async (req) => {
     rows: [metricas],
   } = await obtenerPool().query(
     `SELECT
-       (SELECT count(*)::int FROM usuarios) AS "totalUsuarios",
-       (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'proveedor') AS "totalProveedores",
-       (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'emprendedor') AS "totalEmprendedores",
-       (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) IN ('administrador', 'admin')) AS "totalAdmins",
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL) AS "totalUsuarios",
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'proveedor') AS "totalProveedores",
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'emprendedor') AS "totalEmprendedores",
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) IN ('administrador', 'admin')) AS "totalAdmins",
        (SELECT count(*)::int FROM ofertas) AS "totalOfertas",
        (SELECT count(*)::int FROM subastas WHERE estado = 'Activa') AS "subastasActivas",
        (SELECT count(*)::int FROM mensajes_chat) AS "totalMensajes",
-       (SELECT count(*)::int FROM usuarios WHERE correo_electronico !~ $1) AS "correosInvalidos",
-       (SELECT count(*)::int FROM usuarios WHERE correo_verificado = false) AS "cuentasSinVerificar"`,
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND correo_electronico !~ $1) AS "correosInvalidos",
+       (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND correo_verificado = false) AS "cuentasSinVerificar"`,
     [REGEXP_EMAIL_SQL]
   );
   return json(metricas ?? {});

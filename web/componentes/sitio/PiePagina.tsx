@@ -27,6 +27,9 @@ export default function PiePagina({ enlaces = TODOS }: { enlaces?: [string, stri
               </span>
             ))}
           </p>
+          <p style={{ marginTop: 8 }}>
+            <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
+          </p>
         </div>
 
         <div className="footer-volcano">

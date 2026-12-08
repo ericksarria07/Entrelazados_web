@@ -4,6 +4,7 @@
 // antes todo en backend/entrelazados-api/rutas/cuentas.js)
 // ==========================================================================
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import { enviarDespues, enviarVerificacion, correoConfigurado } from "@/lib/correo";
 import { ErrorHttp } from "@/lib/http";
 import { limite } from "@/lib/limites";
@@ -19,6 +20,9 @@ export const nuevoToken = () => crypto.randomBytes(32).toString("hex");
 // SHA-256. Así, quien llegue a leer la base no puede usar los enlaces vigentes.
 export const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 export const esHashBcrypt = (hash: string) => /^\$2[aby]\$/.test(hash);
+// Las cuentas antiguas pueden tener la contraseña en texto plano (el login la cifra al entrar)
+export const contrasenaCoincide = async (escrita: string, guardada: string) =>
+  esHashBcrypt(guardada) ? bcrypt.compare(escrita, guardada) : guardada !== "" && guardada === escrita;
 
 // Un correo por minuto a cada dirección. Cuenta en la tabla limites_uso (como los
 // límites de intentos), así vale para todas las instancias. false si todavía no pasó.

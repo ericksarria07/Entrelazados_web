@@ -17,7 +17,7 @@ export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/estado">>(async (
   }
   const usuarioId = enteroPositivo((await ctx.params).id);
   if (!usuarioId) throw new ErrorHttp(404, "Usuario no encontrado.");
-  const r = await obtenerPool().query("UPDATE usuarios SET estado_cuenta = $1 WHERE usuario_id = $2", [nuevoEstado, usuarioId]);
+  const r = await obtenerPool().query("UPDATE usuarios SET estado_cuenta = $1 WHERE usuario_id = $2 AND eliminada_en IS NULL", [nuevoEstado, usuarioId]);
   if (!r.rowCount) throw new ErrorHttp(404, "Usuario no encontrado.");
   if (nuevoEstado === "Suspendido") await revocarTiempoReal(usuarioId);
   return json({ success: true, message: `Estado del usuario cambiado a '${nuevoEstado}'.` });

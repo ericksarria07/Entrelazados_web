@@ -64,6 +64,12 @@ export const usuarios = pgTable(
     // Va dentro del JWT: al cerrar sesión o cambiar la contraseña sube en 1 y los
     // tokens anteriores dejan de servir (lib/sesion.ts)
     versionSesion: integer().notNull().default(0),
+    // Versión de los términos y la política de privacidad que aceptó al registrarse (lib/legal.ts).
+    // Vacías en las cuentas anteriores a la etapa 6
+    terminosVersion: varchar({ length: 10 }),
+    terminosAceptadosEn: fecha(),
+    // Cuenta eliminada por su dueño: la fila queda sin datos personales (lib/eliminar-cuenta.ts)
+    eliminadaEn: fecha(),
   },
   (t) => [
     check("usuarios_tipo_rol_check", sql`${t.tipoRol} IN ('Proveedor', 'Emprendedor', 'Administrador', 'Admin')`),

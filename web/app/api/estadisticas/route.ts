@@ -7,8 +7,8 @@ export const GET = conRespaldo({ proveedores: 0, emprendedores: 0, subastas: 0 }
     rows: [conteo],
   } = await obtenerPool().query(`
     SELECT
-      (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'proveedor') AS proveedores,
-      (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'emprendedor') AS emprendedores,
+      (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'proveedor') AS proveedores,
+      (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'emprendedor') AS emprendedores,
       (SELECT count(*)::int FROM subastas WHERE estado = 'Activa') AS subastas`);
   return json(conteo);
 });

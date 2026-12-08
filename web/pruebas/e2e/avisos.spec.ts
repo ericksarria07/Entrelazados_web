@@ -35,7 +35,7 @@ test.describe.serial("Avisos propios", () => {
   test("crear cuenta: errores por campo y ventana al terminar", async ({ page }) => {
     await page.goto("/unirse");
     await page.click("#registerForm button[type=submit]");
-    await expect(page.locator("#registerForm .error-campo")).toHaveCount(6);
+    await expect(page.locator("#registerForm .error-campo")).toHaveCount(7);
     await expect(page.locator("#nombreNegocio")).toBeFocused();
     await page.fill("#nombreNegocio", "Taller Avisos");
     await page.fill("#correo", `taller.avisos.${sufijo()}@e2e.example.com`);
@@ -46,6 +46,10 @@ test.describe.serial("Avisos propios", () => {
     await page.click("#registerForm button[type=submit]");
     await expect(page.locator("#confirmPassword-error")).toContainText("no coinciden");
     await page.fill("#confirmPassword", CLAVE);
+    await page.click("#registerForm button[type=submit]");
+    await expect(page.locator("#acepta")).toBeFocused();
+    await expect(page.locator("#acepta-error")).toContainText("acepta los términos");
+    await page.check("#acepta");
     await page.click("#registerForm button[type=submit]");
     await ventana(page).getByRole("button", { name: "Ir a iniciar sesión" }).click();
     await expect(page).toHaveURL(/\/login/);

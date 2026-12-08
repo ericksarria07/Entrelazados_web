@@ -1,0 +1,96 @@
+// ==========================================================================
+// DESCARGAR MIS DATOS (GET /api/cuenta/datos): todo lo que el sitio guarda de una persona.
+// Nunca lleva la contraseña ni los enlaces de un solo uso. De las otras personas solo va el
+// nombre, que ya se ve en el chat y en los tratos.
+// ==========================================================================
+import { obtenerPool } from "@/lib/db";
+import { ErrorHttp } from "@/lib/http";
+
+export async function misDatos(usuarioId: number) {
+  const pool = obtenerPool();
+  const lista = async (sql: string) => (await pool.query(sql, [usuarioId])).rows;
+  const nombre = (columna: string) => `(SELECT nombre_razon_social FROM perfiles_usuarios WHERE usuario_id = ${columna})`;
+
+  const [cuenta] = await lista(
+    `SELECT u.correo_electronico AS correo, u.tipo_rol AS rol, u.estado_cuenta AS estado, u.fecha_registro AS "fechaRegistro",
+            u.correo_verificado AS "correoConfirmado", u.terminos_version AS "terminosVersion", u.terminos_aceptados_en AS "terminosAceptadosEn",
+            p.nombre_razon_social AS nombre, p.telefono_whatsapp AS telefono, d.nombre_departamento AS departamento,
+            p.direccion_exacta AS direccion, p.foto_perfil_url AS foto, p.latitud, p.longitud
+     FROM usuarios u
+     LEFT JOIN perfiles_usuarios p ON p.usuario_id = u.usuario_id
+     LEFT JOIN departamentos d ON d.departamento_id = p.departamento_id
+     WHERE u.usuario_id = $1`
+  );
+  if (!cuenta) throw new ErrorHttp(404, "Usuario no encontrado.");
+
+  return {
+    generado: new Date().toISOString(),
+    cuenta,
+    proveedor:
+      (
+        await lista(
+          `SELECT numero_ruc AS ruc, nombre_comercial AS "nombreComercial", tipo_materia_prima_principal AS "materiaPrima",
+                  descripcion_empresa AS descripcion FROM proveedores WHERE usuario_id = $1`
+        )
+      )[0] ?? null,
+    emprendedor:
+      (
+        await lista(
+          `SELECT nombre_marca AS marca, especialidad_calzado AS especialidad, capacidad_produccion_mensual AS "capacidadMensual"
+           FROM emprendedores WHERE usuario_id = $1`
+        )
+      )[0] ?? null,
+    verificacion:
+      (
+        await lista(
+          `SELECT estado_final AS estado, correo_confirmado AS "correoConfirmado", cedula_ruc_subido AS "cedulaORucSubido",
+                  ubicacion_confirmada AS "ubicacionConfirmada", whatsapp_verificado AS "whatsappVerificado",
+                  foto_identidad_url AS "fotoIdentidad", foto_selfie_url AS "fotoSelfie", fecha_actualizacion AS fecha
+           FROM verificaciones_antifraude WHERE usuario_id = $1`
+        )
+      )[0] ?? null,
+    publicaciones: await lista(
+      `SELECT o.titulo_material AS titulo, o.descripcion, c.nombre_categoria AS categoria, o.precio, o.unidad_medida AS unidad,
+              o.fecha_publicacion AS fecha, ARRAY(SELECT foto_url FROM fotos_ofertas f WHERE f.oferta_id = o.oferta_id ORDER BY foto_id) AS fotos
+       FROM ofertas o LEFT JOIN categorias_materiales c ON c.categoria_id = o.categoria_id
+       WHERE o.proveedor_id = $1 ORDER BY o.oferta_id`
+    ),
+    subastas: await lista(
+      `SELECT titulo_lote AS lote, precio_base AS "precioBase", precio_actual AS "precioFinal", estado, fecha_inicio AS inicio, fecha_fin AS cierre
+       FROM subastas WHERE proveedor_id = $1 ORDER BY subasta_id`
+    ),
+    pujas: await lista(
+      `SELECT s.titulo_lote AS lote, p.monto_puja AS monto, p.fecha_puja AS fecha
+       FROM pujas p JOIN subastas s ON s.subasta_id = p.subasta_id WHERE p.emprendedor_id = $1 ORDER BY p.puja_id`
+    ),
+    tratos: await lista(
+      `SELECT trato_id AS numero, CASE WHEN proveedor_id = $1 THEN 'venta' ELSE 'compra' END AS tipo, descripcion_resumen AS concepto,
+              ${nombre("CASE WHEN proveedor_id = $1 THEN emprendedor_id ELSE proveedor_id END")} AS "otraPersona",
+              cantidad, unidad_medida AS unidad, precio_unitario AS "precioUnitario", monto_total AS total, estado_trato AS estado, fecha_cierre AS fecha
+       FROM tratos_cerrados WHERE proveedor_id = $1 OR emprendedor_id = $1 ORDER BY trato_id`
+    ),
+    calificaciones: await lista(
+      `SELECT CASE WHEN autor_id = $1 THEN 'hecha' ELSE 'recibida' END AS tipo, trato_id AS trato,
+              ${nombre("CASE WHEN autor_id = $1 THEN calificado_id ELSE autor_id END")} AS "otraPersona",
+              puntuacion, comentario, fecha_calificacion AS fecha
+       FROM calificaciones WHERE autor_id = $1 OR calificado_id = $1 ORDER BY calificacion_id`
+    ),
+    mensajes: await lista(
+      `SELECT CASE WHEN remitente_id = $1 THEN 'enviado' ELSE 'recibido' END AS tipo,
+              ${nombre("CASE WHEN remitente_id = $1 THEN destinatario_id ELSE remitente_id END")} AS "otraPersona",
+              contenido_texto AS texto, fecha_envio AS fecha
+       FROM mensajes_chat WHERE remitente_id = $1 OR destinatario_id = $1 ORDER BY mensaje_id`
+    ),
+    favoritos: await lista(
+      `SELECT o.titulo_material AS titulo, f.fecha_guardado AS fecha
+       FROM favoritos f JOIN ofertas o ON o.oferta_id = f.oferta_id WHERE f.usuario_id = $1 ORDER BY f.fecha_guardado`
+    ),
+    alertas: await lista(
+      `SELECT a.palabra_clave AS "palabraClave", c.nombre_categoria AS categoria, a.precio_maximo AS "precioMaximo", a.fecha_creacion AS fecha
+       FROM alertas_busqueda a LEFT JOIN categorias_materiales c ON c.categoria_id = a.categoria_id WHERE a.usuario_id = $1 ORDER BY a.alerta_id`
+    ),
+    avisos: await lista(
+      `SELECT titulo, mensaje, es_leida AS leido, fecha_creacion AS fecha FROM notificaciones WHERE usuario_id = $1 ORDER BY notificacion_id`
+    ),
+  };
+}

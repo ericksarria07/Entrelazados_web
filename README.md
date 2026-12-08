@@ -30,6 +30,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Favoritos**: guarda publicaciones con el corazón y las ve en la pestaña *Favoritos y Alertas*. Si una publicación guardada **baja de precio**, llega una notificación.
 - **Alertas de búsqueda**: "avísame cuando publiquen *cuero café* en *Cuero vacuno* por menos de C$500" (palabra clave, categoría y precio máximo; hasta 10). Cuando alguien publica algo que cumple, llega a la campana y por correo. El botón **Avísame de nuevas** crea la alerta con lo que está escrito en el buscador.
 - **Perfil público** (`/perfil-publico?id=N`): el nombre de cada proveedor en el Mercado, en el mapa y en los tratos lleva a su página, con sus publicaciones, subastas activas, tratos completados, calificación (con cuántas de cada estrella) y reseñas. Se puede **compartir** y se ve sin iniciar sesión; nunca muestra correo, teléfono, dirección ni RUC. Desde *Mi perfil* cada uno ve el suyo.
+- **Tu cuenta y tus datos** (en *Mi perfil*): **descargar** una copia de todo lo que el sitio guarda de ti y **eliminar tu cuenta** con tu contraseña. Ver [Cuenta y privacidad](#cuenta-y-privacidad).
 - **Mapa de proveedores**: un círculo por departamento (crece con la cantidad de proveedores) con la lista de quién vende ahí, sus publicaciones y su calificación; respeta la categoría elegida en el buscador. *Ver publicaciones* filtra el Mercado por ese proveedor.
 
 ### Seguimiento de tratos
@@ -156,6 +157,7 @@ Entrelazados_web/
 │   │   ├── layout.tsx            # layout raíz: letra, íconos, tema oscuro, "Saltar al contenido"
 │   │   ├── (sitio)/              # páginas con la cabecera común (portada, perfil público)
 │   │   │   └── (con-sesion)/     # inicio, perfil, admin, reportes, dashboard, chat, mercado (exigen sesión)
+│   │   ├── (legal)/              # /terminos y /privacidad
 │   │   ├── login/, unirse/, restablecer/, verificar/, comprobante/   # páginas de cuenta
 │   │   ├── api/**/route.ts       # toda la API (la de Express ya está portada)
 │   │   └── estilos/              # tema.css (modo oscuro), base.css y los .module.css compartidos
@@ -384,7 +386,7 @@ npm run probar:gemini          # comprueba la clave de Gemini (Kan)
 | **Lint y tipos** | ESLint y `tsc --noEmit` | `npm run lint` y `npm run tipos` |
 | **Unitarias** (`pruebas/unidad/`) | La lógica pura de `lib/`, sin base de datos y en menos de 1 s (ver abajo) | `npm run test:unidad` |
 | **API** (`pruebas/api/`) | Más de 450 comprobaciones de integración en 36 secciones, contra un Postgres de pruebas (ver [Pruebas de la API en Next.js](#pruebas-de-la-api-en-nextjs)) | `npm run build && npm run test:api` |
-| **E2E** (`pruebas/e2e/`) | Los 5 flujos clave en un navegador de verdad (publicar, pujar, cerrar el trato, chatear y editar el perfil) y la accesibilidad de 10 páginas con axe | `npm run build && npm run e2e` |
+| **E2E** (`pruebas/e2e/`) | Los 5 flujos clave en un navegador de verdad (publicar, pujar, cerrar el trato, chatear y editar el perfil) y la accesibilidad de 12 páginas con axe | `npm run build && npm run e2e` |
 | **Recorrido** (`pruebas/recorrido/`) | Todo el sitio con capturas, contra local o producción | `npm run recorrido` |
 
 El CI de GitHub corre todo menos el recorrido en cada push y *pull request*, y la prueba de humo (`humo.yml`) revisa producción después de cada despliegue.
@@ -463,7 +465,7 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 - Las rutas usan el usuario del token, **nunca un id enviado por el navegador**. Solo los proveedores publican y solo los emprendedores pujan.
 - **Consultas SQL parametrizadas** contra inyección SQL. Contra XSS, React escapa el texto (la versión Express usaba `esc()`); ya no se arma HTML con `innerHTML`.
 - Recuperación de contraseña y confirmación del correo: 1 correo por minuto por dirección (contado en `limites_uso`), la misma respuesta exista o no la cuenta, y enlace de un solo uso. La base guarda solo el **SHA-256 del token** del enlace: quien lea la base no puede usar los enlaces vigentes.
-- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
+- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, 5 contraseñas equivocadas cada 15 min al eliminar la cuenta, 5 descargas de datos por hora, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
 - **Kan** solo responde con sesión iniciada y toma el rol del token, así nadie de fuera gasta la cuota de Gemini.
 - **Fotos**: máximo 5 por oferta y 5 MB cada una. El tipo real se comprueba por el contenido del archivo (no por la extensión) y el nombre lo pone el servidor. En producción van a Vercel Blob.
 - **Solo el propio sitio**: `web/proxy.ts` responde 403 a cualquier escritura (POST, PUT, PATCH, DELETE) a `/api/*` y a `/registro` cuyo `Origin` sea de otro sitio, y la cookie es `SameSite=Lax` (protección CSRF). En Express era CORS cerrado.
@@ -486,7 +488,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/registro` | Crear cuenta (Proveedor o Emprendedor). Si hay que confirmar el correo responde `verificacionPendiente: true` |
+| POST | `/registro` | Crear cuenta (Proveedor o Emprendedor). En Next.js exige `terminosVersion`, la versión aceptada de los términos. Si hay que confirmar el correo responde `verificacionPendiente: true` |
 | GET | `/api/verificar-correo?token=` | Confirmar el correo con el enlace recibido |
 | POST | `/api/reenviar-verificacion` | Pedir otro enlace de confirmación `{ email }` |
 | POST | `/api/login` | Iniciar sesión: guarda el JWT en la cookie `sesion` (no va en el cuerpo) y devuelve `sesion: { inicio, vence }` |
@@ -520,6 +522,8 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/usuarios/:id/resenas?pagina=` | Reseñas recibidas, de a 5 (sin sesión) |
 | GET | `/api/perfil/:id` 🔒 | Perfil propio (o cualquiera si eres admin) |
 | PUT | `/api/perfil/:id` 🔒 | Editar mi perfil: `{ nombre, telefono, departamento }` y los datos del rol (RUC, nombre comercial, materia prima y descripción del proveedor; marca, especialidad y capacidad del emprendedor). Solo el propio, también para el admin |
+| GET | `/api/cuenta/datos` 🔒 | Descargar mis datos en un archivo JSON (solo Next.js) |
+| DELETE | `/api/cuenta` 🔒 | Eliminar mi cuenta `{ contrasena }` (solo Next.js) |
 | GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |
 | GET | `/api/reportes?meses=3\|6\|12` 🔒 | Reporte de ventas (proveedor), compras (emprendedor) o de la plataforma (admin) |
 | GET | `/api/notificaciones` 🔒 | Las 30 notificaciones más recientes y cuántas faltan por leer |
@@ -736,6 +740,17 @@ Cada persona puede marcar su negocio en el mapa de **Mi Perfil** (tocando el map
 | `RUTAS_API_URL` | Opcional: otra dirección del mismo servicio. Las pruebas usan una simulada (`web/pruebas/api/rutas-simuladas.mjs`) |
 
 La columna `ofertas.distancia_simulada_km` (el número que antes escribía el proveedor) ya no se usa.
+
+## Cuenta y privacidad
+
+- **Páginas:** `/terminos` y `/privacidad` (`web/app/(legal)/`), enlazadas en el pie y en el registro. Se basan en la Ley 787 (datos personales) y la Ley 842 (consumidores) de Nicaragua. Son un borrador hecho sin abogado: falta que uno revise el registro de la base de datos (Ley 787, art. 22), los servicios con servidores en otros países (art. 14) y qué se conserva al eliminar una cuenta. Todavía no hay sección ni aviso de cookies.
+- **Al cambiar un texto** cambia `VERSION_LEGAL` en `web/lib/legal.ts`. Quien se registra debe marcar la casilla, y con la cuenta se guardan la versión y la fecha (`terminos_version`, `terminos_aceptados_en`). Las cuentas anteriores las tienen vacías: el sitio todavía no les pide aceptar.
+- **Eliminar mi cuenta** (`web/lib/eliminar-cuenta.ts`): borra lo que es solo de la persona y deja a nombre de «Cuenta eliminada» lo que también es de otras (tratos, mensajes, calificaciones y pujas de subastas cerradas). No se puede con tratos abiertos, con una subasta propia que tiene pujas o si va ganando una. El correo queda libre. Es distinto de eliminar un usuario desde `/admin`, que borra también los registros de la otra persona.
+- **Al agregar una tabla o columna con datos personales,** súmala a `web/lib/eliminar-cuenta.ts`, a `web/lib/mis-datos.ts` y al texto de `/privacidad`.
+
+| Variable | Para qué |
+|---|---|
+| `RESPONSABLE_NOMBRE`, `RESPONSABLE_DOMICILIO`, `RESPONSABLE_CORREO` | Quién responde por el sitio: **se publican** en `/terminos` y `/privacidad`, porque la ley lo pide. Si falta una, la página muestra «[Falta completar…]». Se leen al compilar: después de cambiarlas hay que volver a desplegar |
 
 ## Pruebas de la API en Next.js
 

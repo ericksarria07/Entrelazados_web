@@ -19,7 +19,7 @@ export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/correo">>(async (
       (
         await obtenerPool().query(
           `UPDATE usuarios SET correo_electronico = $1, correo_verificado = true, token_verificacion = NULL, expiracion_verificacion = NULL
-           WHERE usuario_id = $2`,
+           WHERE usuario_id = $2 AND eliminada_en IS NULL`,
           [correoNuevo, usuarioId]
         )
       ).rowCount ?? 0;

@@ -53,7 +53,7 @@ test.describe.serial("Accesibilidad (axe)", () => {
   for (const tema of ["claro", "oscuro"] as const) {
     test(`páginas públicas (modo ${tema})`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem("entrelazados-tema", t), tema);
-      for (const ruta of ["/", "/login", "/unirse", "/restablecer", `/perfil-publico?id=${cuenta.id}`, "/pagina-que-no-existe"]) {
+      for (const ruta of ["/", "/login", "/unirse", "/terminos", "/privacidad", "/restablecer", `/perfil-publico?id=${cuenta.id}`, "/pagina-que-no-existe"]) {
         await page.goto(ruta);
         await revisar(page, `${ruta} (${tema})`);
       }
@@ -75,6 +75,11 @@ test.describe.serial("Accesibilidad (axe)", () => {
     test(`ventanas, avisos y errores de campo (modo ${tema})`, async ({ browser }) => {
       const page = await entrar(browser, cuenta);
       await page.evaluate((t) => localStorage.setItem("entrelazados-tema", t), tema);
+      await page.goto("/perfil");
+      await page.click("#btn-eliminar-cuenta");
+      await page.click("#form-eliminar-cuenta button[type=submit]");
+      await expect(page.locator("#eliminar-contrasena-error")).toBeVisible();
+      await revisar(page, `eliminar la cuenta (${tema})`);
       await page.goto("/mercado");
       await page.click("#btn-publicar-modal");
       await page.click("#btnGuardarOferta");

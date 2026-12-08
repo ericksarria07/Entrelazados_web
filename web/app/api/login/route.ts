@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { rondasBcrypt } from "@/lib/config";
-import { esHashBcrypt } from "@/lib/cuentas";
+import { contrasenaCoincide, esHashBcrypt } from "@/lib/cuentas";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { ipDe, limite } from "@/lib/limites";
@@ -60,10 +60,7 @@ async function iniciarSesion(req: Request) {
   const cifrada = esHashBcrypt(hashGuardado);
   // Compatibilidad: las cuentas antiguas tienen la contraseña en texto plano.
   // Si coincide, se cifra con bcrypt en ese momento (migración automática).
-  const coincide = cifrada
-    ? await bcrypt.compare(String(passIngresada), hashGuardado)
-    : hashGuardado === String(passIngresada);
-  if (!coincide) throw incorrecto;
+  if (!(await contrasenaCoincide(String(passIngresada), hashGuardado))) throw incorrecto;
 
   if ((usuario.estado_cuenta || "").toLowerCase() === "suspendido") {
     throw new ErrorHttp(403, "Tu cuenta ha sido suspendida por el administrador.");

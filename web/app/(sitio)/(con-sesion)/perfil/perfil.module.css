@@ -589,3 +589,79 @@
     /* Los controles de Leaflet (z-index 1000) no tapan la cabecera ni las ventanas */
     isolation: isolate;
 }
+
+/* Tu cuenta y tus datos */
+.pagina :global(.cuenta-datos) {
+    margin-top: 32px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.pagina :global(.cuenta-datos a) {
+    color: var(--color-principal);
+    font-weight: 700;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.cuenta-datos a) {
+    color: #f0b48f;
+}
+
+.pagina :global(.cuenta-botones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.pagina :global(.btn-perfil.btn-peligro) {
+    background-color: #a32020;
+    border-color: #a32020;
+}
+
+.pagina :global(.btn-perfil.btn-peligro:hover:not(:disabled)) {
+    background-color: #7f1717;
+}
+
+.pagina :global(.btn-perfil.btn-secundario.btn-peligro) {
+    background-color: transparent;
+    color: #a32020;
+}
+
+.pagina :global(.btn-perfil.btn-secundario.btn-peligro:hover:not(:disabled)) {
+    background-color: rgba(163, 32, 32, 0.08);
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.btn-perfil.btn-secundario.btn-peligro) {
+    color: #ff9c9c;
+    border-color: #c25555;
+}
+
+.pagina :global(.eliminar-cuenta) {
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid #a32020;
+    border-radius: 6px;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.eliminar-cuenta) {
+    border-color: #c25555;
+}
+
+.pagina :global(.eliminar-cuenta h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+    outline: none;
+}
+
+.pagina :global(.eliminar-cuenta ul) {
+    margin: 10px 0 16px;
+    padding-left: 20px;
+}
+
+.pagina :global(.eliminar-cuenta li) {
+    margin-bottom: 6px;
+}
+
+.pagina :global(.eliminar-cuenta .campo-perfil) {
+    max-width: 340px;
+}

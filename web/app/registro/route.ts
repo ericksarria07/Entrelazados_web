@@ -6,6 +6,7 @@ import { LARGO_MINIMO_CONTRASENA, enviarEnlaceVerificacion, hashToken, nuevoToke
 import { enTransaccion } from "@/lib/db";
 import { ubicarDepartamento } from "@/lib/departamentos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
+import { VERSION_LEGAL } from "@/lib/legal";
 import { ipDe, limite } from "@/lib/limites";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
 
@@ -37,6 +38,12 @@ export const POST = ruta(async (req) => {
     );
   }
 
+  // La página manda la versión que mostró: se guarda como constancia de qué aceptó y cuándo
+  if (!b.terminosVersion) throw new ErrorHttp(400, "Para crear la cuenta, acepta los términos y la política de privacidad.");
+  if (b.terminosVersion !== VERSION_LEGAL) {
+    throw new ErrorHttp(409, "Los términos cambiaron mientras llenabas el formulario. Recarga la página para ver la versión nueva.");
+  }
+
   // Uno de los 17 departamentos, con su nombre oficial ("leon" → "León")
   const departamento = ubicarDepartamento(nombreDepartamento);
   if (!departamento) throw new ErrorHttp(400, "Elige uno de los departamentos de Nicaragua.");
@@ -62,10 +69,11 @@ export const POST = ruta(async (req) => {
         rows: [usuario],
       } = await c.query(
         `INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta,
-                               correo_verificado, token_verificacion, expiracion_verificacion)
-         VALUES ($1, $2, $3, 'Activo', $4::boolean, $5, CASE WHEN $4::boolean THEN NULL ELSE now() + interval '24 hours' END)
+                               correo_verificado, token_verificacion, expiracion_verificacion,
+                               terminos_version, terminos_aceptados_en)
+         VALUES ($1, $2, $3, 'Activo', $4::boolean, $5, CASE WHEN $4::boolean THEN NULL ELSE now() + interval '24 hours' END, $6, now())
          RETURNING usuario_id`,
-        [emailLimpio, passwordHash, rol, !confirmar, tokenVerificacion && hashToken(tokenVerificacion)]
+        [emailLimpio, passwordHash, rol, !confirmar, tokenVerificacion && hashToken(tokenVerificacion), VERSION_LEGAL]
       );
       const usuarioId = usuario.usuario_id;
 

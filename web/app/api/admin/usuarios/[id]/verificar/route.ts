@@ -9,7 +9,7 @@ export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/verificar">>(asyn
   const usuarioId = enteroPositivo((await ctx.params).id);
   if (!usuarioId) throw new ErrorHttp(404, "Usuario no encontrado.");
   const r = await obtenerPool().query(
-    "UPDATE usuarios SET correo_verificado = true, token_verificacion = NULL, expiracion_verificacion = NULL WHERE usuario_id = $1",
+    "UPDATE usuarios SET correo_verificado = true, token_verificacion = NULL, expiracion_verificacion = NULL WHERE usuario_id = $1 AND eliminada_en IS NULL",
     [usuarioId]
   );
   if (!r.rowCount) throw new ErrorHttp(404, "Usuario no encontrado.");
