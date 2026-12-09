@@ -156,7 +156,7 @@ export function Publicaciones({ perfilId }: { perfilId: number }) {
         clase="rejilla"
         vacio="No tiene publicaciones por ahora."
         pintar={(o) => (
-          <Link className="mini" href={`/mercado?oferta=${Number(o.OfertaID)}`} key={o.OfertaID}>
+          <Link className="mini" href={`/publicacion/${Number(o.OfertaID)}`} key={o.OfertaID}>
             <div className="mini-foto">
               <Foto src={o.Fotos?.[0]} alt={o.TituloMaterial} icono="ti-package" />
             </div>

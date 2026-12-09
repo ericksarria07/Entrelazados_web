@@ -266,3 +266,4 @@ html[data-tema="oscuro"] .delta-sube { color: #5cb85c !important; }
 /* Tarjetas para elegir el rol en /unirse: tenían fondo claro fijo con letra clara del tema */
 html[data-tema="oscuro"] .role-option { background-color: #2a201b !important; border-color: #4a3a31 !important; }
 html[data-tema="oscuro"] .role-option.selected { background-color: #3a2a22 !important; border-color: #e08a63 !important; }
+html[data-tema="oscuro"] .publicacion-nombre { color: #e08a62; }

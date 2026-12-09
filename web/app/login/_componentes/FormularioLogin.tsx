@@ -21,8 +21,15 @@ import {
 
 // Al cambiar de sesión se navega completo (no con el router del cliente): así ninguna
 // página guardada de cuando no había sesión (que manda a /login) se reutiliza.
+// ?volver=/publicacion/12: después de entrar vuelve a esa página. Solo rutas propias
+// ("/algo", nunca "//otro-sitio" ni "https://..."), para no servir de redirección abierta.
+function volverA(): string | null {
+  const v = new URLSearchParams(window.location.search).get("volver");
+  return v && /^\/(?![/\\])/.test(v) ? v : null;
+}
+
 function irAlInicio(rol: string, reemplazar = false) {
-  const destino = new URL(inicioSegunRol(rol), window.location.origin).href;
+  const destino = new URL(volverA() ?? inicioSegunRol(rol), window.location.origin).href;
   if (reemplazar) window.location.replace(destino);
   else window.location.assign(destino);
 }

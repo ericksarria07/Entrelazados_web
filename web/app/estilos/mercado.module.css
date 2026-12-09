@@ -398,6 +398,16 @@
     color: #0369a1;
 }
 
+.pagina :global(.listing-enlace) {
+    color: inherit;
+    text-decoration: none;
+}
+
+.pagina :global(.listing-enlace:hover),
+.pagina :global(.listing-enlace:focus-visible) {
+    text-decoration: underline;
+}
+
 .pagina :global(.badge-agotada) {
     background-color: #fde2e1;
     color: #8f1d14;
