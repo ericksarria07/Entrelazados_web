@@ -3,6 +3,7 @@
 "use client";
 import Link from "next/link";
 import type { Oferta, Pagina } from "./tipos";
+import Denunciar from "@/componentes/sitio/Denunciar";
 import FotoOferta from "@/componentes/FotoOferta";
 import { textoDistancia } from "@/lib/distancias-reglas";
 
@@ -165,6 +166,7 @@ export function TarjetaOferta({
             <i className="ti ti-message-circle" aria-hidden="true" /> Contactar Proveedor
           </Link>
         )}
+        {!esDueno && <Denunciar que={{ tipo: "Publicacion", ofertaId: id, titulo: oferta.TituloMaterial }} />}
         {/* Editar y eliminar: el dueño de la publicación y el administrador */}
         {esDueno && (miRol === "proveedor" || esAdmin) ? (
           <>

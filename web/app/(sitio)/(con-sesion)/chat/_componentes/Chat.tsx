@@ -10,10 +10,12 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Denunciar from "@/componentes/sitio/Denunciar";
 import { conNegritas } from "@/componentes/sitio/Kan";
 import { useEventoTiempoReal, useSitio } from "@/componentes/sitio/ProveedorSitio";
 import { api, apiJSON, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { avisar } from "@/lib/cliente/avisos";
+import { bloquearPersona, desbloquearPersona } from "@/lib/cliente/bloqueos";
 import { conAnteriores, CONVERSACION_VACIA, conUltimos, type Conversacion, type Mensaje } from "@/lib/cliente/chat";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
 
@@ -23,6 +25,7 @@ type Contacto = {
   TipoRol: string;
   NombreDepartamento: string | null;
   NoLeidos?: number;
+  Bloqueada?: boolean; // yo la bloqueé
 };
 type MensajeKan = { texto: string; mio: boolean; hora: string };
 
@@ -278,6 +281,18 @@ export default function Chat() {
     setMovil(true);
   }
 
+  // Bloquear o desbloquear a la persona de la conversación abierta
+  async function cambiarBloqueo(c: Contacto) {
+    const nombre = c.NombreRazonSocial || "esta persona";
+    const listo = c.Bloqueada ? await desbloquearPersona(c.UsuarioID) : await bloquearPersona(c.UsuarioID, nombre);
+    if (!listo) return;
+    const marcar = (x: Contacto) => (x.UsuarioID === c.UsuarioID ? { ...x, Bloqueada: !c.Bloqueada } : x);
+    setContacto((x) => x && marcar(x));
+    setContactos((l) => l && l.map(marcar));
+    // El botón que se usó desaparece: el foco va al campo o al botón que lo reemplaza
+    setTimeout(() => document.getElementById(c.Bloqueada ? "chat-text" : "btn-desbloquear")?.focus(), 0);
+  }
+
   function abrirKan() {
     estabaAbajo.current = true;
     abierta.current = "kan";
@@ -517,6 +532,28 @@ export default function Chat() {
                       : `Ubicado en ${contacto?.NombreDepartamento || "Nicaragua"}`}
                   </div>
                 </div>
+                {seleccion !== "kan" && contacto && (
+                  <div className="chat-acciones">
+                    <Denunciar
+                      que={{ tipo: "Conversacion", usuarioId: contacto.UsuarioID, nombre: contacto.NombreRazonSocial || "esta persona" }}
+                      className="chat-accion"
+                      texto=""
+                    />
+                    {/* A quien administra el sitio no se le bloquea */}
+                    {!["administrador", "admin"].includes((contacto.TipoRol || "").toLowerCase()) && !contacto.Bloqueada && (
+                      <button
+                        type="button"
+                        className="chat-accion"
+                        id="btn-bloquear"
+                        aria-label={`Bloquear a ${contacto.NombreRazonSocial || "esta persona"}`}
+                        title="Bloquear"
+                        onClick={() => cambiarBloqueo(contacto)}
+                      >
+                        <i className="ti ti-ban" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* BANNER DE POSES DE KAN */}
@@ -604,6 +641,16 @@ export default function Chat() {
                 )}
               </div>
 
+              {seleccion !== "kan" && contacto?.Bloqueada ? (
+                <div className="chat-input-bar chat-bloqueada" role="status">
+                  <span>
+                    <i className="ti ti-ban" aria-hidden="true" /> Bloqueaste a esta persona.
+                  </span>
+                  <button type="button" className="chat-desbloquear" id="btn-desbloquear" onClick={() => cambiarBloqueo(contacto)}>
+                    Desbloquear
+                  </button>
+                </div>
+              ) : (
               <div className="chat-input-bar">
                 <input
                   className="chat-input"
@@ -621,6 +668,7 @@ export default function Chat() {
                   <i className="ti ti-send" aria-hidden="true" />
                 </button>
               </div>
+              )}
             </div>
           )}
         </div>

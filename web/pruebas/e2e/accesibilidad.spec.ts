@@ -43,6 +43,8 @@ test.describe.serial("Accesibilidad (axe)", () => {
     await q(`INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto)
              SELECT CASE WHEN n % 2 = 0 THEN $1::int ELSE $2::int END, CASE WHEN n % 2 = 0 THEN $2::int ELSE $1::int END, 'Mensaje ' || n
              FROM generate_series(1, 60) n ORDER BY n`, [cuenta.id, contacto.id]);
+    await q(`INSERT INTO denuncias (denunciante_id, denunciado_id, tipo, motivo, detalle, copia)
+             VALUES ($1, $2, 'Conversacion', 'Acoso', 'Me insultó', '{"mensajes":[{"suyo":true,"texto":"Mensaje de prueba","fecha":"2026-12-01T10:00:00Z"}]}')`, [contacto.id, cuenta.id]);
   });
 
   test.afterAll(async () => {
@@ -70,12 +72,35 @@ test.describe.serial("Accesibilidad (axe)", () => {
       await page.goto(`/chat?contacto=${contacto.id}`);
       await expect(page.locator("#btn-anteriores")).toBeAttached({ timeout: 15_000 });
       await revisar(page, `conversación del chat (${tema})`);
+      // Denunciar la conversación y bloquear
+      await page.click('[data-denunciar="Conversacion"]');
+      await page.click("dialog.ventana-denuncia button[type=submit]");
+      await expect(page.locator("#denunciaMotivo-error")).toBeVisible();
+      await revisar(page, `ventana de denunciar (${tema})`);
+      await page.keyboard.press("Escape");
+      await page.click("#btn-bloquear");
+      await ventana(page).getByRole("button", { name: "Bloquear" }).click();
+      await expect(page.locator("#btn-desbloquear")).toBeVisible();
+      await revisar(page, `chat con alguien bloqueado (${tema})`);
+      await page.click("#btn-desbloquear");
+      await expect(page.locator("#chat-text")).toBeVisible();
       await q(`UPDATE usuarios SET terminos_version = NULL WHERE usuario_id = $1`, [cuenta.id]);
       await page.goto("/inicio");
       await page.click("#form-aceptar-terminos button[type=submit]");
       await expect(page.locator("#acepta-error")).toBeVisible();
       await revisar(page, `aceptar los términos (${tema})`);
       await q(`UPDATE usuarios SET terminos_version = $2 WHERE usuario_id = $1`, [cuenta.id, VERSION_LEGAL]);
+      await page.context().close();
+    });
+
+    test(`panel de denuncias (modo ${tema})`, async ({ browser }) => {
+      const page = await entrar(browser, { email: "admin@prueba.com", clave: "Admin123!" });
+      await page.evaluate((t) => localStorage.setItem("entrelazados-tema", t), tema);
+      await page.goto("/admin");
+      const denuncia = page.locator("#denuncias .denuncia", { hasText: "Me insultó" });
+      await denuncia.getByText("Ver lo denunciado").click();
+      await expect(denuncia.locator(".denuncia-mensajes")).toBeVisible();
+      await revisar(page, `panel de denuncias (${tema})`);
       await page.context().close();
     });
 

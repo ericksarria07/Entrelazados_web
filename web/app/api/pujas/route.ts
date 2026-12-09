@@ -4,6 +4,7 @@
 // Postgres hace esperar a la segunda y vuelve a revisar la condición con el precio nuevo.
 // El precio nuevo y el historial (tabla pujas) se guardan en la misma transacción.
 import { urlPublica } from "@/lib/config";
+import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
@@ -35,6 +36,11 @@ export const POST = ruta(async (req) => {
       [montoPuja, subastaId, emprendedorId]
     );
     if (!actualizada.rowCount) return null;
+    // Con un bloqueo se deshace todo, también el precio nuevo
+    const {
+      rows: [{ proveedor_id: proveedorId }],
+    } = await c.query<{ proveedor_id: number }>("SELECT proveedor_id FROM subastas WHERE subasta_id = $1", [subastaId]);
+    await exigirSinBloqueo(c, emprendedorId, proveedorId);
     // Quién iba ganando ANTES de esta puja (el UPDATE ya bloqueó la subasta)
     const {
       rows: [anterior],

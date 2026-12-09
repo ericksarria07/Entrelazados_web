@@ -14,6 +14,7 @@ import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilPublico } from "@/lib/usuarios";
 import { OPEN_GRAPH_BASE } from "@/lib/metadatos";
 import { estrellasFijas, plural } from "./_componentes/formato";
+import AccionesModeracion from "./_componentes/AccionesModeracion";
 import { BotonCompartir, Publicaciones, Resenas, Subastas } from "./_componentes/Secciones";
 import estilos from "./perfil-publico.module.css";
 
@@ -133,6 +134,7 @@ function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
                 </Link>
               )}
               <BotonCompartir perfilId={p.id} nombre={p.nombre} />
+              {!esMio && conSesion && <AccionesModeracion id={p.id} nombre={p.nombre} />}
             </div>
             {esMio && (
               <p className="aviso-propio">

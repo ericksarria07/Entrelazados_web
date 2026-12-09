@@ -31,6 +31,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Alertas de búsqueda**: "avísame cuando publiquen *cuero café* en *Cuero vacuno* por menos de C$500" (palabra clave, categoría y precio máximo; hasta 10). Cuando alguien publica algo que cumple, llega a la campana y por correo. El botón **Avísame de nuevas** crea la alerta con lo que está escrito en el buscador.
 - **Perfil público** (`/perfil-publico?id=N`): el nombre de cada proveedor en el Mercado, en el mapa y en los tratos lleva a su página, con sus publicaciones, subastas activas, tratos completados, calificación (con cuántas de cada estrella) y reseñas. Se puede **compartir** y se ve sin iniciar sesión; nunca muestra correo, teléfono, dirección ni RUC. Desde *Mi perfil* cada uno ve el suyo.
 - **Tu cuenta y tus datos** (en *Mi perfil*): **descargar** una copia de todo lo que el sitio guarda de ti y **eliminar tu cuenta** con tu contraseña. Ver [Cuenta y privacidad](#cuenta-y-privacidad).
+- **Denunciar y bloquear**: el botón *Denunciar* de una publicación, un perfil público o una conversación avisa a los administradores (campana y correo) con un motivo y una copia de lo denunciado. *Bloquear* (en el chat o el perfil) impide escribirse, pedirse compras nuevas y pujar en las subastas de la otra persona; los tratos abiertos siguen. Ver [Denuncias y bloqueos](#denuncias-y-bloqueos).
 - **Mapa de proveedores**: un círculo por departamento (crece con la cantidad de proveedores) con la lista de quién vende ahí, sus publicaciones y su calificación; respeta la categoría elegida en el buscador. *Ver publicaciones* filtra el Mercado por ese proveedor.
 
 ### Seguimiento de tratos
@@ -465,7 +466,7 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 - Las rutas usan el usuario del token, **nunca un id enviado por el navegador**. Solo los proveedores publican y solo los emprendedores pujan.
 - **Consultas SQL parametrizadas** contra inyección SQL. Contra XSS, React escapa el texto (la versión Express usaba `esc()`); ya no se arma HTML con `innerHTML`.
 - Recuperación de contraseña y confirmación del correo: 1 correo por minuto por dirección (contado en `limites_uso`), la misma respuesta exista o no la cuenta, y enlace de un solo uso. La base guarda solo el **SHA-256 del token** del enlace: quien lea la base no puede usar los enlaces vigentes.
-- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, 5 contraseñas equivocadas cada 15 min al eliminar la cuenta, 5 descargas de datos por hora, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
+- **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, 5 contraseñas equivocadas cada 15 min al eliminar la cuenta, 5 descargas de datos por hora, 10 denuncias al día, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
 - **Kan** solo responde con sesión iniciada y toma el rol del token, así nadie de fuera gasta la cuota de Gemini.
 - **Fotos**: máximo 5 por oferta y 5 MB cada una. El tipo real se comprueba por el contenido del archivo (no por la extensión) y el nombre lo pone el servidor. En producción van a Vercel Blob.
 - **Solo el propio sitio**: `web/proxy.ts` responde 403 a cualquier escritura (POST, PUT, PATCH, DELETE) a `/api/*` y a `/registro` cuyo `Origin` sea de otro sitio, y la cookie es `SameSite=Lax` (protección CSRF). En Express era CORS cerrado.
@@ -525,6 +526,9 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/cuenta/datos` 🔒 | Descargar mis datos en un archivo JSON (solo Next.js) |
 | POST | `/api/cuenta/terminos` 🔒 | Aceptar los términos con una cuenta que ya existe `{ version }` (solo Next.js) |
 | DELETE | `/api/cuenta` 🔒 | Eliminar mi cuenta `{ contrasena }` (solo Next.js) |
+| POST | `/api/denuncias` 🔒 | Denunciar `{ tipo: Publicacion\|Persona\|Conversacion, ofertaId \| usuarioId, motivo, detalle? }` (solo Next.js) |
+| GET/PUT/DELETE | `/api/bloqueos/:id` 🔒 | Si bloqueé a esa persona y cuántos tratos abiertos tenemos; bloquearla; desbloquearla (solo Next.js) |
+| GET/PUT | `/api/admin/denuncias`, `/api/admin/denuncias/:id` 🔒 | Lista de denuncias (`?pagina=`) y cerrar una `{ estado: Resuelta\|Descartada, nota? }` (solo admin) |
 | GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |
 | GET | `/api/reportes?meses=3\|6\|12` 🔒 | Reporte de ventas (proveedor), compras (emprendedor) o de la plataforma (admin) |
 | GET | `/api/notificaciones` 🔒 | Las 30 notificaciones más recientes y cuántas faltan por leer |
@@ -753,6 +757,13 @@ La columna `ofertas.distancia_simulada_km` (el número que antes escribía el pr
 |---|---|
 | `RESPONSABLE_NOMBRE`, `RESPONSABLE_DOMICILIO`, `RESPONSABLE_CORREO` | Quién responde por el sitio: **se publican** en `/terminos` y `/privacidad`, porque la ley lo pide. Si falta una, la página muestra «[Falta completar…]». Se leen al compilar: después de cambiarlas hay que volver a desplegar |
 
+## Denuncias y bloqueos
+
+- **Denunciar** (`web/lib/denuncias.ts`, `web/componentes/sitio/Denunciar.tsx`): motivos en `web/lib/denuncias-reglas.ts`; con «Otro» el detalle es obligatorio. El servidor guarda en `denuncias.copia` cómo era lo denunciado (la publicación, el perfil o los últimos 30 mensajes de la conversación), sacado de la base y nunca del navegador, así que sirve aunque después se edite o se borre. Una persona no puede tener dos denuncias pendientes sobre lo mismo (índice único parcial) ni enviar más de `LIMITE_DENUNCIAS` (10) al día. La persona denunciada no recibe aviso.
+- **Revisar** en `/admin`, sección *Denuncias* (`_componentes/Denuncias.tsx`): las pendientes primero, cuántas personas denunciaron a esa cuenta y la copia. Se cierra como *Resuelta* o *Descartada* con una nota interna; a quien denunció le llega un aviso sin la decisión. Suspender la cuenta o retirar la publicación usa las rutas que ya existían. Un administrador no ve las denuncias contra su propia cuenta.
+- **Bloquear** (`web/lib/bloqueos.ts`): `exigirSinBloqueo()` vale en los dos sentidos y la usan `/api/chat/enviar`, `solicitarCompra()` y `/api/pujas`. Los avisos automáticos de tratos y subastas no pasan por ahí, y lo ya empezado (tratos abiertos, pujas hechas) sigue. El buscador del chat no muestra a quien te bloqueó. A un administrador no se le puede bloquear.
+- **Privacidad:** al eliminar una cuenta se borran sus bloqueos y sus denuncias revisadas; las pendientes esperan a la revisión y al cerrarlas se vacía la copia. El cron de cada hora vacía la copia y el detalle 6 meses después de revisarlas. *Descargar mis datos* incluye las denuncias que hice y a quién bloqueé, nunca quién me denunció o me bloqueó.
+
 ## Pruebas de la API en Next.js
 
 Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api.js`) se portaron a
@@ -761,7 +772,7 @@ Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api
 | Archivo | Qué hace |
 |---|---|
 | `correr.mjs` | Vacía la base de pruebas, aplica las migraciones de Drizzle, siembra, levanta `next start` en el puerto 3055 y corre las secciones activas |
-| `secciones.mjs` | Las 36 secciones en orden, cada una con `activa` y lo que `requiere` |
+| `secciones.mjs` | Las 39 secciones en orden, cada una con `activa` y lo que `requiere` |
 | `secciones/NN-*.mjs` | Una sección por archivo. Comparten estado en `ctx` (sesiones, IDs) |
 | `contexto.mjs` | `api()`, `check()`, `seccion()` y `q()` (consulta directa a la base de pruebas) |
 | `semilla.mjs` | Departamentos, `admin@prueba.com` y `antiguo@prueba.com` (contraseña en texto plano) |

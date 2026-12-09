@@ -24,6 +24,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -31,6 +32,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -326,7 +328,8 @@ export const notificaciones = pgTable(
       .notNull()
       .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
     // PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada,
-    // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado
+    // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado,
+    // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),
@@ -365,6 +368,61 @@ export const alertasBusqueda = pgTable(
     fechaCreacion: fecha().defaultNow(),
   },
   (t) => [index("idx_alertas_usuario").on(t.usuarioId), index("idx_alertas_categoria").on(t.categoriaId)]
+);
+
+// -------------------------------------------------------------- MODERACIÓN
+
+// Quien bloquea y la persona bloqueada no pueden escribirse, comprarse ni pujar entre sí (lib/bloqueos.ts)
+export const bloqueos = pgTable(
+  "bloqueos",
+  {
+    bloqueadorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    bloqueadoId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    creadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.bloqueadorId, t.bloqueadoId] }),
+    index("idx_bloqueos_bloqueado").on(t.bloqueadoId),
+    check("bloqueos_personas_check", sql`${t.bloqueadorId} <> ${t.bloqueadoId}`),
+  ]
+);
+
+export const denuncias = pgTable(
+  "denuncias",
+  {
+    denunciaId: id(),
+    denuncianteId: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    denunciadoId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    tipo: varchar({ length: 12 }).notNull(),
+    // Sin llave foránea a propósito: la denuncia sigue igual aunque se borre la publicación
+    ofertaId: integer(),
+    motivo: varchar({ length: 12 }).notNull(),
+    detalle: varchar({ length: 1000 }),
+    // Cómo era lo denunciado en ese momento (lib/denuncias.ts). Se vacía 6 meses después de revisarla
+    copia: jsonb(),
+    estado: varchar({ length: 12 }).notNull().default("Pendiente"),
+    nota: varchar({ length: 500 }),
+    revisadaPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    creadaEn: fecha().notNull().defaultNow(),
+    revisadaEn: fecha(),
+  },
+  (t) => [
+    // Una sola denuncia pendiente de la misma persona sobre lo mismo
+    uniqueIndex("uq_denuncias_pendiente")
+      .on(t.denuncianteId, t.denunciadoId, t.tipo, sql`(COALESCE(${t.ofertaId}, 0))`)
+      .where(sql`${t.estado} = 'Pendiente'`),
+    index("idx_denuncias_denunciante").on(t.denuncianteId),
+    index("idx_denuncias_denunciado").on(t.denunciadoId),
+    check("denuncias_tipo_check", sql`${t.tipo} IN ('Publicacion', 'Persona', 'Conversacion')`),
+    check("denuncias_motivo_check", sql`${t.motivo} IN ('Estafa', 'Material', 'Acoso', 'Publicidad', 'Otro')`),
+    check("denuncias_estado_check", sql`${t.estado} IN ('Pendiente', 'Resuelta', 'Descartada')`),
+  ]
 );
 
 // -------------------------------------------------------------- RELACIONES

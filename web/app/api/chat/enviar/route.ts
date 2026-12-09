@@ -1,6 +1,7 @@
 // POST /api/chat/enviar { destinatarioId, texto }. El remitente es siempre el usuario de la sesión.
 // Máximo 20 por minuto (LIMITE_CHAT); los avisos automáticos de tratos y subastas no cuentan.
 // El destinatario (y las otras pestañas del remitente) reciben "chat:mensaje" en tiempo real.
+import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { limite } from "@/lib/limites";
@@ -22,6 +23,7 @@ export const POST = ruta(async (req) => {
   const pool = obtenerPool();
   const { rows: eliminada } = await pool.query("SELECT 1 FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NOT NULL", [destino]);
   if (eliminada.length) throw new ErrorHttp(409, "Esta persona eliminó su cuenta: ya no puede recibir mensajes.");
+  await exigirSinBloqueo(pool, remitenteId, destino);
   try {
     await pool.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       remitenteId,

@@ -38,6 +38,10 @@ export default function PaginaPrivacidad() {
           para que el sitio funcione.
         </li>
         <li>
+          <strong>Denuncias y bloqueos:</strong> a quién denuncias o bloqueas, el motivo, lo que nos cuentas y una copia de lo denunciado (la publicación, el
+          perfil o los últimos 30 mensajes de la conversación). Sirven para moderar el sitio y hacer cumplir el bloqueo.
+        </li>
+        <li>
           <strong>Datos técnicos:</strong> tu dirección IP, para frenar abusos, y datos de visitas y velocidad de las páginas, para mejorar el sitio.
         </li>
         <li>
@@ -59,7 +63,11 @@ export default function PaginaPrivacidad() {
           <strong>Con quien conversas:</strong> los mensajes que le envías.
         </li>
         <li>
-          <strong>Quienes administran el sitio:</strong> los datos de las cuentas y los tratos, para dar soporte y moderar.
+          <strong>Quienes administran el sitio:</strong> los datos de las cuentas y los tratos, para dar soporte y moderar. No leen tus mensajes, salvo
+          cuando alguien de la conversación la denuncia: entonces ven sus últimos 30 mensajes, tuyos y de la otra persona.
+        </li>
+        <li>
+          <strong>Nadie más sabe</strong> que denunciaste o bloqueaste a alguien: la otra persona no recibe aviso.
         </li>
         <li>
           <strong>Autoridades:</strong> solo si la ley nos obliga.
@@ -95,6 +103,11 @@ export default function PaginaPrivacidad() {
         Mientras tengas tu cuenta. Al eliminarla borramos tu nombre, correo, teléfono, ubicación, datos del negocio, publicaciones, fotos, favoritos y
         alertas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
         departamento y las fechas. El texto de tus mensajes y comentarios no cambia: si escribiste ahí un dato tuyo y quieres quitarlo, pídenoslo.
+      </p>
+      <p>
+        Las denuncias se guardan hasta revisarlas, aunque alguna de las dos cuentas se elimine antes. Seis meses después de revisarlas borramos la copia de lo
+        denunciado y lo que nos contaste; queda solo el registro de que hubo una denuncia y cómo se cerró. Los bloqueos duran hasta que los quites o
+        elimines tu cuenta.
       </p>
       <p>Las copias de seguridad y los registros técnicos de nuestros proveedores pueden tardar un tiempo más en borrarse.</p>
 

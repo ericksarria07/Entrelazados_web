@@ -229,6 +229,20 @@ html[data-tema="oscuro"] .badge-inactivo { background: #3d3214; color: #f5d27a; 
 html[data-tema="oscuro"] .aviso-correos { background: #3a2a12; border-color: #6b4f1f; color: #f5cf8a; }
 html[data-tema="oscuro"] .etiqueta-correo.pendiente { background: #3d3214; color: #f5d27a; }
 html[data-tema="oscuro"] .paginacion-admin button { background: #2e231d; color: #f1e8e3; border-color: #4a3a31; }
+html[data-tema="oscuro"] .denuncia { border-color: #4a3a31; }
+html[data-tema="oscuro"] .chat-desbloquear { color: #e08a62; border-color: #e08a62; }
+html[data-tema="oscuro"] .denuncia summary,
+html[data-tema="oscuro"] .admin-container .form-group label { color: #e08a62; }
+html[data-tema="oscuro"] .denuncia-detalle,
+html[data-tema="oscuro"] .denuncia-copia,
+html[data-tema="oscuro"] .denuncia-mensajes { background: #2e231d; border-color: #4a3a31; }
+html[data-tema="oscuro"] .denuncia-cabecera small,
+html[data-tema="oscuro"] .denuncia-mensajes small,
+html[data-tema="oscuro"] .denuncia-nota,
+html[data-tema="oscuro"] .denuncia-sin-copia,
+html[data-tema="oscuro"] .denuncia-vacia { color: #c4b5ab; }
+html[data-tema="oscuro"] .denuncia-mensajes li.suyo strong { color: #ff9b9b; }
+html[data-tema="oscuro"] .btn-neutro { background: #3a2c24; color: #f1e8e3; }
 
 /* El logo es marrón oscuro: en modo oscuro va sobre una placa clara para que se lea */
 html[data-tema="oscuro"] img[src$="logo.png"]:not(.hoja img) { background: #f4ece6; border-radius: 12px; padding: 6px; }

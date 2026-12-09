@@ -1,8 +1,9 @@
 // GET /api/chat/contactos: personas con quienes ya conversé. Primero las que tienen
 // mensajes sin leer, luego las conversaciones más recientes.
-//   ?q=texto   busca a cualquier cuenta activa por su nombre (2 letras o más, 20 resultados)
+//   ?q=texto   busca a cualquier cuenta activa por su nombre (2 letras o más, 20 resultados),
+//              menos a quienes me bloquearon
 //   ?id=N      una sola persona, aunque no hayamos hablado (para abrir /chat?contacto=N)
-// Nunca se incluye al propio usuario.
+// Bloqueada: si yo bloqueé a esa persona. Nunca se incluye al propio usuario.
 import { obtenerPool } from "@/lib/db";
 import { conRespaldo, json } from "@/lib/http";
 import { exigirSesion } from "@/lib/sesion";
@@ -27,7 +28,7 @@ export const GET = conRespaldo([], async (req) => {
   } else if (q) {
     if (q.length < 2) return json([]);
     params.push(patronLike(q));
-    condicion = "unaccent(p.nombre_razon_social) ILIKE unaccent($2) AND u.estado_cuenta = 'Activo'";
+    condicion = "unaccent(p.nombre_razon_social) ILIKE unaccent($2) AND u.estado_cuenta = 'Activo' AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.bloqueador_id = p.usuario_id AND b.bloqueado_id = $1)";
     maximo = `LIMIT ${MAXIMO_BUSQUEDA}`;
   }
 
@@ -46,7 +47,8 @@ export const GET = conRespaldo([], async (req) => {
      SELECT p.usuario_id AS "UsuarioID", p.nombre_razon_social AS "NombreRazonSocial",
             COALESCE(u.tipo_rol, 'Usuario') AS "TipoRol",
             COALESCE(d.nombre_departamento, 'Nicaragua') AS "NombreDepartamento",
-            COALESCE(c.sin_leer, 0) AS "NoLeidos", c.ultimo AS "UltimoMensaje"
+            COALESCE(c.sin_leer, 0) AS "NoLeidos", c.ultimo AS "UltimoMensaje",
+            EXISTS (SELECT 1 FROM bloqueos b WHERE b.bloqueador_id = $1 AND b.bloqueado_id = p.usuario_id) AS "Bloqueada"
      FROM perfiles_usuarios p
      LEFT JOIN conversaciones c ON c.otro = p.usuario_id
      LEFT JOIN usuarios u ON p.usuario_id = u.usuario_id
