@@ -12,6 +12,7 @@
 //
 // Los avisos salen DESPUÉS de responder (after) y nunca hacen fallar la publicación.
 // ==========================================================================
+import { disponibilidad } from "@/lib/compras-reglas";
 import { situacionDeCompra } from "@/lib/compras";
 import { after } from "next/server";
 import { obtenerPool } from "@/lib/db";
@@ -45,7 +46,8 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
             d.nombre_departamento AS "Departamento", o.categoria_id AS "CategoriaID",
             c.nombre_categoria AS "NombreCategoria", o.fecha_publicacion AS "FechaPublicacion", f.fecha_guardado AS "FechaGuardado",
             COALESCE(pr.nombre_razon_social, 'Proveedor') AS "NombreProveedor",
-            cal.promedio AS "CalificacionProveedor", COALESCE(cal.total, 0) AS "TotalCalificaciones"
+            cal.promedio AS "CalificacionProveedor", COALESCE(cal.total, 0) AS "TotalCalificaciones",
+            o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada"
      FROM favoritos f
      JOIN ofertas o ON o.oferta_id = f.oferta_id
      JOIN categorias_materiales c ON c.categoria_id = o.categoria_id
@@ -67,6 +69,7 @@ export async function listarFavoritos(usuarioId: number, pag: Paginacion | null)
     CalificacionProveedor: redondearCalificacion(o.CalificacionProveedor),
     TotalCalificaciones: Number(o.TotalCalificaciones),
     Distancia: distancias.get(o.ProveedorID) ?? null,
+    ...disponibilidad(o),
     ...compras(o.OfertaID),
   }));
   if (!pag) return lista;

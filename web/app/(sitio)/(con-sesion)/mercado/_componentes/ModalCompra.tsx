@@ -13,6 +13,7 @@ const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractio
 export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Oferta; alCerrar: () => void; alEnviar: () => void }) {
   const [texto, setTexto] = useState("1");
   const [precio, setPrecio] = useState(Number(oferta.Precio));
+  const [disponible, setDisponible] = useState(oferta.CantidadDisponible ?? null);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
@@ -36,13 +37,14 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
     setError("");
     try {
       const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", { cantidad, precioVisto: precio }));
-      const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number };
+      const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number; disponible?: number };
       if (res.ok) {
         setEnviada(true);
         alEnviar();
         return;
       }
       if (r.precio) setPrecio(r.precio); // el proveedor lo cambió: se muestra el total nuevo
+      if (typeof r.disponible === "number") setDisponible(r.disponible);
       setError(r.message || "No se pudo enviar la solicitud.");
     } catch {
       setError("Error de conexión con el servidor. Inténtalo de nuevo.");
@@ -89,6 +91,12 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
               <strong>{oferta.TituloMaterial}</strong>
               <br />
               {dinero(precio)} · {oferta.UnidadMedida}
+              {disponible !== null && (
+                <>
+                  <br />
+                  <span id="compraQuedan">Quedan {disponible.toLocaleString("es-NI", { maximumFractionDigits: 2 })}</span>
+                </>
+              )}
             </p>
             <div className="form-group">
               <label className="form-label" htmlFor="compraCantidad">

@@ -45,3 +45,23 @@ test("Al publicar se abre la subasta salvo que se pida que no", () => {
   for (const v of [undefined, true, "true", ""]) assert.equal(quiereSubasta(v), true, String(v));
   for (const v of [false, "false"]) assert.equal(quiereSubasta(v), false, String(v));
 });
+
+test("leerDisponible: vacía es sin indicar, sin el campo no cambia y acepta de 0 a 100.000", async () => {
+  const { leerDisponible } = await import("../../lib/compras-reglas.ts");
+  assert.deepEqual(leerDisponible(undefined), { disponible: undefined });
+  assert.deepEqual(leerDisponible("  "), { disponible: null });
+  assert.deepEqual(leerDisponible("0"), { disponible: 0 });
+  assert.deepEqual(leerDisponible("12,5"), { disponible: 12.5 });
+  assert.deepEqual(leerDisponible(100000), { disponible: 100000 });
+  assert.deepEqual(leerDisponible(null), { disponible: null });
+  for (const malo of ["-1", "abc", "1.234", "100001"]) assert.ok("error" in leerDisponible(malo), String(malo));
+});
+
+test("una publicación está agotada si se marcó o si le queda 0; sin cantidad no", async () => {
+  const { disponibilidad, estaAgotada } = await import("../../lib/compras-reglas.ts");
+  assert.equal(estaAgotada({ agotada: true, disponible: 5 }), true);
+  assert.equal(estaAgotada({ agotada: false, disponible: 0 }), true);
+  assert.equal(estaAgotada({ agotada: false, disponible: null }), false);
+  assert.deepEqual(disponibilidad({ CantidadDisponible: "3.50", Agotada: false }), { CantidadDisponible: 3.5, Agotada: false });
+  assert.deepEqual(disponibilidad({ CantidadDisponible: null, Agotada: true }), { CantidadDisponible: null, Agotada: true });
+});

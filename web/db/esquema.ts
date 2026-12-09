@@ -187,8 +187,17 @@ export const ofertas = pgTable(
     distanciaSimuladaKm: integer().notNull(),
     fechaPublicacion: fecha().defaultNow(),
     fotos: text(),
+    // Cuánto le queda para vender (null = no lo indicó). Baja al aceptar una compra directa y
+    // vuelve si ese trato se cancela (lib/tratos.ts). En 0 se muestra «Agotado»
+    cantidadDisponible: numeric({ precision: 10, scale: 2 }),
+    // El proveedor la marcó como agotada: no recibe solicitudes de compra nuevas
+    agotada: boolean().notNull().default(false),
   },
-  (t) => [index("idx_ofertas_proveedor").on(t.proveedorId), index("idx_ofertas_categoria").on(t.categoriaId)]
+  (t) => [
+    index("idx_ofertas_proveedor").on(t.proveedorId),
+    index("idx_ofertas_categoria").on(t.categoriaId),
+    check("ofertas_cantidad_disponible_check", sql`${t.cantidadDisponible} >= 0`),
+  ]
 );
 
 export const fotosOfertas = pgTable(

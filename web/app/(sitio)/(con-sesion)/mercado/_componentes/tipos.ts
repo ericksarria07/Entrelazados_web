@@ -20,6 +20,8 @@ export type Oferta = {
   ConPujas?: boolean; // su subasta ya tiene pujas: no se vende directo
   SolicitudAbierta?: boolean; // quien mira ya pidió comprarla
   Fotos?: string[];
+  CantidadDisponible?: number | null; // null = el proveedor no la indicó
+  Agotada?: boolean; // marcada como agotada o sin cantidad
 };
 export type Subasta = {
   SubastaID: number;

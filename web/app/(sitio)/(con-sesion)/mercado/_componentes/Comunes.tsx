@@ -58,6 +58,7 @@ export function TarjetaOferta({
   alComprar,
   alEditar,
   alEliminar,
+  alAgotada,
 }: {
   oferta: Oferta;
   miId: number;
@@ -68,6 +69,7 @@ export function TarjetaOferta({
   alComprar: (o: Oferta) => void;
   alEditar: (o: Oferta) => void;
   alEliminar: (id: number) => void;
+  alAgotada: (o: Oferta) => void;
 }) {
   const esAdmin = miRol === "administrador" || miRol === "admin";
   const iconoCat = (oferta.NombreCategoria || "").toLowerCase().includes("cuero") ? "ti-paw" : "ti-shoe";
@@ -106,6 +108,7 @@ export function TarjetaOferta({
                 <i className="ti ti-shield-check" style={{ fontSize: 10 }} aria-hidden="true" /> Verificado
               </span>
             )}
+            {oferta.Agotada && <span className="badge badge-agotada">Agotado</span>}
             <span className="badge badge-mat">{oferta.NombreCategoria}</span>
             {fotos.length > 0 && (
               <span className="badge badge-mat">
@@ -117,6 +120,11 @@ export function TarjetaOferta({
         <div style={{ textAlign: "right" }}>
           <div className="listing-price">C$ {parseFloat(String(oferta.Precio)).toFixed(2)}</div>
           <div className="listing-punit">{oferta.UnidadMedida}</div>
+          {oferta.CantidadDisponible != null && oferta.CantidadDisponible > 0 && (
+            <div className="listing-quedan">
+              Quedan {oferta.CantidadDisponible.toLocaleString("es-NI", { maximumFractionDigits: 2 })}
+            </div>
+          )}
         </div>
       </div>
       {oferta.Descripcion && <p className="listing-desc">{oferta.Descripcion}</p>}
@@ -143,7 +151,7 @@ export function TarjetaOferta({
             <Link href="/dashboard" className="btn-sm enlace-boton">
               <i className="ti ti-clock" aria-hidden="true" /> Ver mi solicitud
             </Link>
-          ) : oferta.ConPujas ? (
+          ) : oferta.Agotada ? null : oferta.ConPujas ? (
             <button type="button" className="btn-sm" title="Su subasta ya tiene pujas: se vende ahí" onClick={() => alComprar(oferta)}>
               <i className="ti ti-gavel" aria-hidden="true" /> Ver en subastas
             </button>
@@ -170,7 +178,17 @@ export function TarjetaOferta({
         {/* Editar y eliminar: el dueño de la publicación y el administrador */}
         {esDueno && (miRol === "proveedor" || esAdmin) ? (
           <>
-            <button className="btn-sm" style={{ marginLeft: "auto" }} onClick={() => alEditar(oferta)}>
+            <button
+              type="button"
+              className="btn-sm"
+              style={{ marginLeft: "auto" }}
+              data-agotada={id}
+              aria-label={`${oferta.Agotada ? "Volver a vender" : "Marcar como agotada"}: ${oferta.TituloMaterial}`}
+              onClick={() => alAgotada(oferta)}
+            >
+              <i className={`ti ${oferta.Agotada ? "ti-refresh" : "ti-package-off"}`} aria-hidden="true" /> {oferta.Agotada ? "Volver a vender" : "Agotada"}
+            </button>
+            <button className="btn-sm" onClick={() => alEditar(oferta)}>
               <i className="ti ti-pencil" aria-hidden="true" /> Editar
             </button>
             <button className="btn-sm" style={{ backgroundColor: "#c92a2a", color: "white", border: "none" }} onClick={() => alEliminar(id)}>
