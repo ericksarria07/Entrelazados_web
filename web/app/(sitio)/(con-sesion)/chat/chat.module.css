@@ -412,6 +412,12 @@
     object-fit: contain;
 }
 
+/* Fotos de perfil: llenan el círculo (Kan, en cambio, se ve completo) */
+.pagina :global(.contact-avatar-side img.foto-contacto),
+.pagina :global(.chat-avatar-sm img.foto-contacto) {
+    object-fit: cover;
+}
+
 .pagina :global(.chat-hinfo) {
     display: flex;
     flex-direction: column;

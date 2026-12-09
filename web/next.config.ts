@@ -82,10 +82,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/ofertas/**" },
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/perfiles/**" },
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "plus.unsplash.com" },
     ],
-    localPatterns: [{ pathname: "/uploads/ofertas/**", search: "" }],
+    localPatterns: [
+      { pathname: "/uploads/ofertas/**", search: "" },
+      { pathname: "/uploads/perfiles/**", search: "" },
+    ],
     // Cada foto tiene un nombre único y nunca cambia: la versión optimizada se guarda 31 días
     // (por defecto, 1 hora). Así se gastan menos transformaciones del plan Hobby (5 000/mes).
     minimumCacheTTL: 2678400,

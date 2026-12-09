@@ -92,7 +92,10 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     const { rows: fotos } = await c.query<{ foto_url: string }>("SELECT foto_url FROM fotos_ofertas WHERE oferta_id = ANY($1)", [idsOfertas]);
     const {
       rows: [perfil],
-    } = await c.query<{ latitud: number | null; longitud: number | null }>("SELECT latitud, longitud FROM perfiles_usuarios WHERE usuario_id = $1", [yo]);
+    } = await c.query<{ latitud: number | null; longitud: number | null; foto_perfil_url: string | null }>(
+      "SELECT latitud, longitud, foto_perfil_url FROM perfiles_usuarios WHERE usuario_id = $1",
+      [yo]
+    );
 
     // Avisos de otras personas que la nombran o que llevan a sus publicaciones
     await c.query(
@@ -131,7 +134,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     );
     return {
       correo: cuenta.correo_electronico,
-      fotos: [...fotos.map((f) => f.foto_url), ...ofertas.flatMap((o) => leerFotosAntiguas(o.fotos))],
+      fotos: [...fotos.map((f) => f.foto_url), ...ofertas.flatMap((o) => leerFotosAntiguas(o.fotos)), ...(perfil?.foto_perfil_url ? [perfil.foto_perfil_url] : [])],
       habiaSubastas: activas.length > 0,
     };
   });

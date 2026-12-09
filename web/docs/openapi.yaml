@@ -1083,6 +1083,38 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "409": { description: Esa versión ya no es la vigente }
 
+  /api/cuenta/foto:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Poner o cambiar mi foto de perfil
+      description: Una foto JPG, PNG o WebP de hasta 5 MB en el campo `foto`. La anterior se borra. 10 cambios por hora.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [foto], properties: { foto: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: Guardada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, foto: { type: string }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    delete:
+      tags: [Perfil y dashboard]
+      summary: Quitar mi foto de perfil
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Quitada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, foto: { type: "null" }, message: { type: string } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
   /api/cuenta/avisos:
     put:
       tags: [Perfil y dashboard]

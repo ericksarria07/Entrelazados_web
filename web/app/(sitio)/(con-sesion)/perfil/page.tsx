@@ -14,6 +14,7 @@ import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilCompleto } from "@/lib/usuarios";
 import CuentaYDatos from "./_componentes/CuentaYDatos";
 import EditarPerfil, { type DatosEditables } from "./_componentes/EditarPerfil";
+import FotoPerfil from "./_componentes/FotoPerfil";
 import estilos from "./perfil.module.css";
 
 export const metadata: Metadata = { title: "Mi Perfil" };
@@ -87,9 +88,7 @@ export default async function PaginaPerfil() {
           <div className="profile-card">
             <div className="profile-header-banner" />
             <div className="profile-avatar-wrapper">
-              <div className="profile-avatar">
-                <i className={`ti ${icono}`} id="avatar-icon" aria-hidden="true" />
-              </div>
+              <FotoPerfil inicial={data.FotoPerfilURL} icono={icono} nombre={data.NombreRazonSocial || "Sin Nombre"} />
               <div className="profile-header-info">
                 <h2 id="profile-nombre">{data.NombreRazonSocial || "Sin Nombre"}</h2>
                 <span className={`role-badge${esAdmin ? " admin-badge" : ""}`} id="profile-rol-badge">

@@ -21,7 +21,7 @@ export async function publicacionPublica(idTexto: unknown, usuarioId: number | n
     `SELECT o.oferta_id, o.proveedor_id, o.titulo_material, o.descripcion, o.precio, o.unidad_medida,
             o.fecha_publicacion, o.fotos, o.categoria_id, c.nombre_categoria,
             o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada",
-            COALESCE(pr.nombre_razon_social, 'Proveedor') AS nombre_proveedor, d.nombre_departamento,
+            COALESCE(pr.nombre_razon_social, 'Proveedor') AS nombre_proveedor, pr.foto_perfil_url, d.nombre_departamento,
             EXISTS (SELECT 1 FROM verificaciones_antifraude v
                     WHERE v.usuario_id = o.proveedor_id AND v.estado_final = 'Verificado') AS verificado,
             (SELECT avg(puntuacion) FROM calificaciones WHERE calificado_id = o.proveedor_id) AS promedio,
@@ -50,6 +50,7 @@ export async function publicacionPublica(idTexto: unknown, usuarioId: number | n
     categoria: o.nombre_categoria as string,
     fotos: fotos.get(id) || leerFotosAntiguas(o.fotos),
     proveedor: o.nombre_proveedor as string,
+    fotoProveedor: (o.foto_perfil_url as string | null) ?? null,
     departamento: (o.nombre_departamento as string | null) ?? null,
     verificado: !!o.verificado,
     calificacion: redondearCalificacion(o.promedio),

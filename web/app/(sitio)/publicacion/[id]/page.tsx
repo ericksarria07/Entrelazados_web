@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import FotoOferta from "@/componentes/FotoOferta";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import Denunciar from "@/componentes/sitio/Denunciar";
 import GlobitoChat from "@/componentes/sitio/GlobitoChat";
@@ -147,6 +148,11 @@ function Vista({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
         {p.descripcion && <p className="publicacion-descripcion">{p.descripcion}</p>}
 
         <div className="publicacion-proveedor">
+          {p.fotoProveedor && (
+            <span className="publicacion-avatar">
+              <FotoOferta src={p.fotoProveedor} alt="" fill sizes="36px" />
+            </span>
+          )}
           <Link href={`/perfil-publico?id=${p.proveedorId}`} className="publicacion-nombre">
             {p.proveedor}
           </Link>

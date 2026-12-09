@@ -111,6 +111,19 @@
     gap: 8px;
 }
 
+.pagina :global(.publicacion-avatar) {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.pagina :global(.publicacion-avatar img) {
+    object-fit: cover;
+}
+
 .pagina :global(.publicacion-nombre) {
     font-weight: 800;
     color: var(--color-principal);

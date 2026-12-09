@@ -17,6 +17,7 @@ export type UsuarioPublico = {
   tipo_rol: string;
   fecha_registro: Date;
   nombre_razon_social: string | null;
+  foto_perfil_url: string | null;
   nombre_departamento: string | null;
   nombre_comercial: string | null;
   descripcion_empresa: string | null;
@@ -32,7 +33,7 @@ export async function usuarioPublico(id: unknown): Promise<UsuarioPublico> {
   const {
     rows: [u],
   } = await obtenerPool().query<UsuarioPublico>(
-    `SELECT u.usuario_id, u.tipo_rol, u.fecha_registro, p.nombre_razon_social, d.nombre_departamento,
+    `SELECT u.usuario_id, u.tipo_rol, u.fecha_registro, p.nombre_razon_social, p.foto_perfil_url, d.nombre_departamento,
             prov.nombre_comercial, prov.descripcion_empresa, prov.tipo_materia_prima_principal,
             emp.nombre_marca, emp.especialidad_calzado
      FROM usuarios u
@@ -91,6 +92,7 @@ export type PerfilCompleto = {
   TipoRol: string;
   EstadoCuenta: string | null;
   AvisosChatCorreo: boolean;
+  FotoPerfilURL: string | null;
   NombreRazonSocial: string | null;
   TelefonoWhatsApp: string | null;
   NombreDepartamento: string | null;
@@ -112,7 +114,7 @@ export async function perfilCompleto(usuarioId: number): Promise<PerfilCompleto 
   } = await obtenerPool().query<PerfilCompleto>(
     `SELECT u.usuario_id AS "UsuarioID", u.correo_electronico AS "CorreoElectronico", u.tipo_rol AS "TipoRol",
             u.estado_cuenta AS "EstadoCuenta", u.avisos_chat_correo AS "AvisosChatCorreo", p.nombre_razon_social AS "NombreRazonSocial",
-            p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento",
+            p.foto_perfil_url AS "FotoPerfilURL", p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento",
             p.latitud AS "Latitud", p.longitud AS "Longitud",
             prov.numero_ruc AS "NumeroRUC", prov.nombre_comercial AS "NombreComercial",
             prov.tipo_materia_prima_principal AS "TipoMateriaPrimaPrincipal", prov.descripcion_empresa AS "DescripcionEmpresa",
@@ -169,6 +171,7 @@ export async function perfilPublico(idTexto: unknown) {
     id,
     rol: esProveedor ? "Proveedor" : "Emprendedor",
     nombre: u.nombre_razon_social || "Usuario",
+    foto: u.foto_perfil_url || null,
     departamento: u.nombre_departamento || null,
     miembroDesde: u.fecha_registro,
     // Proveedor: nombre comercial, qué vende y la descripción de su empresa

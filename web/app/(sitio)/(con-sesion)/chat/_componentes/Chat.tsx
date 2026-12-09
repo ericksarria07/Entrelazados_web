@@ -17,11 +17,13 @@ import { api, apiJSON, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { avisar } from "@/lib/cliente/avisos";
 import { bloquearPersona, desbloquearPersona } from "@/lib/cliente/bloqueos";
 import { conAnteriores, CONVERSACION_VACIA, conUltimos, type Conversacion, type Mensaje } from "@/lib/cliente/chat";
+import FotoOferta from "@/componentes/FotoOferta";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
 
 type Contacto = {
   UsuarioID: number;
   NombreRazonSocial: string | null;
+  FotoPerfilURL?: string | null;
   TipoRol: string;
   NombreDepartamento: string | null;
   NoLeidos?: number;
@@ -471,7 +473,13 @@ export default function Chat() {
                     onClick={() => abrir(c)}
                     onKeyDown={(e) => e.key === "Enter" && abrir(c)}
                   >
-                    <div className="contact-avatar-side">{(c.NombreRazonSocial || "").substring(0, 2).toUpperCase()}</div>
+                    <div className="contact-avatar-side">
+                      {c.FotoPerfilURL ? (
+                        <FotoOferta src={c.FotoPerfilURL} alt="" width={42} height={42} sizes="42px" className="foto-contacto" />
+                      ) : (
+                        (c.NombreRazonSocial || "").substring(0, 2).toUpperCase()
+                      )}
+                    </div>
                     <div style={{ overflow: "hidden", flex: 1 }}>
                       <strong
                         style={{
@@ -518,6 +526,8 @@ export default function Chat() {
                   {seleccion === "kan" ? (
                     // eslint-disable-next-line @next/next/no-img-element -- pose de Kan en public/
                     <img src="/randal-saludando.webp" alt="Kan Avatar" />
+                  ) : contacto?.FotoPerfilURL ? (
+                    <FotoOferta src={contacto.FotoPerfilURL} alt="" width={40} height={40} sizes="40px" className="foto-contacto" />
                   ) : (
                     iniciales(contacto?.NombreRazonSocial || "")
                   )}

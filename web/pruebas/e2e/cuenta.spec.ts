@@ -95,6 +95,28 @@ test.describe.serial("Cuenta y privacidad", () => {
     await p.context().close();
   });
 
+  test("poner, ver y quitar la foto de perfil", async ({ browser }) => {
+    const cuenta = await crearCuenta("Proveedor", "Curtiembre Retrato", 1);
+    const p = await entrar(browser, cuenta);
+    await p.goto("/perfil");
+    // PNG de 40×30: el navegador la recorta cuadrada y la reduce antes de subirla
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR4nO3NMQ0AAAgDsClBCTrRiww4mvRvputExGKxWCwWi8VisVj8N14nQmU9bMSkgwAAAABJRU5ErkJggg==",
+      "base64"
+    );
+    await p.setInputFiles("#foto-perfil-archivo", { name: "yo.png", mimeType: "image/png", buffer: png });
+    await expect(p.locator(".aviso", { hasText: "Guardamos tu foto de perfil" })).toBeVisible();
+    await expect(p.getByRole("img", { name: /Foto de perfil de Curtiembre Retrato/ })).toBeVisible();
+    await p.goto(`/perfil-publico?id=${cuenta.id}`);
+    await expect(p.getByRole("img", { name: /Foto de perfil de Curtiembre Retrato/ })).toBeVisible();
+    await p.goto("/perfil");
+    await p.click("#btn-quitar-foto");
+    await p.getByRole("button", { name: "Quitar", exact: true }).last().click();
+    await expect(p.locator(".aviso", { hasText: "Quitamos tu foto de perfil" })).toBeVisible();
+    await expect(p.locator("#avatar-icon")).toBeAttached();
+    await p.context().close();
+  });
+
   test("apagar el correo por mensajes sin leer se guarda", async ({ browser }) => {
     const cuenta = await crearCuenta("Emprendedor", "Taller Avisos Correo", 1);
     const p = await entrar(browser, cuenta);
