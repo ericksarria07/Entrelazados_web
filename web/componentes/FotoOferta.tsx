@@ -9,7 +9,7 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 
-const OPTIMIZABLE = /^(\/uploads\/ofertas\/|https:\/\/([a-z0-9-]+\.public\.blob\.vercel-storage\.com\/ofertas\/|images\.unsplash\.com\/|plus\.unsplash\.com\/))/i;
+const OPTIMIZABLE = /^(\/uploads\/(ofertas|perfiles)\/|https:\/\/([a-z0-9-]+\.public\.blob\.vercel-storage\.com\/(ofertas|perfiles)\/|images\.unsplash\.com\/|plus\.unsplash\.com\/))/i;
 
 export const esOptimizable = (src: string) => OPTIMIZABLE.test(src);
 

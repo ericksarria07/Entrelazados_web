@@ -132,6 +132,15 @@
     font-weight: 700;
 }
 
+.pagina :global(.perfil-avatar.con-foto) {
+    position: relative;
+    overflow: hidden;
+}
+
+.pagina :global(.perfil-avatar.con-foto img) {
+    object-fit: cover;
+}
+
 /* NÚMEROS */
 
 .pagina :global(.cifras) {

@@ -44,7 +44,7 @@ export const GET = conRespaldo([], async (req) => {
        ) m
        GROUP BY otro
      )
-     SELECT p.usuario_id AS "UsuarioID", p.nombre_razon_social AS "NombreRazonSocial",
+     SELECT p.usuario_id AS "UsuarioID", p.nombre_razon_social AS "NombreRazonSocial", p.foto_perfil_url AS "FotoPerfilURL",
             COALESCE(u.tipo_rol, 'Usuario') AS "TipoRol",
             COALESCE(d.nombre_departamento, 'Nicaragua') AS "NombreDepartamento",
             COALESCE(c.sin_leer, 0) AS "NoLeidos", c.ultimo AS "UltimoMensaje",

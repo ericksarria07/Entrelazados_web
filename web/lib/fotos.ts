@@ -12,6 +12,8 @@
 //     una carpeta temporal), servidas por app/uploads/ofertas/[archivo]/route.ts
 //     como "/uploads/ofertas/<uuid>.webp".
 //
+// Las fotos de perfil usan lo mismo en la carpeta "perfiles" (una por persona).
+//
 // Reglas: máximo 5 fotos por oferta y 5 MB por foto; solo JPG, PNG o WebP,
 // comprobado con los primeros bytes (no con la extensión); el nombre lo genera
 // el servidor (aleatorio), nunca el usuario.
@@ -24,7 +26,8 @@ import { del, put } from "@vercel/blob";
 
 export const MAX_FOTOS = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
-const PREFIJO_LOCAL = "/uploads/ofertas/";
+export type Carpeta = "ofertas" | "perfiles";
+const prefijoLocal = (carpeta: Carpeta) => `/uploads/${carpeta}/`;
 const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];
 export const CONTENT_TYPE = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 
@@ -33,10 +36,10 @@ export type Foto = { nombre: string; tipo: string; buffer: Buffer };
 
 const usaBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
-export function carpetaLocal(): string {
+export function carpetaLocal(carpeta: Carpeta = "ofertas"): string {
   const base = process.env.UPLOADS_DIR || path.join(os.tmpdir(), "entrelazados-uploads");
   // Carpeta fuera del proyecto y solo sin Vercel Blob: que Turbopack no rastree todo el proyecto
-  return path.join(path.resolve(/*turbopackIgnore: true*/ base), "ofertas");
+  return path.join(path.resolve(/*turbopackIgnore: true*/ base), carpeta);
 }
 
 // Firma (primeros bytes) de cada formato permitido
@@ -72,14 +75,14 @@ export function validarFotos(fotos: Foto[]): string | null {
 
 // Guarda las fotos y devuelve sus direcciones públicas (en el mismo orden).
 // Si falla una, borra las que ya se guardaron.
-export async function guardarFotos(fotos: Foto[]): Promise<string[]> {
+export async function guardarFotos(fotos: Foto[], carpeta: Carpeta = "ofertas"): Promise<string[]> {
   const urls: string[] = [];
   try {
     for (const f of fotos) {
       const formato = detectarFormato(f.buffer)!;
       const nombre = `${crypto.randomUUID()}.${formato}`;
       if (usaBlob()) {
-        const blob = await put(`ofertas/${nombre}`, f.buffer, {
+        const blob = await put(`${carpeta}/${nombre}`, f.buffer, {
           access: "public",
           contentType: CONTENT_TYPE[formato],
           addRandomSuffix: false,
@@ -87,9 +90,9 @@ export async function guardarFotos(fotos: Foto[]): Promise<string[]> {
         });
         urls.push(blob.url);
       } else {
-        await fs.promises.mkdir(carpetaLocal(), { recursive: true });
-        await fs.promises.writeFile(path.join(carpetaLocal(), nombre), f.buffer, { flag: "wx" });
-        urls.push(PREFIJO_LOCAL + nombre);
+        await fs.promises.mkdir(carpetaLocal(carpeta), { recursive: true });
+        await fs.promises.writeFile(path.join(carpetaLocal(carpeta), nombre), f.buffer, { flag: "wx" });
+        urls.push(prefijoLocal(carpeta) + nombre);
       }
     }
     return urls;
@@ -99,7 +102,7 @@ export async function guardarFotos(fotos: Foto[]): Promise<string[]> {
   }
 }
 
-const esDeBlob = (url: string) => /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/ofertas\//i.test(url);
+const esDeBlob = (url: string) => /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/(ofertas|perfiles)\//i.test(url);
 
 // Borra las fotos indicadas por su dirección. Ignora las que no son de aquí
 // (por ejemplo fotos antiguas guardadas como texto). Nunca lanza errores.
@@ -109,12 +112,33 @@ export async function borrarFotos(urls: unknown[]): Promise<void> {
     await del(deBlob).catch((err) => console.error("⚠️ No se pudieron borrar fotos de Vercel Blob:", err.message));
   }
   for (const url of urls) {
-    if (typeof url !== "string" || !url.startsWith(PREFIJO_LOCAL)) continue;
+    if (typeof url !== "string") continue;
+    const carpeta = (["ofertas", "perfiles"] as const).find((c) => url.startsWith(prefijoLocal(c)));
+    if (!carpeta) continue;
     const nombre = path.basename(url); // evita rutas como ../../index.js
     try {
-      await fs.promises.unlink(path.join(carpetaLocal(), nombre));
+      await fs.promises.unlink(path.join(carpetaLocal(carpeta), nombre));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") console.error("⚠️ No se pudo borrar la foto", nombre, (err as Error).message);
     }
+  }
+}
+
+// Respuesta de /uploads/<carpeta>/<uuid>.<ext> (fotos en disco: tu máquina y las pruebas).
+// Los nombres son aleatorios y nunca cambian: el navegador puede guardarlas en caché.
+export async function servirFotoLocal(carpeta: Carpeta, archivo: string): Promise<Response> {
+  const coincide = /^[0-9a-f-]{36}\.(jpg|png|webp)$/.exec(archivo);
+  if (!coincide) return new Response("No encontrado", { status: 404 });
+  try {
+    const datos = await fs.promises.readFile(path.join(carpetaLocal(carpeta), archivo));
+    return new Response(new Uint8Array(datos), {
+      headers: {
+        "Content-Type": CONTENT_TYPE[coincide[1] as Formato],
+        "Cache-Control": "public, max-age=2592000, immutable",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    return new Response("No encontrado", { status: 404 });
   }
 }

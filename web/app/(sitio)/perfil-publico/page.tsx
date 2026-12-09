@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import FotoOferta from "@/componentes/FotoOferta";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import GlobitoChat from "@/componentes/sitio/GlobitoChat";
 import PiePagina from "@/componentes/sitio/PiePagina";
@@ -53,7 +54,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: p.nombre,
     description: descripcion,
     alternates: { canonical: url },
-    openGraph: { ...OPEN_GRAPH_BASE, type: "profile", title: `${p.nombre} en EntreLazados`, description: descripcion, url },
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: "profile",
+      title: `${p.nombre} en EntreLazados`,
+      description: descripcion,
+      url,
+      ...(p.foto ? { images: [{ url: p.foto, alt: `Foto de perfil de ${p.nombre}` }] } : {}),
+    },
   };
 }
 
@@ -96,9 +104,15 @@ function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
     <div id="perfil">
       <section className="tarjeta" aria-labelledby="nombre-perfil">
         <div className="perfil-cabecera">
-          <div className="perfil-avatar" aria-hidden="true">
-            {iniciales(p.nombre)}
-          </div>
+          {p.foto ? (
+            <div className="perfil-avatar con-foto">
+              <FotoOferta src={p.foto} alt={`Foto de perfil de ${p.nombre}`} fill sizes="84px" priority />
+            </div>
+          ) : (
+            <div className="perfil-avatar" aria-hidden="true">
+              {iniciales(p.nombre)}
+            </div>
+          )}
           <div className="perfil-datos">
             <h1 id="nombre-perfil">{p.nombre}</h1>
             {subtitulo && subtitulo !== p.nombre && <div className="perfil-sub">{subtitulo}</div>}

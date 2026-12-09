@@ -31,6 +31,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Favoritos**: guarda publicaciones con el corazón y las ve en la pestaña *Favoritos y Alertas*. Si una publicación guardada **baja de precio**, llega una notificación.
 - **Alertas de búsqueda**: "avísame cuando publiquen *cuero café* en *Cuero vacuno* por menos de C$500" (palabra clave, categoría y precio máximo; hasta 10). Cuando alguien publica algo que cumple, llega a la campana y por correo. El botón **Avísame de nuevas** crea la alerta con lo que está escrito en el buscador.
 - **Perfil público** (`/perfil-publico?id=N`): el nombre de cada proveedor en el Mercado, en el mapa y en los tratos lleva a su página, con sus publicaciones, subastas activas, tratos completados, calificación (con cuántas de cada estrella) y reseñas. Se puede **compartir** y se ve sin iniciar sesión; nunca muestra correo, teléfono, dirección ni RUC. Desde *Mi perfil* cada uno ve el suyo.
+- **Foto de perfil**: desde *Mi perfil* se pone, cambia o quita. El navegador la recorta cuadrada y la reduce a 512 px; el servidor revisa que sea JPG, PNG o WebP (máximo 5 MB, 10 cambios por hora con `LIMITE_FOTO_PERFIL`). Se ve en Mi perfil, en el perfil público (también al compartirlo), en la página de cada publicación y en el chat. Se guarda en Vercel Blob en la carpeta `perfiles/` (en disco, `/uploads/perfiles/`); al cambiarla, quitarla o eliminar la cuenta se borra el archivo.
 - **Página de cada publicación** (`/publicacion/N`): el título de cada tarjeta del Mercado lleva a ella. Tiene sus fotos, precio, cantidad disponible, descripción y proveedor, y un botón *Compartir*. Se ve sin iniciar sesión, y al compartirla en WhatsApp sale el título, el precio y la primera foto. *Solicitar compra* abre el Mercado con la ventana de compra lista; sin sesión, *Inicia sesión para comprar* vuelve a la publicación después de entrar (`/login?volver=`). No muestra las de cuentas suspendidas.
 - **Tu cuenta y tus datos** (en *Mi perfil*): **cambiar la contraseña** (pide la actual, cierra las sesiones de otros dispositivos y avisa por correo), **descargar** una copia de todo lo que el sitio guarda de ti y **eliminar tu cuenta** con tu contraseña. Ver [Cuenta y privacidad](#cuenta-y-privacidad).
 - **Denunciar y bloquear**: el botón *Denunciar* de una publicación, un perfil público o una conversación avisa a los administradores (campana y correo) con un motivo y una copia de lo denunciado. *Bloquear* (en el chat o el perfil) impide escribirse, pedirse compras nuevas y pujar en las subastas de la otra persona; los tratos abiertos siguen. Ver [Denuncias y bloqueos](#denuncias-y-bloqueos).
@@ -530,6 +531,8 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/cuenta/datos` 🔒 | Descargar mis datos en un archivo JSON (solo Next.js) |
 | POST | `/api/cuenta/terminos` 🔒 | Aceptar los términos con una cuenta que ya existe `{ version }` (solo Next.js) |
 | DELETE | `/api/cuenta` 🔒 | Eliminar mi cuenta `{ contrasena }` (solo Next.js) |
+| PUT | `/api/cuenta/foto` 🔒 | Poner o cambiar mi foto de perfil (multipart, campo `foto`) (solo Next.js) |
+| DELETE | `/api/cuenta/foto` 🔒 | Quitar mi foto de perfil (solo Next.js) |
 | PUT | `/api/cuenta/avisos` 🔒 | Encender o apagar el correo por mensajes sin leer `{ chatPorCorreo: boolean }` (solo Next.js) |
 | PUT | `/api/cuenta/contrasena` 🔒 | Cambiar mi contraseña `{ actual, nueva }`: cierra las demás sesiones y renueva la cookie de esta (solo Next.js) |
 | POST | `/api/denuncias` 🔒 | Denunciar `{ tipo: Publicacion\|Persona\|Conversacion, ofertaId \| usuarioId, motivo, detalle? }` (solo Next.js) |
@@ -779,7 +782,7 @@ Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api
 | Archivo | Qué hace |
 |---|---|
 | `correr.mjs` | Vacía la base de pruebas, aplica las migraciones de Drizzle, siembra, levanta `next start` en el puerto 3055 y corre las secciones activas |
-| `secciones.mjs` | Las 43 secciones en orden, cada una con `activa` y lo que `requiere` |
+| `secciones.mjs` | Las 44 secciones en orden, cada una con `activa` y lo que `requiere` |
 | `secciones/NN-*.mjs` | Una sección por archivo. Comparten estado en `ctx` (sesiones, IDs) |
 | `contexto.mjs` | `api()`, `check()`, `seccion()` y `q()` (consulta directa a la base de pruebas) |
 | `semilla.mjs` | Departamentos, `admin@prueba.com` y `antiguo@prueba.com` (contraseña en texto plano) |
