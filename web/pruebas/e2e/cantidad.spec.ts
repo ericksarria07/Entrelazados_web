@@ -3,7 +3,7 @@
 // pedir, y al marcarla como agotada ya no se puede pedir (mercado/_componentes/Comunes.tsx)
 // ==========================================================================
 import { expect, test, type Page } from "@playwright/test";
-import { type Cuenta, cerrarBase, crearCuenta, entrar, sufijo } from "./ayudas";
+import { type Cuenta, cerrarBase, crearCuenta, entrar, q, sufijo } from "./ayudas";
 
 test.describe.serial("Cantidad disponible", () => {
   let proveedor: Cuenta;
@@ -21,6 +21,8 @@ test.describe.serial("Cantidad disponible", () => {
   test.afterAll(async () => {
     await pp?.context().close();
     await pc?.context().close();
+    // Otras pruebas (distancias en flujos.spec.ts) esperan no ver publicaciones cerca de Managua
+    if (proveedor) await q("DELETE FROM ofertas WHERE proveedor_id = $1", [proveedor.id]);
     await cerrarBase();
   });
 
