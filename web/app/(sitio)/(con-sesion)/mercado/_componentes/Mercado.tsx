@@ -46,6 +46,9 @@ export default function Mercado() {
   const esAdmin = miRol === "administrador" || miRol === "admin";
   const puedePublicar = miRol === "proveedor" || esAdmin;
   const params = useSearchParams();
+  const comprarAlCargar = useRef(params.get("comprar") === "1");
+  // Publicación cuya ventana de compra está abierta
+  const [comprando, setComprando] = useState<Oferta | null>(null);
   const categorias = useCategorias();
 
   // ---------------------------------------------------------------- FILTROS
@@ -185,6 +188,12 @@ export default function Mercado() {
         if (d.datos.length === 0 && d.total > 0 && paginaOfertas > 1) return setPaginaOfertas(d.paginas);
         setOfertas(d);
         setErrorOfertas(false);
+        // ?oferta=ID&comprar=1 (desde /publicacion/ID): abre la ventana de compra una sola vez
+        if (comprarAlCargar.current && filtroFijo?.tipo === "oferta") {
+          comprarAlCargar.current = false;
+          const o = d.datos[0];
+          if (o && miRol === "emprendedor" && Number(o.ProveedorID) !== miId && !o.ConPujas && !o.Agotada && !o.SolicitudAbierta) setComprando(o);
+        }
         setConocidas((c) => [...c.filter((o) => !d.datos.some((x) => x.OfertaID === o.OfertaID)), ...d.datos]);
         if (desplazarOfertas.current) tabOfertas.current?.scrollIntoView({ behavior: "smooth" });
         desplazarOfertas.current = false;
@@ -193,7 +202,7 @@ export default function Mercado() {
     return () => {
       vivo = false;
     };
-  }, [filtros, filtroFijo, paginaOfertas, versionOfertas, busqueda]);
+  }, [filtros, filtroFijo, paginaOfertas, versionOfertas, busqueda, miId, miRol]);
 
   async function eliminarOferta(id: number) {
     const seguir = await confirmar({
@@ -245,7 +254,7 @@ export default function Mercado() {
     setFiltroFijo(null);
     // Se quita ?oferta= o ?proveedor= de la dirección para que al recargar se vean todas
     const url = new URL(window.location.href);
-    ["oferta", "proveedor", "nombre"].forEach((p) => url.searchParams.delete(p));
+    ["oferta", "proveedor", "nombre", "comprar"].forEach((p) => url.searchParams.delete(p));
     history.replaceState(null, "", url.pathname + url.search + url.hash);
     setPaginaOfertas(1);
   }
@@ -394,7 +403,6 @@ export default function Mercado() {
     editando: Oferta | null;
   }>({ abierto: false, editando: null });
   const [modalSubasta, setModalSubasta] = useState(false);
-  const [comprando, setComprando] = useState<Oferta | null>(null);
 
   const tarjeta = (o: Oferta) => (
     <TarjetaOferta

@@ -89,7 +89,11 @@ export function TarjetaOferta({
           )}
         </div>
         <div className="listing-info">
-          <h3 className="listing-name">{oferta.TituloMaterial}</h3>
+          <h3 className="listing-name">
+            <Link href={`/publicacion/${id}`} className="listing-enlace">
+              {oferta.TituloMaterial}
+            </Link>
+          </h3>
           <div className="listing-sub">
             <EnlacePerfil id={oferta.ProveedorID} nombre={oferta.NombreProveedor || "Proveedor local"} /> ·{" "}
             <Estrellas promedio={oferta.CalificacionProveedor} total={oferta.TotalCalificaciones} />

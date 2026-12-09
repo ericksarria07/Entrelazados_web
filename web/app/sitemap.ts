@@ -1,9 +1,10 @@
-// /sitemap.xml: las páginas públicas y cada perfil público activo, para los buscadores.
+// /sitemap.xml: las páginas públicas, cada perfil público activo y cada publicación, para los buscadores.
 // Consulta la base, así que se arma al atender la petición (connection), no en el build.
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { urlDelSitio } from "@/lib/config";
 import { VERSION_LEGAL } from "@/lib/legal";
+import { listarPublicaciones } from "@/lib/publicacion";
 import { listarPerfilesPublicos } from "@/lib/usuarios";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -17,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/login`, changeFrequency: "monthly", priority: 0.3 },
   ];
   // Si la base no contesta, al menos salen las páginas públicas
-  const perfiles = await listarPerfilesPublicos().catch(() => []);
+  const [perfiles, publicaciones] = await Promise.all([listarPerfilesPublicos().catch(() => []), listarPublicaciones().catch(() => [])]);
   return [
     ...publicas,
     ...perfiles.map((p) => ({
@@ -25,6 +26,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: p.desde,
       changeFrequency: "weekly" as const,
       priority: 0.5,
+    })),
+    ...publicaciones.map((p) => ({
+      url: `${base}/publicacion/${p.id}`,
+      lastModified: p.fecha,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
   ];
 }
