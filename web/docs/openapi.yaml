@@ -1059,6 +1059,41 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "409": { description: Esa versión ya no es la vigente }
 
+  /api/cuenta/contrasena:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Cambiar mi contraseña
+      description: |
+        Pide la actual. Cierra las sesiones de los otros dispositivos y entrega una cookie de
+        sesión nueva para este. Avisa por correo. Cinco contraseñas actuales equivocadas en
+        15 minutos bloquean el intento (el mismo límite que eliminar la cuenta).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actual, nueva]
+              properties:
+                actual: { type: string }
+                nueva: { type: string, minLength: 8, description: Máximo 72 bytes }
+      responses:
+        "200":
+          description: Contraseña cambiada (con Set-Cookie de la sesión nueva)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  sesion: { type: object, properties: { inicio: { type: integer }, vence: { type: integer } } }
+        "400": { description: "Falta un dato, la nueva es corta, larga o igual a la actual (campo: actual | nueva)" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: "La contraseña actual no es correcta (campo: actual)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
   /api/cuenta/datos:
     get:
       tags: [Perfil y dashboard]

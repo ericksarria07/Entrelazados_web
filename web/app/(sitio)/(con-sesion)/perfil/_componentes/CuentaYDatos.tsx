@@ -1,5 +1,5 @@
 "use client";
-// "Tu cuenta y tus datos": descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
+// "Tu cuenta y tus datos": cambiar la contraseña (CambiarClave.tsx), descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
 // Eliminar se abre ahí mismo, dice qué se borra y qué se conserva, y pide la contraseña.
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -8,6 +8,7 @@ import { api, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { avisar, avisarAlLlegar } from "@/lib/cliente/avisos";
 import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { cerrarSesion } from "@/lib/cliente/sesion";
+import CambiarClave from "./CambiarClave";
 
 const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
 
@@ -78,6 +79,9 @@ export default function CuentaYDatos({ puedeEliminar }: { puedeEliminar: boolean
         Puedes descargar una copia de todo lo que guardamos de ti. En la <Link href="/privacidad">política de privacidad</Link> explicamos para qué lo
         usamos.
       </p>
+      <div className="cuenta-botones">
+        <CambiarClave />
+      </div>
       <div className="cuenta-botones">
         <button type="button" className="btn-perfil btn-secundario" id="btn-descargar-datos" onClick={descargar} disabled={descargando}>
           <i className="ti ti-download" aria-hidden="true" /> {descargando ? "Preparando…" : "Descargar mis datos"}

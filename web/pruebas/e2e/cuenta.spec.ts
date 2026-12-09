@@ -65,6 +65,36 @@ test.describe.serial("Cuenta y privacidad", () => {
     await p.context().close();
   });
 
+  test("cambiar la contraseña cierra las otras sesiones y deja esta abierta", async ({ browser }) => {
+    const cuenta = await crearCuenta("Emprendedor", "Taller Llave", 1);
+    const otra = await entrar(browser, cuenta);
+    const p = await entrar(browser, cuenta);
+    await p.goto("/perfil");
+    await p.click("#btn-cambiar-clave");
+    await expect(p.locator("#clave-actual")).toBeFocused();
+    // Los errores quedan junto a su campo y el foco va al primero
+    await p.fill("#clave-nueva", "corta");
+    await p.click("#form-cambiar-clave button[type=submit]");
+    await expect(p.locator("#clave-actual")).toBeFocused();
+    await expect(p.locator("#clave-nueva-error")).toContainText("al menos 8");
+    await p.fill("#clave-actual", "equivocada");
+    await p.fill("#clave-nueva", "Nueva-Clave-E2e9");
+    await p.fill("#clave-repetir", "Nueva-Clave-E2e9");
+    await p.click("#form-cambiar-clave button[type=submit]");
+    await expect(p.locator("#clave-actual-error")).toContainText("no es correcta");
+    await p.fill("#clave-actual", CLAVE);
+    await p.click("#form-cambiar-clave button[type=submit]");
+    await expect(p.locator(".aviso")).toContainText("Cambiaste tu contraseña");
+    await expect(p.locator("#btn-cambiar-clave")).toBeFocused();
+    // Esta sesión sigue; la del otro navegador se cerró
+    await p.reload();
+    await expect(p).toHaveURL(/\/perfil/);
+    await otra.goto("/perfil");
+    await expect(otra).toHaveURL(/\/login/);
+    await otra.context().close();
+    await p.context().close();
+  });
+
   test("descargar mis datos baja un archivo con mi cuenta", async ({ browser }) => {
     const cuenta = await crearCuenta("Emprendedor", "Taller Descarga", 1);
     const p = await entrar(browser, cuenta);

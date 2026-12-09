@@ -47,6 +47,7 @@ export const SECCIONES = [
     { archivo: "37-compra-directa.mjs", titulo: "36. Compra directa", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs","16-seguimiento-de-tratos.mjs"] },
     { archivo: "38-cuenta-y-privacidad.mjs", titulo: "37. Cuenta y privacidad", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "39-denuncias-y-bloqueos.mjs", titulo: "38. Denuncias y bloqueos", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
+    { archivo: "40-cambiar-contrasena.mjs", titulo: "39. Cambiar la contraseña", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "31-eliminar-usuarios.mjs", titulo: "12. Eliminar usuarios (admin)", activa: true, requiere: ["03-inicio-de-sesion.mjs","13-fotos-de-las-ofertas.mjs"] },
     { archivo: "34-encabezados-de-seguridad.mjs", titulo: "33. Encabezados de seguridad y CSP", activa: true },
     { archivo: "32-limites-de-intentos.mjs", titulo: "15. Límites de intentos", activa: true, requiere: ["01-registro.mjs","02-confirmar-el-correo.mjs","03-inicio-de-sesion.mjs"] },

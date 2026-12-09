@@ -69,6 +69,11 @@ test.describe.serial("Accesibilidad (axe)", () => {
         await page.goto(ruta);
         await revisar(page, `${ruta} (${tema})`);
       }
+      await page.goto("/perfil");
+      await page.click("#btn-cambiar-clave");
+      await page.click("#form-cambiar-clave button[type=submit]");
+      await expect(page.locator("#clave-actual-error")).toBeVisible();
+      await revisar(page, `cambiar la contraseña (${tema})`);
       await page.goto(`/chat?contacto=${contacto.id}`);
       await expect(page.locator("#btn-anteriores")).toBeAttached({ timeout: 15_000 });
       await revisar(page, `conversación del chat (${tema})`);
