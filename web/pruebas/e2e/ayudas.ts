@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import pg from "pg";
+import { VERSION_LEGAL } from "../../lib/legal";
 
 export const CLAVE = "E2e-Clave123";
 // Con SSL (Neon) se verifica el certificado, igual que pruebas/api/contexto.mjs
@@ -30,9 +31,9 @@ export const sufijo = () => randomUUID().slice(0, 8);
 export async function crearCuenta(rol: "Proveedor" | "Emprendedor", nombre: string, depto: number): Promise<Cuenta> {
   const email = `${nombre.toLowerCase().replace(/\s+/g, ".")}.${sufijo()}@e2e.example.com`;
   const [{ usuario_id: id }] = await q<{ usuario_id: number }>(
-    `INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado)
-     VALUES ($1, $2, $3, 'Activo', true) RETURNING usuario_id`,
-    [email, bcrypt.hashSync(CLAVE, 10), rol]
+    `INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado, terminos_version, terminos_aceptados_en)
+     VALUES ($1, $2, $3, 'Activo', true, $4, now()) RETURNING usuario_id`,
+    [email, bcrypt.hashSync(CLAVE, 10), rol, VERSION_LEGAL]
   );
   await q(`INSERT INTO perfiles_usuarios (usuario_id, nombre_razon_social, telefono_whatsapp, departamento_id) VALUES ($1, $2, '88880000', $3)`, [
     id,
@@ -49,6 +50,8 @@ export const ventana = (pagina: Page) => pagina.locator("dialog.ventana-aviso");
 
 // Abre un navegador nuevo, inicia sesión por el formulario y devuelve la página
 export async function entrar(browser: Browser, cuenta: Cuenta | { email: string; clave: string }): Promise<Page> {
+  // Las cuentas de la semilla (el administrador) nacen sin aceptar los términos
+  if ("clave" in cuenta) await q(`UPDATE usuarios SET terminos_version = $2 WHERE correo_electronico = $1`, [cuenta.email, VERSION_LEGAL]);
   const contexto = await browser.newContext();
   const pagina = await contexto.newPage();
   // El sitio usa sus propias ventanas (componentes/Avisos.tsx): una del navegador es un error

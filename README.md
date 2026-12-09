@@ -523,6 +523,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/perfil/:id` 🔒 | Perfil propio (o cualquiera si eres admin) |
 | PUT | `/api/perfil/:id` 🔒 | Editar mi perfil: `{ nombre, telefono, departamento }` y los datos del rol (RUC, nombre comercial, materia prima y descripción del proveedor; marca, especialidad y capacidad del emprendedor). Solo el propio, también para el admin |
 | GET | `/api/cuenta/datos` 🔒 | Descargar mis datos en un archivo JSON (solo Next.js) |
+| POST | `/api/cuenta/terminos` 🔒 | Aceptar los términos con una cuenta que ya existe `{ version }` (solo Next.js) |
 | DELETE | `/api/cuenta` 🔒 | Eliminar mi cuenta `{ contrasena }` (solo Next.js) |
 | GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |
 | GET | `/api/reportes?meses=3\|6\|12` 🔒 | Reporte de ventas (proveedor), compras (emprendedor) o de la plataforma (admin) |
@@ -744,7 +745,7 @@ La columna `ofertas.distancia_simulada_km` (el número que antes escribía el pr
 ## Cuenta y privacidad
 
 - **Páginas:** `/terminos` y `/privacidad` (`web/app/(legal)/`), enlazadas en el pie y en el registro. Se basan en la Ley 787 (datos personales) y la Ley 842 (consumidores) de Nicaragua. Son un borrador hecho sin abogado: falta que uno revise el registro de la base de datos (Ley 787, art. 22), los servicios con servidores en otros países (art. 14) y qué se conserva al eliminar una cuenta. Todavía no hay sección ni aviso de cookies.
-- **Al cambiar un texto** cambia `VERSION_LEGAL` en `web/lib/legal.ts`. Quien se registra debe marcar la casilla, y con la cuenta se guardan la versión y la fecha (`terminos_version`, `terminos_aceptados_en`). Las cuentas anteriores las tienen vacías: el sitio todavía no les pide aceptar.
+- **Al cambiar un texto** cambia `VERSION_LEGAL` en `web/lib/legal.ts`. Quien se registra debe marcar la casilla, y con la cuenta se guardan la versión y la fecha (`terminos_version`, `terminos_aceptados_en`). Si una cuenta no tiene la versión vigente, las páginas con sesión muestran en su lugar la pantalla de aceptación (`web/app/(sitio)/(con-sesion)/_componentes/AceptarTerminos.tsx`), también a los administradores. Solo frena las páginas, no la API. Los términos prometen avisar **antes** de un cambio: ese aviso previo no es automático, hay que enviarlo.
 - **Eliminar mi cuenta** (`web/lib/eliminar-cuenta.ts`): borra lo que es solo de la persona y deja a nombre de «Cuenta eliminada» lo que también es de otras (tratos, mensajes, calificaciones y pujas de subastas cerradas). No se puede con tratos abiertos, con una subasta propia que tiene pujas o si va ganando una. El correo queda libre. Es distinto de eliminar un usuario desde `/admin`, que borra también los registros de la otra persona.
 - **Al agregar una tabla o columna con datos personales,** súmala a `web/lib/eliminar-cuenta.ts`, a `web/lib/mis-datos.ts` y al texto de `/privacidad`.
 

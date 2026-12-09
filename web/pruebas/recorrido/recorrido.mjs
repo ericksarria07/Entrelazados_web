@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import { chromium } from 'playwright';
+import { VERSION_LEGAL } from '../../lib/legal.ts';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const SALIDA = path.join(AQUI, 'salida');
@@ -176,7 +177,7 @@ async function iniciarSesionUI(pagina, email) {
 async function crearCuentaEnBase(email, rol, nombre, depto) {
     const hash = bcrypt.hashSync(CLAVE, 10);
     const [{ departamento_id }] = await q(`INSERT INTO departamentos (nombre_departamento) VALUES ($1) ON CONFLICT (nombre_departamento) DO UPDATE SET nombre_departamento = EXCLUDED.nombre_departamento RETURNING departamento_id`, [depto]);
-    const [{ usuario_id }] = await q(`INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado) VALUES ($1, $2, $3, 'Activo', true) RETURNING usuario_id`, [email, hash, rol]);
+    const [{ usuario_id }] = await q(`INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado, terminos_version, terminos_aceptados_en) VALUES ($1, $2, $3, 'Activo', true, $4, now()) RETURNING usuario_id`, [email, hash, rol, VERSION_LEGAL]);
     await q(`INSERT INTO perfiles_usuarios (usuario_id, nombre_razon_social, telefono_whatsapp, departamento_id) VALUES ($1, $2, '88880000', $3)`, [usuario_id, nombre, departamento_id]);
     if (rol === 'Proveedor') await q(`INSERT INTO proveedores (usuario_id, nombre_comercial) VALUES ($1, $2)`, [usuario_id, nombre]);
     if (rol === 'Emprendedor') await q(`INSERT INTO emprendedores (usuario_id, nombre_marca) VALUES ($1, $2)`, [usuario_id, nombre]);
