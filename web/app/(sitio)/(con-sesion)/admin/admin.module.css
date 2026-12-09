@@ -50,7 +50,7 @@
 }
 
 .pagina :global(.admin-badge-header) {
-    background-color: #d9480f;
+    background-color: #c2410c;
     color: #fff;
     padding: 4px 12px;
     border-radius: 12px;
@@ -140,7 +140,7 @@
 .pagina :global(.metric-info h4) {
     font-size: 12px;
     text-transform: uppercase;
-    color: #777;
+    color: #666;
     margin-bottom: 2px;
 }
 
@@ -213,17 +213,17 @@
 
 .pagina :global(.badge-activo) {
     background: #e6fcf5;
-    color: #0ca678;
+    color: #087f5b;
 }
 
 .pagina :global(.badge-inactivo) {
     background: #fff9db;
-    color: #f59f00;
+    color: #8a5a00;
 }
 
 .pagina :global(.badge-suspendido) {
     background: #ffe3e3;
-    color: #f03e3e;
+    color: #b02525;
 }
 
 .pagina :global(.btn-action) {
@@ -246,6 +246,110 @@
 .pagina :global(.btn-delete) {
     background-color: #e03131;
     color: white;
+}
+
+/* DENUNCIAS (_componentes/Denuncias.tsx) */
+
+.pagina :global(.lista-denuncias) {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pagina :global(.denuncia) {
+    border: 1px solid #e0d8ce;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 14px;
+}
+
+.pagina :global(.denuncia.pendiente) {
+    border-left: 4px solid #f59f00;
+}
+
+.pagina :global(.denuncia-cabecera) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.pagina :global(.denuncia-cabecera small), .pagina :global(.denuncia-mensajes small) {
+    color: #6b5d55;
+}
+
+.pagina :global(.denuncia-personas) {
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+.pagina :global(.denuncia-detalle) {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 3px solid #d6c7bd;
+    background: #f9f7f4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pagina :global(.denuncia details) {
+    margin-top: 8px;
+}
+
+.pagina :global(.denuncia summary) {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--color-principal);
+    min-height: 32px;
+    display: list-item;
+}
+
+.pagina :global(.denuncia-copia), .pagina :global(.denuncia-mensajes) {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #f9f7f4;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.pagina :global(.denuncia-mensajes) {
+    list-style: none;
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pagina :global(.denuncia-mensajes li.suyo strong) {
+    color: #a12a1a;
+}
+
+.pagina :global(.denuncia-mensajes p), .pagina :global(.denuncia-copia p) {
+    white-space: pre-wrap;
+}
+
+.pagina :global(.denuncia-nota), .pagina :global(.denuncia-sin-copia), .pagina :global(.denuncia-vacia) {
+    margin-top: 8px;
+    color: #6b5d55;
+}
+
+.pagina :global(.denuncia-acciones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pagina :global(.denuncia-acciones .btn-action) {
+    min-height: 36px;
+    padding: 6px 12px;
+}
+
+.pagina :global(.btn-neutro) {
+    background: #f1ece7;
+    color: #3d170a;
 }
 
 /* FORMULARIO CATEGORÍA */

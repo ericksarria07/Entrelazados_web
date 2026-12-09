@@ -4,6 +4,7 @@
 // (lib/tratos.ts): el proveedor lo acepta o lo rechaza, se completa y se califica.
 // El precio sale siempre de la base. No se paga en el sitio: lo acuerdan las dos partes.
 // ==========================================================================
+import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { CANTIDAD_MAXIMA, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { ErrorHttp } from "@/lib/http";
@@ -60,6 +61,7 @@ export async function solicitarCompra(
     if (String(oferta.estado_cuenta ?? "").toLowerCase() === "suspendido") {
       throw new ErrorHttp(409, "Este proveedor no está disponible en este momento.");
     }
+    await exigirSinBloqueo(c, compradorId, oferta.proveedor_id);
 
     const { rows: abiertas } = await c.query(
       `SELECT 1 FROM tratos_cerrados

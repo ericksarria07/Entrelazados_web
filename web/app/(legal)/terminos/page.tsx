@@ -80,6 +80,11 @@ export default function PaginaTerminos() {
         <li>Intentar dañar el sitio, entrar en cuentas ajenas o copiar sus datos en masa.</li>
       </ul>
       <p>
+        Si ves algo así, denúncialo con el botón «Denunciar» de la publicación, del perfil o de la conversación: lo revisa quien administra el sitio y la otra
+        persona no sabe que fuiste tú. También puedes bloquear a alguien desde su perfil o el chat: no podrán escribirse, pedirse compras nuevas ni pujar en
+        sus subastas. Los tratos que ya tengan abiertos siguen y se completan o cancelan en tu dashboard.
+      </p>
+      <p>
         Podemos quitar publicaciones y suspender cuentas que incumplan estas reglas. Si crees que nos equivocamos, escríbenos a <CorreoContacto /> y lo
         revisamos.
       </p>

@@ -17,6 +17,7 @@
 //   LIMITE_CHAT           mensajes de chat por usuario cada minuto      (20)
 //   LIMITE_CLAVE          contraseñas equivocadas al eliminar la cuenta, por usuario cada 15 min (5)
 //   LIMITE_DESCARGAS      descargas de «mis datos» por usuario cada hora  (5)
+//   LIMITE_DENUNCIAS      denuncias por usuario cada día                (10)
 //   LIMITE_CORREO         correos de recuperación o confirmación por dirección cada minuto (1)
 //
 //   await limite('registro', ipDe(req)).consumir();        // cuenta y, si se pasó, 429
@@ -53,6 +54,7 @@ const DEFINICIONES = {
   chat: { ventanaMs: MINUTO, env: "LIMITE_CHAT", porDefecto: 20, mensaje: "Estás enviando mensajes muy rápido." },
   clave: { ventanaMs: 15 * MINUTO, env: "LIMITE_CLAVE", porDefecto: 5, mensaje: "Escribiste mal la contraseña muchas veces." },
   descargas: { ventanaMs: 60 * MINUTO, env: "LIMITE_DESCARGAS", porDefecto: 5, mensaje: "Descargaste tus datos varias veces en poco tiempo." },
+  denuncias: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_DENUNCIAS", porDefecto: 10, mensaje: "Enviaste muchas denuncias hoy." },
   // Por dirección de correo: 1 correo de recuperación o confirmación por minuto (lib/cuentas.ts)
   correo: { ventanaMs: MINUTO, env: "LIMITE_CORREO", porDefecto: 1, mensaje: "Ya te enviamos un correo hace poco." },
 } as const;

@@ -89,6 +89,12 @@ export async function misDatos(usuarioId: number) {
       `SELECT a.palabra_clave AS "palabraClave", c.nombre_categoria AS categoria, a.precio_maximo AS "precioMaximo", a.fecha_creacion AS fecha
        FROM alertas_busqueda a LEFT JOIN categorias_materiales c ON c.categoria_id = a.categoria_id WHERE a.usuario_id = $1 ORDER BY a.alerta_id`
     ),
+    // Solo lo que hizo la persona: nunca quién la denunció o la bloqueó
+    denuncias: await lista(
+      `SELECT tipo, ${nombre("denunciado_id")} AS "otraPersona", motivo, detalle, estado, creada_en AS fecha
+       FROM denuncias WHERE denunciante_id = $1 ORDER BY denuncia_id`
+    ),
+    bloqueos: await lista(`SELECT ${nombre("bloqueado_id")} AS "otraPersona", creado_en AS fecha FROM bloqueos WHERE bloqueador_id = $1 ORDER BY creado_en`),
     avisos: await lista(
       `SELECT titulo, mensaje, es_leida AS leido, fecha_creacion AS fecha FROM notificaciones WHERE usuario_id = $1 ORDER BY notificacion_id`
     ),

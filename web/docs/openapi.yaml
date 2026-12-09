@@ -69,6 +69,8 @@ tags:
     description: Gemini ayuda a redactar una publicación y a ponerle precio (rutas/ia.js). Solo proveedores, 30 consultas por hora.
   - name: Reportes
     description: Ventas, compras y mercado con gráficas, para exportar a Excel o PDF (rutas/reportes.js)
+  - name: Denuncias y bloqueos
+    description: Avisar a los administradores de una publicación, persona o conversación, y bloquear a alguien (solo Next.js).
   - name: Administración
     description: Panel del administrador (rutas/admin.js). Todas exigen rol de administrador.
 
@@ -93,7 +95,7 @@ paths:
                 rol: { type: string, enum: [Proveedor, Emprendedor] }
                 deptoId: { type: string, description: Nombre del departamento, example: León }
                 telefono: { type: string, example: "88887777" }
-                terminosVersion: { type: string, description: "Versión de los términos y la privacidad que aceptó (la que muestran /terminos y /privacidad). Se guarda con la fecha", example: "2026-12-08" }
+                terminosVersion: { type: string, description: "Versión de los términos y la privacidad que aceptó (la que muestran /terminos y /privacidad). Se guarda con la fecha", example: "2026-12-16" }
                 numeroRuc: { type: string, description: Solo proveedor }
                 nombreComercial: { type: string, description: Solo proveedor }
                 tipoMateriaPrimaPrincipal: { type: string, description: Solo proveedor }
@@ -639,7 +641,7 @@ paths:
         leer, luego las conversaciones más recientes. Con `q` busca entre todas las cuentas activas.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       parameters:
-        - { name: q, in: query, description: "Buscar por nombre, sin acentos (2 letras o más; máximo 20 resultados)", schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: q, in: query, description: "Buscar por nombre, sin acentos (2 letras o más; máximo 20 resultados). No muestra a quien me bloqueó", schema: { type: string, minLength: 2, maxLength: 100 } }
         - { name: id, in: query, description: Una sola persona, aunque no hayan hablado, schema: { type: integer } }
       responses:
         "200":
@@ -657,6 +659,7 @@ paths:
                     NombreDepartamento: { type: string }
                     NoLeidos: { type: integer }
                     UltimoMensaje: { type: [string, "null"], format: date-time }
+                    Bloqueada: { type: boolean, description: Si yo bloqueé a esta persona }
         "401": { $ref: "#/components/responses/SinSesion" }
 
   /api/chat/no-leidos:
@@ -1049,7 +1052,7 @@ paths:
               type: object
               required: [version]
               properties:
-                version: { type: string, description: La versión que muestran /terminos y /privacidad, example: "2026-12-08" }
+                version: { type: string, description: La versión que muestran /terminos y /privacidad, example: "2026-12-16" }
       responses:
         "200": { $ref: "#/components/responses/Exito" }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
@@ -1516,7 +1519,151 @@ paths:
               schema: { $ref: "#/components/schemas/Reporte" }
         "401": { $ref: "#/components/responses/SinSesion" }
 
+  # ------------------------------------------------------------------ DENUNCIAS Y BLOQUEOS
+  /api/denuncias:
+    post:
+      tags: [Denuncias y bloqueos]
+      summary: Denunciar una publicación, una persona o una conversación
+      description: |
+        El servidor guarda una copia de lo denunciado (la publicación, el perfil o los últimos 30
+        mensajes de la conversación con esa persona). Avisa a los administradores por la campana y
+        el correo; la persona denunciada no recibe aviso. Máximo 10 al día por persona.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, motivo]
+              properties:
+                tipo: { type: string, enum: [Publicacion, Persona, Conversacion] }
+                ofertaId: { type: integer, description: Con tipo Publicacion }
+                usuarioId: { type: integer, description: Con tipo Persona o Conversacion (la otra persona) }
+                motivo: { type: string, enum: [Estafa, Material, Acoso, Publicidad, Otro] }
+                detalle: { type: string, maxLength: 1000, description: Obligatorio con motivo Otro }
+      responses:
+        "201": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya hay una denuncia pendiente igual, o la conversación no tiene mensajes }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/bloqueos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: La otra persona }
+    get:
+      tags: [Denuncias y bloqueos]
+      summary: Si bloqueé a esta persona y cuántos tratos abiertos tenemos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Situación
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bloqueada: { type: boolean }
+                  tratosAbiertos: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Es un administrador }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    put:
+      tags: [Denuncias y bloqueos]
+      summary: Bloquear
+      description: |
+        Ninguna de las dos personas puede escribirle a la otra, pedirle una compra nueva ni pujar en
+        sus subastas (403). Los tratos abiertos y las pujas hechas siguen. No se avisa a la otra persona.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Es un administrador }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Denuncias y bloqueos]
+      summary: Desbloquear
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
   # ------------------------------------------------------------------ ADMINISTRACIÓN
+  /api/admin/denuncias:
+    get:
+      tags: [Administración]
+      summary: Denuncias, las pendientes primero
+      description: De a 10. No incluye las denuncias contra la cuenta de quien consulta.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        "200":
+          description: Una página de denuncias
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        tipo: { type: string, enum: [Publicacion, Persona, Conversacion] }
+                        motivo: { type: string }
+                        detalle: { type: [string, "null"] }
+                        copia: { type: [object, "null"], description: Cómo era lo denunciado. null 6 meses después de revisarla }
+                        estado: { type: string, enum: [Pendiente, Resuelta, Descartada] }
+                        nota: { type: [string, "null"] }
+                        creada: { type: string, format: date-time }
+                        revisada: { type: [string, "null"], format: date-time,  }
+                        denunciante: { type: [string, "null"] }
+                        denunciadoId: { type: integer }
+                        denunciado: { type: string }
+                        estadoCuenta: { type: string }
+                        cuentaEliminada: { type: boolean }
+                        personasQueDenunciaron: { type: integer }
+                        ofertaId: { type: [integer, "null"], description: null si la publicación ya no existe }
+                  total: { type: integer }
+                  pendientes: { type: integer }
+                  pagina: { type: integer }
+                  porPagina: { type: integer }
+                  paginas: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+
+  /api/admin/denuncias/{id}:
+    put:
+      tags: [Administración]
+      summary: Cerrar una denuncia
+      description: A quien denunció le llega un aviso, sin la decisión ni la nota.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [Resuelta, Descartada] }
+                nota: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya fue revisada }
+
   /api/admin/metricas:
     get:
       tags: [Administración]

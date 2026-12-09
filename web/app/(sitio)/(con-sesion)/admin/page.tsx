@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import Kan from "@/componentes/sitio/Kan";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import BotonCerrarSesion from "./_componentes/BotonCerrarSesion";
+import Denuncias from "./_componentes/Denuncias";
 import PanelAdmin from "./_componentes/PanelAdmin";
 import estilos from "./admin.module.css";
 
@@ -41,6 +42,7 @@ export default async function PaginaAdmin() {
       </nav>
 
       <main className="admin-container" id="contenido-principal" tabIndex={-1}>
+        <Denuncias />
         <PanelAdmin />
       </main>
 

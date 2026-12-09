@@ -5,6 +5,8 @@
 // fotos, favoritos, alertas y avisos. Lo que también es de otras personas (tratos, mensajes,
 // calificaciones y pujas de subastas cerradas) se conserva, y la fila de usuarios queda sin
 // datos personales: se ve como «Cuenta eliminada». El correo queda libre para registrarse otra vez.
+// Las denuncias pendientes esperan a que se revisen (al cerrarlas se vacía su copia): si no, bastaría
+// con eliminar la cuenta para borrar la prueba.
 //
 // No se puede con algo a medias con otra persona: tratos abiertos, una subasta propia con
 // pujas o una subasta que la persona va ganando.
@@ -100,6 +102,8 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
          OR (tipo IN ('AlertaBusqueda', 'FavoritoRebajado') AND referencia_id = ANY($2))`,
       [yo, idsOfertas]
     );
+    await c.query("DELETE FROM bloqueos WHERE bloqueador_id = $1 OR bloqueado_id = $1", [yo]);
+    await c.query("DELETE FROM denuncias WHERE (denunciante_id = $1 OR denunciado_id = $1) AND estado <> 'Pendiente'", [yo]);
     // Pujas que ya iban perdiendo en subastas abiertas; las de subastas cerradas se conservan
     await c.query("DELETE FROM pujas WHERE emprendedor_id = $1 AND subasta_id = ANY($2)", [yo, activas.map((s) => s.subasta_id)]);
     await c.query("DELETE FROM subastas s WHERE proveedor_id = $1 AND NOT EXISTS (SELECT 1 FROM pujas p WHERE p.subasta_id = s.subasta_id)", [yo]);
