@@ -39,6 +39,9 @@ export default function PaginaUnirse() {
         <p style={{ marginTop: 8 }}>
           <Link href="/">Inicio</Link> | <Link href="/mercado">Mercado</Link> | <Link href="/login">Iniciar Sesión</Link>
         </p>
+        <p style={{ marginTop: 8 }}>
+          <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
+        </p>
       </footer>
     </div>
   );

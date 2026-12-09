@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
+import { esCorreoEliminado } from "@/lib/legal";
 
 // El logo va adjunto dentro del correo (cid:) para que se vea aunque el cliente
 // bloquee imágenes externas. next.config.ts lo incluye en las funciones de Vercel.
@@ -113,6 +114,7 @@ function plantillaAviso({ titulo, parrafos, boton }: Aviso, logo: boolean) {
 }
 
 async function enviar(destino: string, asunto: string, texto: string, html: (logo: boolean) => string) {
+  if (esCorreoEliminado(destino)) return; // la cuenta ya no existe: nadie recibe ese correo
   const { transporte, remitente } = obtenerTransporte();
   const hayLogo = fs.existsSync(RUTA_LOGO);
   try {

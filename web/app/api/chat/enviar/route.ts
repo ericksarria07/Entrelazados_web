@@ -19,8 +19,11 @@ export const POST = ruta(async (req) => {
   if (destino === remitenteId) throw new ErrorHttp(400, "No puedes enviarte mensajes a ti mismo.");
   if (!destino) throw new ErrorHttp(404, "Esa persona no existe.");
   await limite("chat", `u${remitenteId}`).consumir();
+  const pool = obtenerPool();
+  const { rows: eliminada } = await pool.query("SELECT 1 FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NOT NULL", [destino]);
+  if (eliminada.length) throw new ErrorHttp(409, "Esta persona eliminó su cuenta: ya no puede recibir mensajes.");
   try {
-    await obtenerPool().query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
+    await pool.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       remitenteId,
       destino,
       texto,

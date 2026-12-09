@@ -267,7 +267,8 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
   }
   const conContacto = esAdmin || !esCompra || t.estado_trato !== "Cancelado";
   const { rows: partes } = await pool.query(
-    `SELECT u.usuario_id, u.correo_electronico, p.nombre_razon_social, p.telefono_whatsapp, p.direccion_exacta,
+    `SELECT u.usuario_id, CASE WHEN u.eliminada_en IS NULL THEN u.correo_electronico END AS correo_electronico,
+            p.nombre_razon_social, p.telefono_whatsapp, p.direccion_exacta,
             d.nombre_departamento, prov.numero_ruc, prov.nombre_comercial, emp.nombre_marca
      FROM usuarios u
      LEFT JOIN perfiles_usuarios p ON p.usuario_id = u.usuario_id

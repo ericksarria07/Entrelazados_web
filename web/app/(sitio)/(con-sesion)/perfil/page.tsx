@@ -12,6 +12,7 @@ import comun from "@/app/estilos/comun.module.css";
 import { DEPARTAMENTOS, ubicarDepartamento } from "@/lib/departamentos";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilCompleto } from "@/lib/usuarios";
+import CuentaYDatos from "./_componentes/CuentaYDatos";
 import EditarPerfil, { type DatosEditables } from "./_componentes/EditarPerfil";
 import estilos from "./perfil.module.css";
 
@@ -196,6 +197,7 @@ export default async function PaginaPerfil() {
                   </div>
                 )}
               </EditarPerfil>
+              <CuentaYDatos puedeEliminar={!esAdmin} />
             </div>
           </div>
         </main>

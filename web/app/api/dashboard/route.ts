@@ -96,9 +96,9 @@ export const GET = ruta(async (req) => {
   const [[resumen], categorias, departamentos, filasActividad, subastas, pujasRecientes, miActividad] = await Promise.all([
     consulta(`
       SELECT
-        (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'proveedor') AS proveedores,
-        (SELECT count(*)::int FROM usuarios WHERE lower(tipo_rol) = 'emprendedor') AS emprendedores,
-        (SELECT count(*)::int FROM usuarios WHERE fecha_registro >= now() - interval '30 days') AS "nuevosUsuarios30d",
+        (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'proveedor') AS proveedores,
+        (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND lower(tipo_rol) = 'emprendedor') AS emprendedores,
+        (SELECT count(*)::int FROM usuarios WHERE eliminada_en IS NULL AND fecha_registro >= now() - interval '30 days') AS "nuevosUsuarios30d",
         (SELECT count(*)::int FROM ofertas) AS ofertas,
         (SELECT count(*)::int FROM ofertas WHERE fecha_publicacion >= now() - interval '30 days') AS "ofertas30d",
         (SELECT COALESCE(avg(precio), 0) FROM ofertas) AS "precioPromedio",
@@ -126,7 +126,7 @@ export const GET = ruta(async (req) => {
       FROM perfiles_usuarios p
       JOIN usuarios u ON u.usuario_id = p.usuario_id
       JOIN departamentos d ON d.departamento_id = p.departamento_id
-      WHERE lower(u.tipo_rol) IN ('proveedor', 'emprendedor')
+      WHERE lower(u.tipo_rol) IN ('proveedor', 'emprendedor') AND u.eliminada_en IS NULL
       GROUP BY d.departamento_id, d.nombre_departamento
       ORDER BY count(*) DESC, departamento`),
     consulta(

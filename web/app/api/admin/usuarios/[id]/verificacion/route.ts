@@ -13,7 +13,7 @@ export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/verificacion">>(a
   if (typeof verificado !== "boolean") throw new ErrorHttp(400, "Indica si el proveedor queda verificado o no.");
   const pool = obtenerPool();
   const usuario = usuarioId
-    ? (await pool.query<{ tipo_rol: string }>("SELECT tipo_rol FROM usuarios WHERE usuario_id = $1", [usuarioId])).rows[0]
+    ? (await pool.query<{ tipo_rol: string }>("SELECT tipo_rol FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NULL", [usuarioId])).rows[0]
     : undefined;
   if (!usuario) throw new ErrorHttp(404, "Usuario no encontrado.");
   if (usuario.tipo_rol.toLowerCase() !== "proveedor") throw new ErrorHttp(400, "Solo se verifica a los proveedores.");

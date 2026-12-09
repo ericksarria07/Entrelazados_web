@@ -10,7 +10,7 @@ export const GET = ruta(async (req) => {
   await exigirAdmin(req);
   const query = new URL(req.url).searchParams;
   const pag = leerPaginacion(query, 20, 100);
-  const condiciones: string[] = [];
+  const condiciones = ["u.eliminada_en IS NULL"];
   const params: unknown[] = [];
   const p = (valor: unknown) => `$${params.push(valor)}`;
   const buscar = query.get("buscar");
@@ -19,7 +19,7 @@ export const GET = ruta(async (req) => {
     condiciones.push(`(unaccent(u.correo_electronico) ILIKE unaccent(${patron}) OR unaccent(p.nombre_razon_social) ILIKE unaccent(${patron}))`);
   }
   if (query.get("problemas") === "1") condiciones.push(`(u.correo_verificado = false OR u.correo_electronico !~ ${p(REGEXP_EMAIL_SQL)})`);
-  const where = condiciones.length ? "WHERE " + condiciones.join(" AND ") : "";
+  const where = "WHERE " + condiciones.join(" AND ");
   const desde = `
     FROM usuarios u
     LEFT JOIN perfiles_usuarios p ON u.usuario_id = p.usuario_id

@@ -46,6 +46,9 @@ export default function PaginaLogin() {
               <Link href="/inicio">Inicio</Link> | <Link href="/mercado">Mercado</Link> | <Link href="/chat">Chat</Link> |{" "}
               <Link href="/perfil">Mi Perfil</Link>
             </p>
+            <p style={{ marginTop: 8 }}>
+              <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
+            </p>
           </div>
 
           <div className="footer-volcano">

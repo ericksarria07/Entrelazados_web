@@ -30,7 +30,7 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req,
   ];
 
   const { urlsFotos, avisos } = await enTransaccion(async (c) => {
-    const { rows: existe } = await c.query("SELECT usuario_id FROM usuarios WHERE usuario_id = $1 FOR UPDATE", [usuarioId]);
+    const { rows: existe } = await c.query("SELECT usuario_id FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NULL FOR UPDATE", [usuarioId]);
     if (!existe.length) throw new ErrorHttp(404, "El usuario a eliminar no existe.");
     // Las fotos de sus ofertas se anotan antes, para borrar los archivos al final
     const { rows: filasFotos } = await c.query<{ foto_url: string }>(

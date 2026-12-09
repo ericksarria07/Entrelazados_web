@@ -85,7 +85,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [nombre, email, password, rol, deptoId, telefono]
+              required: [nombre, email, password, rol, deptoId, telefono, terminosVersion]
               properties:
                 nombre: { type: string, example: Curtiembre La Esperanza }
                 email: { type: string, format: email, example: ventas@esperanza.com }
@@ -93,6 +93,7 @@ paths:
                 rol: { type: string, enum: [Proveedor, Emprendedor] }
                 deptoId: { type: string, description: Nombre del departamento, example: León }
                 telefono: { type: string, example: "88887777" }
+                terminosVersion: { type: string, description: "Versión de los términos y la privacidad que aceptó (la que muestran /terminos y /privacidad). Se guarda con la fecha", example: "2026-12-08" }
                 numeroRuc: { type: string, description: Solo proveedor }
                 nombreComercial: { type: string, description: Solo proveedor }
                 tipoMateriaPrimaPrincipal: { type: string, description: Solo proveedor }
@@ -111,6 +112,7 @@ paths:
                   message: { type: string }
                   verificacionPendiente: { type: boolean }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "409": { description: Aceptó una versión de los términos que ya no es la vigente }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "500": { description: El correo ya está registrado, o error interno }
 
@@ -1003,6 +1005,48 @@ paths:
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { description: No es tu perfil }
+
+  /api/cuenta:
+    delete:
+      tags: [Perfil y dashboard]
+      summary: Eliminar mi cuenta
+      description: |
+        Borra el perfil, los datos del negocio, las publicaciones con sus fotos, los favoritos y las
+        alertas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se
+        conservan a nombre de «Cuenta eliminada». Cierra todas las sesiones y no se puede deshacer.
+        Un administrador no puede eliminarse por aquí.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contrasena]
+              properties:
+                contrasena: { type: string, description: La contraseña actual }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Contraseña equivocada, o es una cuenta de administrador }
+        "409": { description: "Hay algo a medias con otra persona: tratos abiertos, una subasta propia con pujas o una que va ganando" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/datos:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Descargar mis datos
+      description: Archivo JSON con todo lo que el sitio guarda de quien lo pide, sin la contraseña. Máximo 5 por hora.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Archivo `mis-datos-entrelazados.json`
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
 
   /api/usuarios/{id}/reputacion:
     parameters:

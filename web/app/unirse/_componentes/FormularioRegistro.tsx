@@ -2,11 +2,13 @@
 // Formulario de registro. Misma lógica que la vieja unirse.html: se elige el perfil
 // (Proveedor o Emprendedor), cambian los campos de abajo y se envía a POST /registro.
 import { type FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { informar } from "@/lib/cliente/avisos";
 import { ErrorCampo, type Errores, useErrores } from "@/lib/cliente/errores";
 import { leerJSON, REGEX_EMAIL } from "@/lib/cliente/sesion";
 import { DEPARTAMENTOS } from "@/lib/departamentos";
+import { VERSION_LEGAL } from "@/lib/legal";
 
 type Rol = "Proveedor" | "Emprendedor";
 
@@ -70,6 +72,7 @@ function Campo({
 export default function FormularioRegistro() {
   const [rol, setRol] = useState<Rol>("Proveedor");
   const [c, setC] = useState<Campos>(CAMPOS_INICIALES);
+  const [acepta, setAcepta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const router = useRouter();
   const { errores, mostrar, limpiar, atributos } = useErrores();
@@ -92,6 +95,7 @@ export default function FormularioRegistro() {
       deptoId: !deptoId && "Elige tu departamento.",
       password: c.password.length < 8 && "La contraseña debe tener al menos 8 caracteres.",
       confirmPassword: (!c.confirmPassword && "Repite la contraseña.") || (c.password !== c.confirmPassword && "Las contraseñas no coinciden."),
+      acepta: !acepta && "Para crear la cuenta, acepta los términos y la política de privacidad.",
     });
     if (hayErrores) return;
 
@@ -102,6 +106,7 @@ export default function FormularioRegistro() {
       telefono,
       deptoId,
       password: c.password,
+      terminosVersion: VERSION_LEGAL,
       numeroRuc: c.numeroRuc.trim(),
       nombreComercial: c.nombreComercial.trim(),
       tipoMateriaPrimaPrincipal: c.tipoMateriaPrimaPrincipal.trim(),
@@ -258,6 +263,38 @@ export default function FormularioRegistro() {
           autoComplete="new-password"
           required
         />
+
+        <div className="acepta-terminos">
+          <p>
+            Pedimos tu nombre, correo, WhatsApp y departamento para crear la cuenta y que puedas hacer tratos. Los datos del{" "}
+            {rol === "Proveedor" ? "proveedor" : "emprendedor"} son opcionales.
+          </p>
+          <label htmlFor="acepta">
+            <input
+              type="checkbox"
+              id="acepta"
+              checked={acepta}
+              onChange={(e) => {
+                setAcepta(e.target.checked);
+                limpiar("acepta");
+              }}
+              required
+              {...atributos("acepta")}
+            />
+            <span>
+              Acepto los{" "}
+              <Link href="/terminos" target="_blank" className="register-link">
+                términos y condiciones
+              </Link>{" "}
+              y que mis datos se usen como explica la{" "}
+              <Link href="/privacidad" target="_blank" className="register-link">
+                política de privacidad
+              </Link>{" "}
+              (se abren en otra pestaña).
+            </span>
+          </label>
+          <ErrorCampo id="acepta" errores={errores} />
+        </div>
 
         <ErrorCampo id="general" errores={errores} />
         <button type="submit" className="btn-primary" disabled={enviando}>
