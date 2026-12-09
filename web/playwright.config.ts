@@ -26,6 +26,11 @@ export default defineConfig({
     locale: "es-NI",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // El aviso de cookies ya leído: abajo en el celular taparía botones. cookies.spec.ts lo prueba sin esto
+    storageState: {
+      cookies: [],
+      origins: [{ origin: `http://localhost:${PUERTO}`, localStorage: [{ name: "entrelazados-aviso-cookies", value: "1" }] }],
+    },
   },
   projects: [{ name: "celular", use: { ...devices["Pixel 7"] } }],
   webServer: {

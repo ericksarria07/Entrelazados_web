@@ -47,13 +47,16 @@ export function sesionGuardada(): { id: string; rol: string } | null {
   }
 }
 
-// Cierra la sesión: borra la cookie en el servidor y lo guardado, menos el tema
+// Lo que se queda al cerrar sesión: el tema y que ya se vio el aviso de cookies
+const SE_QUEDAN = ["entrelazados-tema", "entrelazados-aviso-cookies"];
+
+// Cierra la sesión: borra la cookie en el servidor y lo guardado, menos SE_QUEDAN
 export async function cerrarSesion() {
   await fetch("/api/logout", { method: "POST" }).catch(() => {});
   try {
-    const tema = localStorage.getItem("entrelazados-tema");
+    const guardar = SE_QUEDAN.map((clave) => [clave, localStorage.getItem(clave)] as const);
     localStorage.clear();
-    if (tema) localStorage.setItem("entrelazados-tema", tema);
+    for (const [clave, valor] of guardar) if (valor) localStorage.setItem(clave, valor);
   } catch {
     /* nada que borrar */
   }
