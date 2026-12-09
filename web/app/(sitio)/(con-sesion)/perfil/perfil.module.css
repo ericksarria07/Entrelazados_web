@@ -662,6 +662,34 @@
     margin-bottom: 6px;
 }
 
+.pagina :global(.cambiar-clave) {
+    margin-top: 4px;
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+    width: 100%;
+}
+
+.pagina :global(.cambiar-clave h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.cambiar-clave p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.cambiar-clave .campo-perfil) {
+    max-width: 340px;
+    margin-top: 10px;
+}
+
+.pagina :global(.cambiar-clave .ayuda-clave) {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
 .pagina :global(.eliminar-cuenta .campo-perfil) {
     max-width: 340px;
 }
