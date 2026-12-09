@@ -8,6 +8,7 @@ import EnlaceAdmin from "@/componentes/sitio/EnlaceAdmin";
 import GlobitoChat from "@/componentes/sitio/GlobitoChat";
 import PiePagina from "@/componentes/sitio/PiePagina";
 import comun from "@/app/estilos/comun.module.css";
+import { fotosChatDisponibles } from "@/lib/fotos-chat";
 import Chat from "./_componentes/Chat";
 import estilos from "./chat.module.css";
 
@@ -40,7 +41,7 @@ export default function PaginaChat() {
       <span id="contenido-principal" tabIndex={-1} />
       {/* useSearchParams (?contacto=) va dentro de <Suspense> */}
       <Suspense>
-        <Chat />
+        <Chat fotos={fotosChatDisponibles()} />
       </Suspense>
 
       <PiePagina

@@ -605,6 +605,39 @@
     border-color: var(--color-principal);
 }
 
+.pagina :global(.chat-adjuntar) {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-dark);
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pagina :global(.chat-adjuntar:hover) {
+    border-color: var(--color-principal);
+    color: var(--color-principal);
+}
+
+.pagina :global(.msg-foto) {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.pagina :global(.msg-foto img) {
+    display: block;
+    max-width: min(260px, 100%);
+    max-height: 320px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+}
+
 .pagina :global(.chat-send) {
     background-color: var(--color-principal);
     color: white;

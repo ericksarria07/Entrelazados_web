@@ -2,7 +2,8 @@
 // mensajes que manda el servidor (api/chat/mensajes). Sin React, para poder probarlo solo.
 export const MENSAJES_POR_PAGINA = 50;
 
-export type Mensaje = { MensajeID: number; RemitenteID: number; ContenidoTexto: string; FechaEnvio: string; EsLeido: boolean };
+// Foto: /api/chat/foto/ID (se pide con la sesión) o null
+export type Mensaje = { MensajeID: number; RemitenteID: number; ContenidoTexto: string; FechaEnvio: string; EsLeido: boolean; Foto?: string | null };
 export type Conversacion = { mensajes: Mensaje[]; hayAnteriores: boolean };
 
 export const CONVERSACION_VACIA: Conversacion = { mensajes: [], hayAnteriores: false };

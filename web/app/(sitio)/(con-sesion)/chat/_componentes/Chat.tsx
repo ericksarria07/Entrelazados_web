@@ -18,6 +18,7 @@ import { avisar } from "@/lib/cliente/avisos";
 import { bloquearPersona, desbloquearPersona } from "@/lib/cliente/bloqueos";
 import { conAnteriores, CONVERSACION_VACIA, conUltimos, type Conversacion, type Mensaje } from "@/lib/cliente/chat";
 import FotoOferta from "@/componentes/FotoOferta";
+import { reducirFoto } from "@/lib/cliente/fotos";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
 
 type Contacto = {
@@ -94,7 +95,8 @@ const iniciales = (nombre: string) =>
     .substring(0, 2)
     .toUpperCase();
 
-export default function Chat() {
+// fotos: si se pueden mandar fotos (en Vercel, solo con el Blob store privado: lib/fotos-chat.ts)
+export default function Chat({ fotos = false }: { fotos?: boolean }) {
   const { usuario, conectado, noLeidos, actualizarNoLeidos } = useSitio();
   const miId = usuario?.id ?? 0;
   const miRol = (usuario?.rol || "").toLowerCase().trim();
@@ -112,6 +114,7 @@ export default function Chat() {
   const [conversacion, setConversacion] = useState<Conversacion>(CONVERSACION_VACIA);
   const [cargandoAnteriores, setCargandoAnteriores] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const entradaFoto = useRef<HTMLInputElement>(null);
   const [kan, setKan] = useState<MensajeKan[]>([]);
   // Mientras llega la respuesta de la IA no se manda otra pregunta a Kan
   const [kanEscribiendo, setKanEscribiendo] = useState(false);
@@ -383,6 +386,33 @@ export default function Chat() {
     }
   }
 
+  // Foto por el chat: se reduce en el navegador (máx. 1600 px) y va con lo que esté escrito
+  async function enviarFoto(archivo: File | undefined) {
+    if (entradaFoto.current) entradaFoto.current.value = "";
+    if (!archivo || typeof seleccion !== "number" || enviando) return;
+    const t = texto.trim();
+    setEnviando(true);
+    estabaAbajo.current = true;
+    try {
+      const blob = await reducirFoto(archivo, 1600).catch(() => null);
+      if (!blob) return avisar("Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.", true);
+      const datos = new FormData();
+      datos.append("destinatarioId", String(seleccion));
+      if (t) datos.append("texto", t);
+      datos.append("foto", blob, `foto.${blob.type === "image/webp" ? "webp" : "jpg"}`);
+      const res = await api("/api/chat/foto", { method: "POST", body: datos });
+      if (res.ok) {
+        setTexto((v) => (v.trim() === t ? "" : v));
+        cargarMensajes(seleccion);
+        if (!contactos?.some((c) => c.UsuarioID === seleccion)) cargarContactos();
+      } else if (res.status !== 401) avisar(await mensajeDeError(res, "No se pudo enviar la foto."), true);
+    } catch {
+      avisar("No se pudo enviar la foto. Revisa tu conexión e inténtalo de nuevo.", true);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   // Globito por contacto: la conversación abierta no cuenta (sus mensajes se marcan leídos)
   // Antes del primer aviso de /api/chat/no-leidos se usa lo que trajo la lista de contactos
   const sinLeer = (c: Contacto) => {
@@ -626,7 +656,15 @@ export default function Chat() {
                     const esMio = m.RemitenteID === miId;
                     return (
                       <div className={`msg ${esMio ? "me" : "them"}`} key={m.MensajeID}>
-                        <div className="msg-bubble">{m.ContenidoTexto}</div>
+                        <div className="msg-bubble">
+                          {m.Foto && (
+                            <a href={m.Foto} target="_blank" rel="noopener noreferrer" className="msg-foto" aria-label="Abrir la foto en grande">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- foto privada: la entrega la API con la sesión */}
+                              <img src={m.Foto} alt={esMio ? "Foto que enviaste" : "Foto que te enviaron"} loading="lazy" />
+                            </a>
+                          )}
+                          {m.ContenidoTexto}
+                        </div>
                         <div className="msg-time">
                           {new Date(m.FechaEnvio).toLocaleTimeString("es-NI", { hour: "2-digit", minute: "2-digit", hour12: true })}
                           {esMio &&
@@ -662,6 +700,29 @@ export default function Chat() {
                 </div>
               ) : (
               <div className="chat-input-bar">
+                {fotos && seleccion !== "kan" && (
+                  <>
+                    <input
+                      ref={entradaFoto}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      id="chat-foto"
+                      hidden
+                      onChange={(e) => enviarFoto(e.target.files?.[0])}
+                    />
+                    <button
+                      type="button"
+                      className="chat-adjuntar"
+                      id="btn-chat-foto"
+                      onClick={() => entradaFoto.current?.click()}
+                      aria-label="Enviar una foto"
+                      title="Enviar una foto"
+                      aria-disabled={enviando}
+                    >
+                      <i className="ti ti-photo-plus" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
                 <input
                   className="chat-input"
                   id="chat-text"

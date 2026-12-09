@@ -104,4 +104,28 @@ test.describe.serial("Chat", () => {
     await expect(p.locator("#avisos [role=alert]")).toContainText("muy rápido", { timeout: 15_000 });
     await expect(p.locator("#chat-text")).toHaveValue("uno más");
   });
+
+  test("manda una foto y la otra persona la ve; nadie más puede abrirla", async ({ browser }) => {
+    // La prueba anterior se pasó del límite de 20 mensajes por minuto a propósito
+    await q("DELETE FROM limites_uso WHERE clave = $1", [`chat:u${yo.id}`]);
+    await p.goto(`/chat?contacto=${otra.id}`);
+    await expect(p.locator("#chat-vendor-name")).toHaveText(nombre);
+    await p.fill("#chat-text", "Este es el color");
+    await p.setInputFiles("#chat-foto", { name: "color.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR4nO3NMQ0AAAgDsClBCTrRiww4mvRvputExGKxWCwWi8VisVj8N14nQmU9bMSkgwAAAABJRU5ErkJggg==", "base64") });
+    const mia = p.locator("#chat-msgs .msg.me").last().getByRole("img", { name: "Foto que enviaste" });
+    await expect(mia).toBeVisible({ timeout: 15_000 });
+    await expect(p.locator("#chat-msgs .msg.me").last()).toContainText("Este es el color");
+    await expect(p.locator("#chat-text")).toHaveValue("");
+    const otraPagina = await entrar(browser, otra);
+    await otraPagina.goto(`/chat?contacto=${yo.id}`);
+    const suya = otraPagina.getByRole("img", { name: "Foto que te enviaron" }).last();
+    await expect(suya).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => suya.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    // La dirección no sirve sin sesión
+    const url = await suya.getAttribute("src");
+    const sinSesion = await browser.newContext();
+    expect((await sinSesion.request.get(url!)).status()).toBe(401);
+    await sinSesion.close();
+    await otraPagina.context().close();
+  });
 });

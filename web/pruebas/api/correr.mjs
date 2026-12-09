@@ -99,7 +99,7 @@ const servidor = spawn(path.join(WEB, 'node_modules', '.bin', 'next'), ['start',
         ABLY_CANAL_PREFIJO: `pruebas-${process.pid}-${Date.now()}`,
         CIERRE_PEREZOSO: '0',
         CRON_SECRET: 'secreto-cron-pruebas',
-        LIMITE_REGISTRO: '40', LIMITE_RECUPERACION: '30', LIMITE_LOGIN: '30', LIMITE_API: '2000',
+        LIMITE_REGISTRO: '80', LIMITE_RECUPERACION: '30', LIMITE_LOGIN: '30', LIMITE_API: '2000',
     },
 });
 const responde = () => fetch(`${B}/api/salud`).then((r) => r.status, () => 0);

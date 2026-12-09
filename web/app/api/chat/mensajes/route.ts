@@ -37,10 +37,12 @@ export const GET = conRespaldo([], async (req) => {
       ORDER BY mensaje_id DESC LIMIT ${MENSAJES_POR_PAGINA})`;
   const { rows } = await pool.query(
     `SELECT mensaje_id AS "MensajeID", remitente_id AS "RemitenteID", destinatario_id AS "DestinatarioID",
-            contenido_texto AS "ContenidoTexto", fecha_envio AS "FechaEnvio", es_leido AS "EsLeido"
+            contenido_texto AS "ContenidoTexto", fecha_envio AS "FechaEnvio", es_leido AS "EsLeido",
+            foto_url IS NOT NULL AS "ConFoto"
      FROM (${sentido("$1", "$2")} UNION ALL ${sentido("$2", "$1")}) m
      ORDER BY mensaje_id DESC LIMIT ${MENSAJES_POR_PAGINA}`,
     [yo, otro, antes ?? ID_MAXIMO]
   );
-  return json(rows.reverse().map((m) => ({ ...m, EsLeido: !!m.EsLeido })));
+  // La foto se pide aparte, con la sesión: nunca sale el pathname guardado
+  return json(rows.reverse().map((m) => ({ ...m, EsLeido: !!m.EsLeido, Foto: m.ConFoto ? `/api/chat/foto/${m.MensajeID}` : null, ConFoto: undefined })));
 });
