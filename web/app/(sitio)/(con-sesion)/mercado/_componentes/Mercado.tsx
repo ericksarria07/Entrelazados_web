@@ -216,6 +216,20 @@ export default function Mercado() {
     }
   }
 
+  // El proveedor la marca como agotada o la vuelve a poner a la venta
+  async function cambiarAgotada(o: Oferta) {
+    try {
+      const res = await api(`/api/ofertas/${Number(o.OfertaID)}/agotada`, conJSON("PUT", { agotada: !o.Agotada }));
+      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) return avisar(r.message || "No se pudo cambiar la publicación.", true);
+      avisar(r.message || "Listo.");
+      setVersionOfertas((v) => v + 1);
+      favoritosRef.current?.recargar();
+    } catch {
+      avisar("Error al conectar con el servidor.", true);
+    }
+  }
+
   function verPublicacionesDe(id: number, nombre: string) {
     setFiltroFijo({
       tipo: "proveedor",
@@ -404,6 +418,7 @@ export default function Mercado() {
         })
       }
       alEliminar={eliminarOferta}
+      alAgotada={cambiarAgotada}
     />
   );
 

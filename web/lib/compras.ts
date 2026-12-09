@@ -6,7 +6,7 @@
 // ==========================================================================
 import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { enTransaccion, obtenerPool } from "@/lib/db";
-import { CANTIDAD_MAXIMA, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
+import { CANTIDAD_MAXIMA, estaAgotada, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { ErrorHttp } from "@/lib/http";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
@@ -51,7 +51,7 @@ export async function solicitarCompra(
     const {
       rows: [oferta],
     } = await c.query(
-      `SELECT o.proveedor_id, o.titulo_material, o.precio, o.unidad_medida, u.estado_cuenta
+      `SELECT o.proveedor_id, o.titulo_material, o.precio, o.unidad_medida, o.cantidad_disponible, o.agotada, u.estado_cuenta
        FROM ofertas o JOIN usuarios u ON u.usuario_id = o.proveedor_id
        WHERE o.oferta_id = $1 FOR UPDATE OF o`,
       [ofertaId]
@@ -62,6 +62,11 @@ export async function solicitarCompra(
       throw new ErrorHttp(409, "Este proveedor no está disponible en este momento.");
     }
     await exigirSinBloqueo(c, compradorId, oferta.proveedor_id);
+    const disponible = oferta.cantidad_disponible === null ? null : Number(oferta.cantidad_disponible);
+    if (estaAgotada({ agotada: oferta.agotada, disponible })) throw new ErrorHttp(409, "Esta publicación está agotada.", { agotada: true });
+    if (disponible !== null && cantidad > disponible) {
+      throw new ErrorHttp(409, `Solo quedan ${textoCantidad(disponible, oferta.unidad_medida)}. Pide esa cantidad o menos.`, { disponible });
+    }
 
     const { rows: abiertas } = await c.query(
       `SELECT 1 FROM tratos_cerrados

@@ -14,6 +14,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - Publica materiales con título, **descripción**, precio, unidad, categoría y **hasta 5 fotos**. Las fotos se reducen en el navegador antes de subirlas (una foto de celular de 5 MB queda en unos 400 KB).
 - Al publicar puede abrir también una **subasta** de 7 días con el mismo precio base, que muestra sus fotos (la casilla viene marcada).
 - **Solicitudes de compra**: las acepta o las rechaza desde el dashboard. Aceptar una no cancela la subasta de esa oferta: decide el proveedor.
+- **Cantidad disponible y agotadas**: al publicar o editar puede indicar cuánto tiene (opcional). Baja al aceptar una solicitud y vuelve si ese trato se cancela; en 0 se ve «Agotado». El botón *Agotada* / *Volver a vender* de su tarjeta deja de recibir solicitudes nuevas sin borrar la publicación.
 - **Crear subastas** desde el Mercado: de una de sus publicaciones o de un lote nuevo, de 3 a 14 días.
 - **Edita** sus publicaciones (título, precio, unidad, categoría y fotos): si tienen una subasta abierta, esta toma el título y la categoría nuevos.
 - Elimina sus publicaciones: si su subasta sigue abierta y sin pujas, se **cancela** con ella. Si ya tiene pujas, hay que esperar a que cierre (el administrador sí puede retirarla y se avisa por el chat a quienes pujaron).
@@ -24,7 +25,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 ### Emprendedor
 - **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
-- **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
+- **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. Si el proveedor indicó la **cantidad disponible**, no se puede pedir más de lo que queda, y una publicación **agotada** no recibe solicitudes. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
 - **Mis compras** en el dashboard (subastas ganadas y compras directas), con un botón para coordinar la entrega por chat (de a 5, con *Anterior / Siguiente*).
 - **Favoritos**: guarda publicaciones con el corazón y las ve en la pestaña *Favoritos y Alertas*. Si una publicación guardada **baja de precio**, llega una notificación.
@@ -502,7 +503,8 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/ofertas` 🔒 | Publicar material (proveedor). JSON, o `multipart/form-data` con hasta 5 archivos en `fotos`. Con `subasta: false` no abre su subasta |
 | PUT | `/api/ofertas/:id` 🔒 | Editar una publicación propia (o cualquiera si eres admin). Mismos campos que al publicar, más `fotosQuitar` y fotos nuevas |
 | DELETE | `/api/ofertas/:id` 🔒 | Eliminar una publicación propia (cancela su subasta abierta; 409 si ya tiene pujas) |
-| POST | `/api/ofertas/:id/compra` 🔒 | Solicitar la compra: `{ cantidad, precioVisto? }` (emprendedor). Crea un trato `Pendiente` |
+| POST | `/api/ofertas/:id/compra` 🔒 | Solicitar la compra: `{ cantidad, precioVisto? }` (emprendedor). Crea un trato `Pendiente` (409 si está agotada o pide más de lo que queda) |
+| PUT | `/api/ofertas/:id/agotada` 🔒 | Marcarla como agotada o volver a venderla `{ agotada: boolean }` (su proveedor) |
 | POST | `/api/subastas` 🔒 | Crear una subasta: `{ precioBase, dias, ofertaId }` o `{ tituloLote, precioBase, categoriaId, dias }` (proveedor) |
 | POST | `/api/pujas` 🔒 | Pujar en una subasta (emprendedor) |
 | GET | `/api/chat/contactos`, `/api/chat/mensajes` 🔒 | Conversaciones propias (primero las que tienen mensajes sin leer); `contactos?q=` busca por nombre y `?id=` da a una persona. `mensajes` trae los últimos 50 y los marca como leídos; con `&antes=mensajeId`, los 50 anteriores |
@@ -773,7 +775,7 @@ Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api
 | Archivo | Qué hace |
 |---|---|
 | `correr.mjs` | Vacía la base de pruebas, aplica las migraciones de Drizzle, siembra, levanta `next start` en el puerto 3055 y corre las secciones activas |
-| `secciones.mjs` | Las 40 secciones en orden, cada una con `activa` y lo que `requiere` |
+| `secciones.mjs` | Las 41 secciones en orden, cada una con `activa` y lo que `requiere` |
 | `secciones/NN-*.mjs` | Una sección por archivo. Comparten estado en `ctx` (sesiones, IDs) |
 | `contexto.mjs` | `api()`, `check()`, `seccion()` y `q()` (consulta directa a la base de pruebas) |
 | `semilla.mjs` | Departamentos, `admin@prueba.com` y `antiguo@prueba.com` (contraseña en texto plano) |

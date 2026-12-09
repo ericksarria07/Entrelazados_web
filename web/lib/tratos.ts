@@ -17,6 +17,7 @@
 // vez (1 a 5 estrellas y un comentario opcional).
 // ==========================================================================
 import { after } from "next/server";
+import { textoCantidad } from "@/lib/compras-reglas";
 import { correoConfigurado, enviarAviso } from "@/lib/correo";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
@@ -75,6 +76,7 @@ type FilaTrato = {
   tipo_origen: string;
   descripcion_resumen: string;
   estado_trato: string;
+  cantidad?: string | null;
 };
 
 // Cambia el estado de un trato en el que participa usuarioId. Lanza ErrorHttp (400, 404 o 409).
@@ -87,11 +89,28 @@ export async function cambiarEstado(
   const motivoLimpio = estado === "Cancelado" && typeof motivo === "string" ? motivo.trim().slice(0, LARGO_MAXIMO_MOTIVO) : "";
 
   const { trato, contraparteId } = await enTransaccion(async (c) => {
+    // En una compra directa se bloquea primero la publicación, en el mismo orden que al pedir la
+    // compra y al eliminar la cuenta: aceptar o cancelar cambia su cantidad disponible
+    const {
+      rows: [origen],
+    } = await c.query<{ tipo_origen: string; origen_id: number | null }>(
+      "SELECT tipo_origen, origen_id FROM tratos_cerrados WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)",
+      [tratoId, usuarioId]
+    );
+    const {
+      rows: [oferta],
+    } =
+      origen?.tipo_origen === "Oferta" && origen.origen_id
+        ? await c.query<{ cantidad_disponible: string | null; unidad_medida: string }>(
+            "SELECT cantidad_disponible, unidad_medida FROM ofertas WHERE oferta_id = $1 FOR UPDATE",
+            [origen.origen_id]
+          )
+        : { rows: [] };
     // FOR UPDATE: si las dos partes pulsan a la vez, la segunda ve el estado ya cambiado
     const {
       rows: [trato],
     } = await c.query<FilaTrato>(
-      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato
+      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato, cantidad
        FROM tratos_cerrados
        WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)
        FOR UPDATE`,
@@ -105,6 +124,22 @@ export async function cambiarEstado(
     }
     const impedimento = trato.tipo_origen === "Oferta" && impedimentoCompra(trato.estado_trato, estado, trato.proveedor_id === usuarioId);
     if (impedimento) throw new ErrorHttp(409, impedimento);
+    // Cantidad disponible: baja al aceptar la solicitud y vuelve si se cancela después de aceptarla
+    if (oferta && oferta.cantidad_disponible !== null && trato.cantidad) {
+      const disponible = Number(oferta.cantidad_disponible);
+      const pedida = Number(trato.cantidad);
+      if (estado === "EnProceso") {
+        if (pedida > disponible) {
+          throw new ErrorHttp(
+            409,
+            `Solo te quedan ${textoCantidad(disponible, oferta.unidad_medida)}: no alcanza para esta solicitud. Recházala o cambia la cantidad disponible de tu publicación.`
+          );
+        }
+        await c.query("UPDATE ofertas SET cantidad_disponible = cantidad_disponible - $1 WHERE oferta_id = $2", [pedida, origen.origen_id]);
+      } else if (estado === "Cancelado" && trato.estado_trato === "EnProceso") {
+        await c.query("UPDATE ofertas SET cantidad_disponible = cantidad_disponible + $1 WHERE oferta_id = $2", [pedida, origen.origen_id]);
+      }
+    }
     await c.query("UPDATE tratos_cerrados SET estado_trato = $1 WHERE trato_id = $2", [estado, tratoId]);
     const contraparteId = trato.proveedor_id === usuarioId ? trato.emprendedor_id : trato.proveedor_id;
     const lote = loteDelTrato(trato.descripcion_resumen);

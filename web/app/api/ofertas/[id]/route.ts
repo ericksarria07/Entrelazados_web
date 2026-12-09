@@ -6,6 +6,7 @@ import { enTransaccion } from "@/lib/db";
 import { avisarRebaja } from "@/lib/favoritos";
 import { MAX_FOTOS, borrarFotos, guardarFotos, leerArchivos, revisarArchivos, validarFotos } from "@/lib/fotos";
 import { ErrorHttp, json, leerFormulario, ruta } from "@/lib/http";
+import { leerDisponible } from "@/lib/compras-reglas";
 import { eliminarOferta, mensajeOfertaBorrada, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
 import { limite } from "@/lib/limites";
 import { exigirRoles, exigirSesion } from "@/lib/sesion";
@@ -47,6 +48,8 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
   if (!ofertaId) throw noEsTuya;
   const datos = validarOferta(campos);
   if ("error" in datos) throw new ErrorHttp(400, datos.error);
+  const cantidad = leerDisponible(campos.cantidadDisponible);
+  if ("error" in cantidad) throw new ErrorHttp(400, cantidad.error);
   const fotos = await leerArchivos(archivos);
   const errorFotos = validarFotos(fotos);
   if (errorFotos) throw new ErrorHttp(400, errorFotos);
@@ -81,9 +84,9 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       urlsNuevas = await guardarFotos(fotos);
       await c.query(
         `UPDATE ofertas SET titulo_material = $1, descripcion = $2, categoria_id = $3, precio = $4,
-                            unidad_medida = $5
+                            unidad_medida = $5, cantidad_disponible = CASE WHEN $7 THEN $8::numeric ELSE cantidad_disponible END
          WHERE oferta_id = $6`,
-        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, ofertaId]
+        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, ofertaId, cantidad.disponible !== undefined, cantidad.disponible ?? null]
       );
       if (antiguasQuedan.length !== antiguas.length) {
         await c.query("UPDATE ofertas SET fotos = $1 WHERE oferta_id = $2", [JSON.stringify(antiguasQuedan), ofertaId]);

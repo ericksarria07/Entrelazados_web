@@ -121,6 +121,7 @@ html[data-tema="oscuro"] .caja-ia .titulo-ia { color: #f2cf6b; }
 html[data-tema="oscuro"] .caja-ia p { color: #d9c79a; }
 html[data-tema="oscuro"] .resultado-ia.error { background: #3a1f1f; color: #ffb3b3; border-color: #7a3434; }
 html[data-tema="oscuro"] .badge-verified { background: #12324a; color: #9fd3ff; }
+html[data-tema="oscuro"] .badge-agotada { background: #4a1c18; color: #ffb4ab; }
 html[data-tema="oscuro"] .auction-timer { background: #3a2219; border-color: #6b3a2a; color: #f2a98a; }
 html[data-tema="oscuro"] .auction-timer.pronto { background: #b5562f; color: #fff; }
 html[data-tema="oscuro"] .btn-fav[aria-pressed="true"] { background: #4a2219; border-color: #8a3d2d; }

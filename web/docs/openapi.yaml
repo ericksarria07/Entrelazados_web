@@ -534,11 +534,35 @@ paths:
         "403": { $ref: "#/components/responses/SinPermiso" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
         "409":
-          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido o cambió el precio (trae `precio`)
+          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido, cambió el precio (trae `precio`), está agotada (trae `agotada`) o pide más de lo que queda (trae `disponible`)
           content:
             application/json:
-              schema: { type: object, properties: { message: { type: string }, precio: { type: number } } }
+              schema: { type: object, properties: { message: { type: string }, precio: { type: number }, agotada: { type: boolean }, disponible: { type: number } } }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/ofertas/{id}/agotada:
+    put:
+      tags: [Ofertas]
+      summary: Marcar como agotada o volver a vender
+      description: Solo su proveedor. Agotada no recibe solicitudes de compra nuevas; las que ya tiene siguen.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [agotada], properties: { agotada: { type: boolean } } }
+      responses:
+        "200":
+          description: Cambiada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, agotada: { type: boolean }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
 
   # ------------------------------------------------------------------ SUBASTAS
   /api/subastas:
@@ -2050,6 +2074,7 @@ components:
         unidad: { type: string, maxLength: 30, example: pie² }
         categoriaId: { type: integer, example: 1 }
         subasta: { type: boolean, default: true, description: Abrir también su subasta de 7 días (solo al publicar) }
+        cantidadDisponible: { type: string, description: "Opcional, de 0 a 100000 con 2 decimales. Vacía = sin indicar; al editar, si no se envía, queda como estaba", example: "40" }
         fotos:
           type: array
           maxItems: 5
@@ -2086,6 +2111,8 @@ components:
         TotalCalificaciones: { type: integer }
         ConPujas: { type: boolean, description: "Su subasta abierta ya tiene pujas: no se vende directo" }
         SolicitudAbierta: { type: boolean, description: Quien mira ya solicitó comprarla }
+        CantidadDisponible: { type: [number, "null"], description: "Lo que le queda para vender; null si no lo indicó. Baja al aceptar una compra directa y vuelve si se cancela" }
+        Agotada: { type: boolean, description: Marcada como agotada o con cantidad 0. No recibe solicitudes de compra }
 
     Subasta:
       type: object

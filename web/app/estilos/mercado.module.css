@@ -398,6 +398,18 @@
     color: #0369a1;
 }
 
+.pagina :global(.badge-agotada) {
+    background-color: #fde2e1;
+    color: #8f1d14;
+}
+
+.pagina :global(.listing-quedan) {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-secundario);
+    margin-top: 2px;
+}
+
 .pagina :global(.badge-mat) {
     background-color: var(--bg-main);
     color: var(--color-secundario);

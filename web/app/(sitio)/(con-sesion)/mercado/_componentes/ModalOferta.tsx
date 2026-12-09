@@ -46,7 +46,7 @@ function reducirFoto(archivo: File): Promise<Blob> {
 }
 
 type FotoNueva = { blob: Blob; url: string };
-const VACIO = { titulo: "", descripcion: "", precio: "", unidad: "", categoriaId: "" };
+const VACIO = { titulo: "", descripcion: "", precio: "", unidad: "", categoriaId: "", cantidad: "" };
 
 export default function ModalOferta({
   editando,
@@ -68,6 +68,7 @@ export default function ModalOferta({
           precio: String(parseFloat(String(editando.Precio))),
           unidad: editando.UnidadMedida,
           categoriaId: String(editando.CategoriaID),
+          cantidad: editando.CantidadDisponible == null ? "" : String(editando.CantidadDisponible),
         }
       : VACIO
   );
@@ -148,6 +149,10 @@ export default function ModalOferta({
       ofertaTitulo: !t.trim() && "Escribe el título del material.",
       ofertaPrecio: !(parseFloat(p) > 0) && "Escribe un precio mayor que 0.",
       ofertaUnidad: !unidad.trim() && "Escribe la unidad de medida.",
+      ofertaCantidad:
+        form.cantidad.trim() !== "" &&
+        !/^\d{1,6}([.,]\d{1,2})?$/.test(form.cantidad.trim()) &&
+        "Escribe un número de 0 a 100.000, con 2 decimales como máximo, o déjalo vacío.",
       ofertaCategoria: !categoriaId && "Elige una categoría.",
     });
     if (hayErrores) return;
@@ -160,6 +165,7 @@ export default function ModalOferta({
     datos.append("precio", String(parseFloat(p)));
     datos.append("unidad", unidad.trim());
     datos.append("categoriaId", String(parseInt(categoriaId)));
+    datos.append("cantidadDisponible", form.cantidad.trim());
     fotos.forEach((f, i) => datos.append("fotos", f.blob, `foto-${i + 1}.${f.blob.type === "image/webp" ? "webp" : "jpg"}`));
 
     setOcupado("guardar");
@@ -437,6 +443,29 @@ export default function ModalOferta({
             {...atributos("ofertaUnidad")}
           />
           <ErrorCampo id="ofertaUnidad" errores={errores} />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="ofertaCantidad">
+            Cantidad disponible (opcional)
+          </label>
+          <input
+            className="form-input"
+            type="text"
+            inputMode="decimal"
+            id="ofertaCantidad"
+            maxLength={9}
+            autoComplete="off"
+            placeholder="Ej. 40"
+            value={form.cantidad}
+            onChange={cambiar("cantidad")}
+            {...atributos("ofertaCantidad")}
+            {...(errores.ofertaCantidad ? {} : { "aria-describedby": "ofertaCantidadAyuda" })}
+          />
+          <p className="ayuda-form" id="ofertaCantidadAyuda">
+            En la misma unidad de medida. Baja sola al aceptar una compra; en 0 la publicación se ve agotada.
+          </p>
+          <ErrorCampo id="ofertaCantidad" errores={errores} />
         </div>
 
         <div className="form-group">
