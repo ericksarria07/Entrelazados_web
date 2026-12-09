@@ -16,6 +16,7 @@
 import { contrasenaCoincide, nuevoToken } from "@/lib/cuentas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { clavePunto } from "@/lib/distancias-reglas";
+import { borrarFotosChat } from "@/lib/fotos-chat";
 import { borrarFotos } from "@/lib/fotos";
 import { ErrorHttp } from "@/lib/http";
 import { NOMBRE_ELIMINADA, correoEliminado } from "@/lib/legal";
@@ -132,14 +133,21 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
        WHERE usuario_id = $1`,
       [yo, correoEliminado(yo), nuevoToken()]
     );
+    // Las fotos que mandó por el chat: los mensajes se conservan, las fotos no
+    const { rows: fotosChat } = await c.query<{ foto_url: string }>(
+      "UPDATE mensajes_chat m SET foto_url = NULL FROM (SELECT mensaje_id, foto_url FROM mensajes_chat WHERE remitente_id = $1 AND foto_url IS NOT NULL FOR UPDATE) v WHERE m.mensaje_id = v.mensaje_id RETURNING v.foto_url",
+      [yo]
+    );
     return {
       correo: cuenta.correo_electronico,
+      fotosChat: fotosChat.map((f) => f.foto_url),
       fotos: [...fotos.map((f) => f.foto_url), ...ofertas.flatMap((o) => leerFotosAntiguas(o.fotos)), ...(perfil?.foto_perfil_url ? [perfil.foto_perfil_url] : [])],
       habiaSubastas: activas.length > 0,
     };
   });
 
   await borrarFotos(r.fotos);
+  await borrarFotosChat(r.fotosChat);
   await revocarTiempoReal(yo);
   if (r.habiaSubastas) aTodos("subastas:cambio", { motivo: "cuenta-eliminada" });
   return r.correo;

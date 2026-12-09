@@ -79,7 +79,8 @@ export async function misDatos(usuarioId: number) {
     mensajes: await lista(
       `SELECT CASE WHEN remitente_id = $1 THEN 'enviado' ELSE 'recibido' END AS tipo,
               ${nombre("CASE WHEN remitente_id = $1 THEN destinatario_id ELSE remitente_id END")} AS "otraPersona",
-              contenido_texto AS texto, fecha_envio AS fecha
+              contenido_texto AS texto, fecha_envio AS fecha,
+              CASE WHEN foto_url IS NOT NULL THEN '/api/chat/foto/' || mensaje_id END AS foto
        FROM mensajes_chat WHERE remitente_id = $1 OR destinatario_id = $1 ORDER BY mensaje_id`
     ),
     favoritos: await lista(

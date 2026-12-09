@@ -291,7 +291,10 @@ export const mensajesChat = pgTable(
     mensajeId: id(),
     remitenteId: integer().notNull().references(() => usuarios.usuarioId),
     destinatarioId: integer().notNull().references(() => usuarios.usuarioId),
+    // Con foto puede ir vacío (lib/chat-envio.ts)
     contenidoTexto: text().notNull(),
+    // Foto privada del chat: pathname en el Blob store privado o en disco (lib/fotos-chat.ts)
+    fotoUrl: varchar({ length: 100 }),
     fechaEnvio: fecha().defaultNow(),
     esEntregado: boolean().default(false),
     fechaEntrega: fecha(),

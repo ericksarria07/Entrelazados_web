@@ -36,7 +36,7 @@ export type Foto = { nombre: string; tipo: string; buffer: Buffer };
 
 const usaBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
-export function carpetaLocal(carpeta: Carpeta = "ofertas"): string {
+export function carpetaLocal(carpeta: Carpeta | "chat" = "ofertas"): string {
   const base = process.env.UPLOADS_DIR || path.join(os.tmpdir(), "entrelazados-uploads");
   // Carpeta fuera del proyecto y solo sin Vercel Blob: que Turbopack no rastree todo el proyecto
   return path.join(path.resolve(/*turbopackIgnore: true*/ base), carpeta);

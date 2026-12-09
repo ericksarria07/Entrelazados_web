@@ -18,7 +18,8 @@ export type TipoDenuncia = "Publicacion" | "Persona" | "Conversacion";
 export type CopiaDenuncia =
   | { titulo: string; descripcion: string | null; precio: string; unidad: string }
   | { nombre: string; descripcion: string | null }
-  | { mensajes: { suyo: boolean; texto: string; fecha: string }[] };
+  // foto: dirección de la foto del mensaje (/api/chat/foto/ID), mientras exista
+  | { mensajes: { suyo: boolean; texto: string; fecha: string; foto?: string | null }[] };
 
 export type DenunciaAdmin = {
   id: number;

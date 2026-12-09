@@ -1,0 +1,1 @@
+ALTER TABLE "mensajes_chat" ADD COLUMN "foto_url" varchar(100);

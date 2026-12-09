@@ -1083,6 +1083,49 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "409": { description: Esa versión ya no es la vigente }
 
+  /api/chat/foto:
+    post:
+      tags: [Chat y Kan]
+      summary: Mandar una foto por el chat
+      description: Las mismas reglas que un mensaje (bloqueos, cuentas eliminadas, 20 por minuto) y 30 fotos por hora. La foto es privada. En Vercel, sin el Blob store privado, responde 503.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto, destinatarioId]
+              properties:
+                foto: { type: string, format: binary }
+                destinatarioId: { type: integer }
+                texto: { type: string, maxLength: 2000 }
+      responses:
+        "200": { description: Enviada }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { description: La otra persona eliminó su cuenta }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Las fotos en el chat no están configuradas }
+
+  /api/chat/foto/{id}:
+    get:
+      tags: [Chat y Kan]
+      summary: La foto de un mensaje del chat
+      description: Solo para las dos personas de la conversación y la administración. 404 si es ajena o no tiene foto.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: La imagen (JPG, PNG o WebP), con caché privada
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
   /api/cuenta/foto:
     put:
       tags: [Perfil y dashboard]

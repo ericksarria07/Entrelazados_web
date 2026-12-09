@@ -42,14 +42,19 @@ async function leerObjetivo(yo: number, b: Record<string, unknown>): Promise<Obj
   const base = { denunciadoId: u.usuario_id as number, ofertaId: null };
   if (b.tipo === "Persona") return { ...base, tipo: b.tipo, copia: { nombre: u.nombre || "Sin nombre", descripcion: u.descripcion } };
 
-  const { rows } = await pool.query<{ remitente_id: number; contenido_texto: string; fecha_envio: Date }>(
-    `SELECT remitente_id, contenido_texto, fecha_envio FROM mensajes_chat
+  const { rows } = await pool.query<{ mensaje_id: number; remitente_id: number; contenido_texto: string; fecha_envio: Date; con_foto: boolean }>(
+    `SELECT mensaje_id, remitente_id, contenido_texto, fecha_envio, foto_url IS NOT NULL AS con_foto FROM mensajes_chat
      WHERE (remitente_id = $1 AND destinatario_id = $2) OR (remitente_id = $2 AND destinatario_id = $1)
      ORDER BY mensaje_id DESC LIMIT ${MENSAJES_DENUNCIADOS}`,
     [yo, u.usuario_id]
   );
   if (!rows.length) throw new ErrorHttp(409, "Todavía no hay mensajes con esta persona. Puedes denunciarla desde su perfil.");
-  const mensajes = rows.reverse().map((m) => ({ suyo: m.remitente_id === u.usuario_id, texto: m.contenido_texto, fecha: m.fecha_envio.toISOString() }));
+  const mensajes = rows.reverse().map((m) => ({
+    suyo: m.remitente_id === u.usuario_id,
+    texto: m.contenido_texto,
+    fecha: m.fecha_envio.toISOString(),
+    foto: m.con_foto ? `/api/chat/foto/${m.mensaje_id}` : null,
+  }));
   return { ...base, tipo: b.tipo, copia: { mensajes } };
 }
 

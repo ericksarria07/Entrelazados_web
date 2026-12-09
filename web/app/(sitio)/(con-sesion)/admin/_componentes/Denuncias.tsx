@@ -21,7 +21,14 @@ function Copia({ copia, nombre }: { copia: CopiaDenuncia | null; nombre: string 
         {copia.mensajes.map((m, i) => (
           <li key={i} className={m.suyo ? "suyo" : ""}>
             <strong>{m.suyo ? nombre : "Quien denunció"}</strong> <small>{fecha(m.fecha)}</small>
-            <p>{m.texto}</p>
+            {m.texto && <p>{m.texto}</p>}
+            {m.foto && (
+              <p>
+                <a href={m.foto} target="_blank" rel="noopener noreferrer">
+                  <i className="ti ti-photo" aria-hidden="true" /> Ver la foto que envió
+                </a>
+              </p>
+            )}
           </li>
         ))}
       </ol>
