@@ -13,6 +13,7 @@
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 import type { Metadata } from "next";
 import { Source_Sans_3 } from "next/font/google";
+import AvisoCookies from "@/componentes/AvisoCookies";
 import Avisos from "@/componentes/Avisos";
 import BotonTema from "@/componentes/BotonTema";
 import Medicion from "@/componentes/Medicion";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <BotonTema />
         <Avisos />
+        <AvisoCookies />
         {process.env.VERCEL && <Medicion />}
       </body>
     </html>

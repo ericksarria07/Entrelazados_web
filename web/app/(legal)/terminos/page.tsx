@@ -37,6 +37,7 @@ export default function PaginaTerminos() {
       <ul>
         <li>Publica solo materiales que tengas y puedas vender legalmente.</li>
         <li>Describe el material de forma clara, completa y verdadera, con fotos que le correspondan.</li>
+        <li>Si indicas la cantidad disponible, mantenla al día. Cuando ya no tengas, márcala como agotada para no recibir solicitudes que no puedas cumplir.</li>
         <li>El precio va en córdobas y con los impuestos incluidos. Antes de cerrar el trato, informa el costo del envío y la fecha de entrega.</li>
         <li>Identifícate ante quien te compra y dile dónde puede reclamarte.</li>
         <li>Cumple las garantías que ofrezcas y las que exija la ley, y entrega la factura que corresponda.</li>
@@ -44,8 +45,10 @@ export default function PaginaTerminos() {
 
       <h2>5. Compras directas</h2>
       <p>
-        Cuando pides un material, envías una solicitud con la cantidad y el precio publicado. El trato queda acordado cuando el proveedor la acepta. Antes de
-        eso, puedes retirarla y el proveedor puede rechazarla. El pago y la entrega los acuerdan entre ustedes.
+        Cuando pides un material, envías una solicitud con la cantidad y el precio publicado. Si el proveedor indicó cuánto tiene, no puedes pedir más de
+        eso, y una publicación agotada no recibe solicitudes. El trato queda acordado cuando el proveedor la acepta; entonces esa cantidad se descuenta de lo
+        disponible y vuelve si el trato se cancela. Antes de eso, puedes retirarla y el proveedor puede rechazarla. El pago y la entrega los acuerdan entre
+        ustedes.
       </p>
 
       <h2>6. Subastas</h2>
@@ -67,9 +70,13 @@ export default function PaginaTerminos() {
         También puedes acudir a la Dirección General de Protección de los Derechos de las Personas Consumidoras y Usuarias (DIPRODEC).
       </p>
 
-      <h2>8. Calificaciones y mensajes</h2>
+      <h2>8. Calificaciones, mensajes y fotos</h2>
       <p>
         Al completar un trato, cada parte puede calificar a la otra. Cuenta lo que pasó de verdad y con respeto. Las calificaciones se ven en el perfil público.
+      </p>
+      <p>
+        Por el chat puedes mandar fotos de materiales, muestras o pedidos. Manda solo fotos que tengas derecho a compartir: nada de fotos de otras personas
+        sin su permiso ni de contenido sexual, violento o que humille a alguien. La foto de perfil debe ser tuya, de tu logo o de tu negocio.
       </p>
 
       <h2>9. Lo que no se permite</h2>
@@ -97,7 +104,8 @@ export default function PaginaTerminos() {
 
       <h2>11. Lo que publicas</h2>
       <p>
-        Tus textos y fotos siguen siendo tuyos. Nos permites mostrarlos en el sitio mientras estén publicados. Publica solo lo que tengas derecho a usar.
+        Tus textos y fotos siguen siendo tuyos. Nos permites mostrarlos en el sitio mientras estén publicados, también en la página de cada publicación que
+        cualquiera puede abrir y compartir. Publica solo lo que tengas derecho a usar.
       </p>
 
       <h2>12. De qué responde cada quien</h2>

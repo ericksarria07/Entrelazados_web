@@ -143,3 +143,37 @@ html[data-tema="oscuro"] select[aria-invalid="true"],
 html[data-tema="oscuro"] textarea[aria-invalid="true"] { border-color: #ff9b9b !important; }
 
 @media print { .avisos { display: none !important; } }
+
+/* AVISO DE COOKIES (componentes/AvisoCookies.tsx): abajo a la izquierda, sin tapar a Kan */
+.aviso-cookies {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 10000;
+    width: min(420px, calc(100vw - 32px));
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #3D170A;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.aviso-cookies p { margin: 0; flex: 1; }
+.aviso-cookies a { color: #ffd3b8; font-weight: 700; }
+.aviso-cookies-boton {
+    flex-shrink: 0;
+    background: #fff;
+    color: #3D170A;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.aviso-cookies-boton:focus-visible, .aviso-cookies a:focus-visible { outline: 3px solid #ffd3b8; outline-offset: 2px; }
+/* En el celular va arriba del botón del tema y de Kan */
+@media (max-width: 768px) { .aviso-cookies { bottom: 96px; } }
