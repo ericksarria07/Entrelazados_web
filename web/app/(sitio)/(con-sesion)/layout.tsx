@@ -1,12 +1,17 @@
 // Páginas que exigen sesión: sin cookie válida (vencida, cuenta suspendida o
-// eliminada) se va a /login, antes de pintar nada.
+// eliminada) se va a /login, antes de pintar nada. Si la cuenta no ha aceptado la versión vigente
+// de los términos, sale esa pantalla en lugar de la página.
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import PantallaCarga from "@/componentes/sitio/PantallaCarga";
+import { VERSION_LEGAL } from "@/lib/legal";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
+import AceptarTerminos from "./_componentes/AceptarTerminos";
 
 async function ExigirSesion({ children }: { children: React.ReactNode }) {
-  if (!(await datosDeSesionDesdeCookies())) redirect("/login");
+  const usuario = await datosDeSesionDesdeCookies();
+  if (!usuario) redirect("/login");
+  if (usuario.terminosVersion !== VERSION_LEGAL) return <AceptarTerminos yaAcepto={usuario.terminosVersion !== null} esAdmin={usuario.esAdmin} />;
   return children;
 }
 

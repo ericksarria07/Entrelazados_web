@@ -7,6 +7,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { type Cuenta, cerrarBase, crearCuenta, entrar, q, ventana } from "./ayudas";
+import { VERSION_LEGAL } from "../../lib/legal";
 
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -69,6 +70,12 @@ test.describe.serial("Accesibilidad (axe)", () => {
       await page.goto(`/chat?contacto=${contacto.id}`);
       await expect(page.locator("#btn-anteriores")).toBeAttached({ timeout: 15_000 });
       await revisar(page, `conversación del chat (${tema})`);
+      await q(`UPDATE usuarios SET terminos_version = NULL WHERE usuario_id = $1`, [cuenta.id]);
+      await page.goto("/inicio");
+      await page.click("#form-aceptar-terminos button[type=submit]");
+      await expect(page.locator("#acepta-error")).toBeVisible();
+      await revisar(page, `aceptar los términos (${tema})`);
+      await q(`UPDATE usuarios SET terminos_version = $2 WHERE usuario_id = $1`, [cuenta.id, VERSION_LEGAL]);
       await page.context().close();
     });
 

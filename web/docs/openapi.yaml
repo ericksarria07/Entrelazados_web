@@ -1033,6 +1033,29 @@ paths:
         "409": { description: "Hay algo a medias con otra persona: tratos abiertos, una subasta propia con pujas o una que va ganando" }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
 
+  /api/cuenta/terminos:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Aceptar los términos con una cuenta que ya existe
+      description: |
+        Guarda la versión aceptada y la fecha. Mientras falte, las páginas con sesión muestran la
+        pantalla de aceptación. Repetirlo con la misma versión no cambia la fecha.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: string, description: La versión que muestran /terminos y /privacidad, example: "2026-12-08" }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "409": { description: Esa versión ya no es la vigente }
+
   /api/cuenta/datos:
     get:
       tags: [Perfil y dashboard]

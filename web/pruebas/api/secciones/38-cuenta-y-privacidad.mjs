@@ -1,5 +1,6 @@
 // 37. Descargar mis datos y eliminar mi cuenta
 import { B, api, check, seccion, q } from '../contexto.mjs';
+import { VERSION_LEGAL } from '../../../lib/legal.ts';
 
 export default async function correr(ctx) {
     let r;
@@ -30,6 +31,22 @@ export default async function correr(ctx) {
     await api('POST', `/api/favoritos/${directa}`, { token: ana.token });
     await q(`UPDATE perfiles_usuarios SET latitud = 12.4321, longitud = -86.8765 WHERE usuario_id = $1`, [ana.id]);
     await q(`INSERT INTO rutas_calculadas (origen, destino, metros, segundos) VALUES ('12.4321,-86.8765', '12.1000,-86.2000', 1, 1) RETURNING metros`);
+
+    // ------------------------------------------------ aceptar los términos con una cuenta anterior
+    const aceptar = (version, u = beto) => api('POST', '/api/cuenta/terminos', { token: u?.token, body: { version } });
+    const constancia = async () => (await q(`SELECT terminos_version v, terminos_aceptados_en::text f FROM usuarios WHERE usuario_id = $1`, [beto.id]))[0];
+    const pagina = async () => (await fetch(B + '/perfil', { headers: { Cookie: 'sesion=' + beto.token } })).text();
+    await q(`UPDATE usuarios SET terminos_version = NULL, terminos_aceptados_en = NULL WHERE usuario_id = $1`, [beto.id]);
+    check('Cuenta sin aceptar: la página con sesión pide aceptar', (await pagina()).includes('id="form-aceptar-terminos"'));
+    check('Aceptar sin sesión → 401', (await aceptar(VERSION_LEGAL, null)).status === 401);
+    check('Sin versión → 400', (await aceptar(undefined)).status === 400);
+    check('Con una versión que no es la vigente → 409 y no guarda nada', (await aceptar('2020-01-01')).status === 409 && (await constancia()).v === null);
+    r = await aceptar(VERSION_LEGAL);
+    const primera = await constancia();
+    check('Aceptar guarda la versión y la fecha', r.status === 200 && primera.v === VERSION_LEGAL && !!primera.f, JSON.stringify(primera));
+    await aceptar(VERSION_LEGAL);
+    check('Repetirlo no cambia la fecha', (await constancia()).f === primera.f);
+    check('…y la página ya no lo pide', !(await pagina()).includes('id="form-aceptar-terminos"'));
 
     // ------------------------------------------------ descargar mis datos
     check('Descargar sin sesión → 401', (await api('GET', '/api/cuenta/datos')).status === 401);

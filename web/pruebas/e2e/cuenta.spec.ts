@@ -1,5 +1,5 @@
 // ==========================================================================
-// CUENTA Y PRIVACIDAD: páginas legales, descargar mis datos y eliminar mi cuenta
+// CUENTA Y PRIVACIDAD: páginas legales, aceptar los términos, descargar mis datos y eliminar mi cuenta
 // ==========================================================================
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -17,6 +17,52 @@ test.describe.serial("Cuenta y privacidad", () => {
     await expect(otra.getByRole("heading", { level: 1 })).toHaveText("Términos y condiciones");
     await expect(page.locator("#nombreNegocio")).toHaveValue("Taller a medias");
     await expect(page.locator("#acepta")).not.toBeChecked();
+  });
+
+  test("una cuenta anterior acepta los términos una vez y llega a la página que abrió", async ({ browser }) => {
+    const cuenta = await crearCuenta("Emprendedor", "Taller Anterior", 1);
+    await q(`UPDATE usuarios SET terminos_version = NULL, terminos_aceptados_en = NULL WHERE usuario_id = $1`, [cuenta.id]);
+    const p = await entrar(browser, cuenta);
+    const titulo = p.getByRole("heading", { level: 1 });
+    const enviar = p.locator("#form-aceptar-terminos button[type=submit]");
+    await p.goto("/mercado?q=cuero");
+    await expect(titulo).toHaveText("Antes de seguir, acepta los términos");
+
+    await enviar.click();
+    await expect(p.locator("#acepta-error")).toBeVisible();
+    await expect(p.locator("#acepta")).toBeFocused();
+    const [otra] = await Promise.all([p.waitForEvent("popup"), p.click("#form-aceptar-terminos a[href='/terminos']")]);
+    await expect(otra.getByRole("heading", { level: 1 })).toHaveText("Términos y condiciones");
+    await otra.close();
+
+    await p.check("#acepta");
+    await enviar.click();
+    await expect(p.locator("#form-aceptar-terminos")).toHaveCount(0);
+    await expect(p).toHaveURL(/\/mercado\?q=cuero$/);
+    await p.goto("/perfil");
+    await expect(p.locator("#profile-nombre")).toHaveText("Taller Anterior");
+
+    // Cuando cambian los términos se pide otra vez, y se puede salir sin aceptar
+    await q(`UPDATE usuarios SET terminos_version = '2020-01-01' WHERE usuario_id = $1`, [cuenta.id]);
+    await p.goto("/chat");
+    await expect(titulo).toHaveText("Cambiamos los términos");
+    await p.click("#btn-salir");
+    await p.waitForURL(/\/login/);
+    await p.context().close();
+  });
+
+  test("quien no acepta los términos puede eliminar su cuenta desde esa pantalla", async ({ browser }) => {
+    const cuenta = await crearCuenta("Emprendedor", "Taller Sin Aceptar", 1);
+    await q(`UPDATE usuarios SET terminos_version = NULL WHERE usuario_id = $1`, [cuenta.id]);
+    const p = await entrar(browser, cuenta);
+    await expect(p.locator("#form-aceptar-terminos")).toBeVisible();
+    await p.click("#btn-eliminar-cuenta");
+    await p.fill("#eliminar-contrasena", CLAVE);
+    await p.click("#form-eliminar-cuenta button[type=submit]");
+    await p.waitForURL((u) => u.pathname === "/");
+    const [fila] = await q(`SELECT eliminada_en FROM usuarios WHERE usuario_id = $1`, [cuenta.id]);
+    expect(fila.eliminada_en).not.toBeNull();
+    await p.context().close();
   });
 
   test("descargar mis datos baja un archivo con mi cuenta", async ({ browser }) => {

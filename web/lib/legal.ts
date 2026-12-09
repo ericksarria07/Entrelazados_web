@@ -1,7 +1,8 @@
 // ==========================================================================
 // TÉRMINOS, PRIVACIDAD Y CUENTAS ELIMINADAS: lo que comparten páginas y servidor.
 // Al cambiar el texto de /terminos o /privacidad, cambia también VERSION_LEGAL: es la
-// fecha que muestran las páginas y la que se guarda con cada cuenta nueva.
+// fecha que muestran las páginas y la que se guarda al aceptar. Cambiarla hace que el sitio le pida
+// aceptar otra vez a TODAS las cuentas: los términos prometen avisar antes.
 // ==========================================================================
 export const VERSION_LEGAL = "2026-12-08";
 

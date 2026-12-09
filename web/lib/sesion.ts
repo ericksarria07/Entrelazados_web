@@ -163,6 +163,8 @@ export type DatosSesion = {
   departamento: string;
   estado: string;
   esAdmin: boolean;
+  // Última versión de los términos que aceptó; null si nunca (cuentas anteriores a ellos)
+  terminosVersion: string | null;
   // Inicio y vencimiento del token (segundos): la memoria de Kan se ata al inicio
   inicio: number;
   vence: number;
@@ -172,7 +174,7 @@ export async function datosDeSesion(usuario: Usuario, token?: string | null): Pr
   const {
     rows: [fila],
   } = await obtenerPool().query(
-    `SELECT u.usuario_id, u.tipo_rol, u.estado_cuenta, u.correo_electronico,
+    `SELECT u.usuario_id, u.tipo_rol, u.estado_cuenta, u.correo_electronico, u.terminos_version,
             p.nombre_razon_social, d.nombre_departamento
      FROM usuarios u
      LEFT JOIN perfiles_usuarios p ON u.usuario_id = p.usuario_id
@@ -190,6 +192,7 @@ export async function datosDeSesion(usuario: Usuario, token?: string | null): Pr
     departamento: fila.nombre_departamento || "Managua",
     estado: fila.estado_cuenta || "Activo",
     esAdmin: usuario.esAdmin,
+    terminosVersion: fila.terminos_version,
     inicio,
     vence,
   };
