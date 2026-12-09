@@ -1,10 +1,11 @@
 // GET /api/cron/cerrar-subastas: la corrida de cada hora de Vercel Schedules (vercel.json,
 // "cerrar-subastas") cierra las subastas vencidas que nadie miró y borra los contadores
 // vencidos de los límites, las distancias de más de 90 días y las copias de las denuncias
-// revisadas hace más de 6 meses. Es un objetivo "path" (la ruta sigue siendo pública), así que
+// revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
+import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
 import { limpiarRutasViejas } from "@/lib/distancias";
@@ -20,5 +21,6 @@ export const GET = ruta(async (req) => {
   const limitesBorrados = await limpiarLimitesVencidos();
   const rutasBorradas = await limpiarRutasViejas();
   const copiasBorradas = await limpiarCopiasViejas();
-  return json({ cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas });
+  const avisosChat = await avisarMensajesSinLeer(urlPublica(req));
+  return json({ cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

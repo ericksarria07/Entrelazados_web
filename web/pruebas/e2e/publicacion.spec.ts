@@ -43,8 +43,11 @@ test.describe.serial("Página de cada publicación", () => {
     await p.goto(`/publicacion/${ofertaId}`);
     await expect(p.locator(".publicacion-quedan")).toContainText("Quedan 12");
     // axe (WCAG 2.1 AA) en claro y oscuro: sin infracciones graves
+    // Sin transiciones: si axe mira a mitad del cambio de tema, ve colores intermedios
+    await p.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
     for (const tema of ["claro", "oscuro"]) {
       await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema);
+      await p.waitForTimeout(300);
       const { violations } = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       const graves = violations.filter((v) => v.impact === "critical" || v.impact === "serious");
       expect(graves.map((v) => `${tema}: ${v.id} ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary ?? ""}`).join(", ")}`)).toEqual([]);

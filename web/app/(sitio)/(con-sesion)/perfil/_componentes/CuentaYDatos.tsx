@@ -1,5 +1,5 @@
 "use client";
-// "Tu cuenta y tus datos": cambiar la contraseña (CambiarClave.tsx), descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
+// "Tu cuenta y tus datos": el aviso por correo de mensajes sin leer (AvisosCorreo.tsx), cambiar la contraseña (CambiarClave.tsx), descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
 // Eliminar se abre ahí mismo, dice qué se borra y qué se conserva, y pide la contraseña.
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -8,11 +8,12 @@ import { api, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { avisar, avisarAlLlegar } from "@/lib/cliente/avisos";
 import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { cerrarSesion } from "@/lib/cliente/sesion";
+import AvisosCorreo from "./AvisosCorreo";
 import CambiarClave from "./CambiarClave";
 
 const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
 
-export default function CuentaYDatos({ puedeEliminar }: { puedeEliminar: boolean }) {
+export default function CuentaYDatos({ puedeEliminar, avisosChat }: { puedeEliminar: boolean; avisosChat?: boolean }) {
   const [descargando, setDescargando] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [contrasena, setContrasena] = useState("");
@@ -79,6 +80,7 @@ export default function CuentaYDatos({ puedeEliminar }: { puedeEliminar: boolean
         Puedes descargar una copia de todo lo que guardamos de ti. En la <Link href="/privacidad">política de privacidad</Link> explicamos para qué lo
         usamos.
       </p>
+      {avisosChat !== undefined && <AvisosCorreo inicial={avisosChat} />}
       <div className="cuenta-botones">
         <CambiarClave />
       </div>

@@ -662,6 +662,31 @@
     margin-bottom: 6px;
 }
 
+.pagina :global(.casilla-aviso) {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 4px 0 14px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.pagina :global(.casilla-aviso input) {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--color-principal);
+    flex-shrink: 0;
+}
+
+.pagina :global(.casilla-aviso small) {
+    display: block;
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 2px;
+}
+
 .pagina :global(.cambiar-clave) {
     margin-top: 4px;
     padding: 18px;

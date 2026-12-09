@@ -197,7 +197,7 @@ export default async function PaginaPerfil() {
                   </div>
                 )}
               </EditarPerfil>
-              <CuentaYDatos puedeEliminar={!esAdmin} />
+              <CuentaYDatos puedeEliminar={!esAdmin} avisosChat={data.AvisosChatCorreo !== false} />
             </div>
           </div>
         </main>

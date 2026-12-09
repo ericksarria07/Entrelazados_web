@@ -71,6 +71,13 @@
       "when": 1796796939959,
       "tag": "0009_cantidad_disponible",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796802027330,
+      "tag": "0010_avisos_chat",
+      "breakpoints": true
     }
   ]
 }
