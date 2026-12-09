@@ -351,14 +351,14 @@ paths:
   /api/cron/cerrar-subastas:
     get:
       tags: [Subastas]
-      summary: Cierre diario de las subastas vencidas (cron de Vercel)
-      description: Lo llama Vercel Schedules cada hora con `Authorization Bearer <CRON_SECRET>`. Sin ese secreto responde 401.
+      summary: Corrida de cada hora (Vercel Schedules)
+      description: Lo llama Vercel Schedules cada hora con `Authorization Bearer <CRON_SECRET>`. Cierra las subastas vencidas, hace limpieza y manda los correos de mensajes sin leer. Sin ese secreto responde 401.
       responses:
         "200":
           description: Cuántas subastas cerró
           content:
             application/json:
-              schema: { type: object, properties: { cerradas: { type: integer, example: 2 }, limitesBorrados: { type: integer, example: 14, description: "Contadores vencidos de los límites de intentos que se borraron" } } }
+              schema: { type: object, properties: { cerradas: { type: integer, example: 2 }, limitesBorrados: { type: integer, example: 14, description: "Contadores vencidos de los límites de intentos que se borraron" }, avisosChat: { type: integer, description: "Correos de mensajes sin leer enviados" }, avisosChatSinCorreo: { type: array, items: { type: integer }, description: "Solo sin correo configurado: a quiénes se habría avisado" } } }
         "401":
           description: Falta el secreto del cron o no coincide
 
@@ -1082,6 +1082,26 @@ paths:
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "409": { description: Esa versión ya no es la vigente }
+
+  /api/cuenta/avisos:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Correo por mensajes sin leer
+      description: Enciende o apaga el correo que avisa de mensajes del chat sin leer desde hace más de 1 hora (como mucho uno al día, sin el texto).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [chatPorCorreo], properties: { chatPorCorreo: { type: boolean } } }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, chatPorCorreo: { type: boolean }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
 
   /api/cuenta/contrasena:
     put:

@@ -95,6 +95,20 @@ test.describe.serial("Cuenta y privacidad", () => {
     await p.context().close();
   });
 
+  test("apagar el correo por mensajes sin leer se guarda", async ({ browser }) => {
+    const cuenta = await crearCuenta("Emprendedor", "Taller Avisos Correo", 1);
+    const p = await entrar(browser, cuenta);
+    await p.goto("/perfil");
+    const casilla = p.getByRole("checkbox", { name: /Avisarme por correo si tengo mensajes sin leer/ });
+    await expect(casilla).toBeChecked();
+    await casilla.uncheck();
+    await expect(p.locator(".aviso", { hasText: "Ya no te avisaremos" })).toBeVisible();
+    await expect.poll(async () => (await q<{ a: boolean }>("SELECT avisos_chat_correo AS a FROM usuarios WHERE usuario_id = $1", [cuenta.id]))[0].a).toBe(false);
+    await p.reload();
+    await expect(casilla).not.toBeChecked();
+    await p.context().close();
+  });
+
   test("descargar mis datos baja un archivo con mi cuenta", async ({ browser }) => {
     const cuenta = await crearCuenta("Emprendedor", "Taller Descarga", 1);
     const p = await entrar(browser, cuenta);

@@ -72,6 +72,10 @@ export const usuarios = pgTable(
     terminosAceptadosEn: fecha(),
     // Cuenta eliminada por su dueño: la fila queda sin datos personales (lib/eliminar-cuenta.ts)
     eliminadaEn: fecha(),
+    // Correo si tiene mensajes del chat sin leer desde hace 1 hora (lib/avisos-chat.ts). Se apaga en Mi perfil
+    avisosChatCorreo: boolean().notNull().default(true),
+    // Último de esos correos: como mucho uno al día, y solo por mensajes llegados después
+    ultimoAvisoChat: fecha(),
   },
   (t) => [
     check("usuarios_tipo_rol_check", sql`${t.tipoRol} IN ('Proveedor', 'Emprendedor', 'Administrador', 'Admin')`),
