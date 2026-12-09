@@ -4,7 +4,7 @@
 // fecha que muestran las páginas y la que se guarda al aceptar. Cambiarla hace que el sitio le pida
 // aceptar otra vez a TODAS las cuentas: los términos prometen avisar antes.
 // ==========================================================================
-export const VERSION_LEGAL = "2026-12-23";
+export const VERSION_LEGAL = "2026-12-09";
 
 // Quién responde por el sitio (la Ley 787, art. 7, pide identidad y domicilio). Sale de
 // variables para no dejarlo en el repositorio; se lee al compilar: si cambia, hay que volver
