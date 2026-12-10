@@ -61,4 +61,17 @@ test.describe.serial("Página de cada publicación", () => {
     await expect(p.locator("#compraQuedan")).toHaveText("Quedan 12", { timeout: 20_000 });
     await ctx.close();
   });
+
+  test("?volver= con un truco para ir a otro sitio: después de entrar se queda en EntreLazados", async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    // %09 es un tab: el navegador lo borra y "/\t/ejemplo.com" se volvería "//ejemplo.com"
+    await p.goto("/login?volver=/%09/ejemplo.com");
+    await p.fill("#login-email", comprador.email);
+    await p.fill("#login-password", CLAVE);
+    await p.click("#btn-submit-login");
+    await expect(p).toHaveURL(/\/inicio(\?|$)/, { timeout: 20_000 });
+    expect(new URL(p.url()).host).toBe(new URL(test.info().project.use.baseURL!).host);
+    await ctx.close();
+  });
 });

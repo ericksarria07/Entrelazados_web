@@ -2,9 +2,9 @@
 // los datos que guarda la página (id, nombre, rol...) y cuándo vence. El token ya no va en el
 // cuerpo: JavaScript de la página no puede leerlo (ROADMAP 2.1).
 // Solo los intentos fallidos gastan el límite de LIMITE_LOGIN.
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
-import { after } from "next/server";
 import { rondasBcrypt } from "@/lib/config";
 import { contrasenaCoincide, esHashBcrypt } from "@/lib/cuentas";
 import { obtenerPool } from "@/lib/db";
@@ -13,22 +13,33 @@ import { ipDe, limite } from "@/lib/limites";
 import { COOKIE_SESION, fechasDelToken, firmarToken, opcionesCookieSesion } from "@/lib/sesion";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
 
+// Dos límites de intentos fallidos: por IP y por cuenta. El de la cuenta frena a quien prueba
+// contraseñas contra un mismo correo desde muchas IPs. Su clave es un hash del correo (no se
+// guarda el correo en limites_uso ni en los registros) y cuenta igual exista o no la cuenta,
+// para que la respuesta no revele qué correos están registrados.
 export const POST = ruta(async (req) => {
-  const intentos = limite("login", ipDe(req));
-  await intentos.comprobar();
+  const b = await leerCuerpo(req);
+  const porIp = limite("login", ipDe(req));
+  const correo = textoLimpio(b.email).toLowerCase();
+  const porCuenta = correo ? limite("loginCuenta", claveDeCorreo(correo)) : null;
+  await porIp.comprobar();
+  await porCuenta?.comprobar();
   try {
-    return await iniciarSesion(req);
+    return await iniciarSesion(b);
   } catch (err) {
-    await intentos.sumarFallo();
+    await porIp.sumarFallo();
+    // Solo la contraseña equivocada cuenta contra la cuenta (no un correo mal escrito ni el 403)
+    if (err instanceof ErrorHttp && err.status === 401) await porCuenta?.sumarFallo();
     throw err;
   }
 });
 
+const claveDeCorreo = (correo: string) => createHash("sha256").update(correo).digest("hex").slice(0, 32);
+
 let hashFalso: Promise<string> | undefined;
 const hashDeMentira = () => (hashFalso ??= bcrypt.hash("cuenta-que-no-existe", rondasBcrypt));
 
-async function iniciarSesion(req: Request) {
-  const b = await leerCuerpo(req);
+async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
   const emailLimpio = textoLimpio(b.email);
   const passIngresada = b.password || b.contrasena;
 
@@ -57,24 +68,16 @@ async function iniciarSesion(req: Request) {
   }
 
   const hashGuardado: string = usuario.contrasena_hash || "";
-  const cifrada = esHashBcrypt(hashGuardado);
-  // Compatibilidad: las cuentas antiguas tienen la contraseña en texto plano.
-  // Si coincide, se cifra con bcrypt en ese momento (migración automática).
+  // Solo hashes bcrypt. Si lo guardado no lo es (nunca debería pasar), se compara igual contra el
+  // hash de mentira para que tarde lo mismo, y se rechaza.
+  if (!esHashBcrypt(hashGuardado)) {
+    await bcrypt.compare(String(passIngresada), await hashDeMentira());
+    throw incorrecto;
+  }
   if (!(await contrasenaCoincide(String(passIngresada), hashGuardado))) throw incorrecto;
 
   if ((usuario.estado_cuenta || "").toLowerCase() === "suspendido") {
     throw new ErrorHttp(403, "Tu cuenta ha sido suspendida por el administrador.");
-  }
-
-  if (!cifrada) {
-    after(() =>
-      bcrypt
-        .hash(String(passIngresada), rondasBcrypt)
-        .then((nuevoHash) =>
-          pool.query("UPDATE usuarios SET contrasena_hash = $1 WHERE usuario_id = $2", [nuevoHash, usuario.usuario_id])
-        )
-        .catch((err) => console.error("⚠️ No se pudo migrar la contraseña a bcrypt:", err.message))
-    );
   }
 
   // Cuenta nueva que todavía no abrió el enlace de confirmación

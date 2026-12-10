@@ -1,12 +1,13 @@
 // 23. Correos inválidos y confirmación por el admin
 // Portada de backend/pruebas/pruebas_api.js (Express + MySQL) a Next.js + Postgres.
 // Las llamadas a la API no cambian: el JSON que esperan es el contrato que usan las páginas.
+import bcrypt from 'bcryptjs';
 import { api, check, seccion, q } from '../contexto.mjs';
 
 export default async function correr(ctx) {
     let r;
     seccion('23. Correos inválidos y confirmación por el admin');
-    const roto = await q(`INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol) VALUES ('roto@gmail', 'clave_rota', 'Emprendedor') RETURNING usuario_id`);
+    const roto = await q(`INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol) VALUES ('roto@gmail', $1, 'Emprendedor') RETURNING usuario_id`, [bcrypt.hashSync('clave_rota', 10)]);
     await q(`INSERT INTO perfiles_usuarios (usuario_id, nombre_razon_social, telefono_whatsapp, departamento_id) VALUES ($1, 'Taller Roto', '88882222', 1) RETURNING perfil_id`, [roto.insertId]);
     r = await ctx.login('roto@gmail', 'clave_rota');
     check('Una cuenta con correo sin ".com" no puede entrar (400)', r.status === 400);

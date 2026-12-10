@@ -9,6 +9,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { avisarAlLlegar, confirmar, informar } from "@/lib/cliente/avisos";
 import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
+import { rutaParaVolver } from "@/lib/volver-reglas";
 import {
   cerrarSesion,
   type DatosLogin,
@@ -21,11 +22,10 @@ import {
 
 // Al cambiar de sesión se navega completo (no con el router del cliente): así ninguna
 // página guardada de cuando no había sesión (que manda a /login) se reutiliza.
-// ?volver=/publicacion/12: después de entrar vuelve a esa página. Solo rutas propias
-// ("/algo", nunca "//otro-sitio" ni "https://..."), para no servir de redirección abierta.
+// ?volver=/publicacion/12: después de entrar vuelve a esa página. Solo rutas del propio sitio
+// (lib/volver-reglas.ts), para no servir de redirección abierta.
 function volverA(): string | null {
-  const v = new URLSearchParams(window.location.search).get("volver");
-  return v && /^\/(?![/\\])/.test(v) ? v : null;
+  return rutaParaVolver(new URLSearchParams(window.location.search).get("volver"), window.location.origin);
 }
 
 function irAlInicio(rol: string, reemplazar = false) {

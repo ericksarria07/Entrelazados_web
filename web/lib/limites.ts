@@ -6,6 +6,7 @@
 // de una ventana de tiempo. Al pasarse responde 429 "Demasiados intentos"
 // hasta que la ventana termina. Los valores se cambian con variables de entorno:
 //   LIMITE_LOGIN          intentos FALLIDOS de login por IP cada 15 min (10)
+//   LIMITE_LOGIN_CUENTA   contraseñas equivocadas por cuenta (correo) cada hora (20)
 //   LIMITE_REGISTRO       cuentas nuevas por IP cada hora                (5)
 //   LIMITE_RECUPERACION   solicitudes de recuperación por IP cada 15 min (5)
 //   LIMITE_KAN_MINUTO     preguntas a Kan por usuario cada minuto       (10)
@@ -42,6 +43,8 @@ function numeroEnv(nombre: string, porDefecto: number): number {
 
 const DEFINICIONES = {
   login: { ventanaMs: 15 * MINUTO, env: "LIMITE_LOGIN", porDefecto: 10, mensaje: "Demasiados intentos fallidos de inicio de sesión." },
+  // La clave es un hash del correo (app/api/login/route.ts): mismo mensaje que el de la IP
+  loginCuenta: { ventanaMs: 60 * MINUTO, env: "LIMITE_LOGIN_CUENTA", porDefecto: 20, mensaje: "Demasiados intentos fallidos de inicio de sesión." },
   registro: { ventanaMs: 60 * MINUTO, env: "LIMITE_REGISTRO", porDefecto: 5, mensaje: "Se crearon demasiadas cuentas desde esta conexión." },
   recuperacion: { ventanaMs: 15 * MINUTO, env: "LIMITE_RECUPERACION", porDefecto: 5, mensaje: "Demasiadas solicitudes para recuperar la contraseña." },
   // Por usuario (la clave es `u${usuario.id}`)

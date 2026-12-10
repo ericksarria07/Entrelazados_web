@@ -13,6 +13,9 @@ const LECTURAS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export function proxy(req: NextRequest) {
   if (LECTURAS.has(req.method)) return NextResponse.next();
+  // Segunda barrera: el navegador marca las peticiones que vienen de otro sitio, aunque no
+  // mande Origin. curl, scripts y las pruebas no mandan este encabezado y siguen pasando.
+  if (req.headers.get("sec-fetch-site") === "cross-site") return rechazar();
   const origen = req.headers.get("origin");
   if (!origen) return NextResponse.next();
 
@@ -25,11 +28,11 @@ export function proxy(req: NextRequest) {
   }
   if (host && hostOrigen === host) return NextResponse.next();
 
-  return NextResponse.json(
-    { message: "Petición rechazada: viene de otro sitio." },
-    { status: 403, headers: { "Cache-Control": "no-store" } }
-  );
+  return rechazar();
 }
+
+const rechazar = () =>
+  NextResponse.json({ message: "Petición rechazada: viene de otro sitio." }, { status: 403, headers: { "Cache-Control": "no-store" } });
 
 export const config = {
   // /registro está fuera de /api (lo pide así el formulario de /unirse), pero también es una escritura

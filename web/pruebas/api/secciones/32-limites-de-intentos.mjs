@@ -14,11 +14,32 @@ export default async function correr(ctx) {
         }
         return { intentos: null, resp: null };
     };
-    let limite = await hasta429(() => ctx.login('noexiste@prueba.com', 'Equivocada1'), 40);
+    // Un correo distinto en cada intento: así lo frena el límite por IP, no el de la cuenta
+    let limite = await hasta429((i) => ctx.login(`noexiste${i}@prueba.com`, 'Equivocada1'), 40);
     check('Login: tras varios intentos fallidos responde 429', limite.intentos !== null && limite.intentos <= 31, `intentos=${limite.intentos}`);
     check('…con un mensaje claro y cuánto esperar', limite.resp && /Demasiados intentos fallidos/.test(limite.resp.data.message) && limite.resp.data.reintentarEnSegundos > 0, JSON.stringify(limite.resp && limite.resp.data));
     r = await ctx.login('emp1@prueba.com', 'Clave123');
     check('…y mientras dure el bloqueo tampoco deja probar más contraseñas', r.status === 429);
+
+    // Límite por cuenta (LIMITE_LOGIN_CUENTA=6 en las pruebas): frena a quien prueba contraseñas
+    // contra un mismo correo desde muchas IPs. Cada intento llega desde una IP distinta.
+    const desde = (ip, email, password) => api('POST', '/api/login', { headers: { 'x-real-ip': ip }, body: { email, password } });
+    await ctx.reg('bloqueo.cuenta@prueba.com', 'Emprendedor');
+    await q(`UPDATE usuarios SET correo_verificado = true WHERE correo_electronico = 'bloqueo.cuenta@prueba.com'`);
+    const fallos = [];
+    for (let i = 1; i <= 6; i++) fallos.push((await desde(`10.20.0.${i}`, 'bloqueo.cuenta@prueba.com', 'Equivocada1')).status);
+    r = await desde('10.20.0.7', 'bloqueo.cuenta@prueba.com', 'Clave123');
+    check('Login por cuenta: 6 contraseñas equivocadas desde 6 IPs y la 7.ª IP, aun con la contraseña correcta → 429', fallos.every((x) => x === 401) && r.status === 429 && /Demasiados intentos fallidos/.test(r.data?.message), JSON.stringify([fallos, r]));
+    const fallosFalsa = [];
+    for (let i = 1; i <= 6; i++) fallosFalsa.push((await desde(`10.21.0.${i}`, 'nadie.bloqueo@prueba.com', 'Equivocada1')).status);
+    const falsa = await desde('10.21.0.7', 'nadie.bloqueo@prueba.com', 'Equivocada1');
+    check('…un correo que no existe responde igual (no revela qué cuentas existen)', fallosFalsa.every((x) => x === 401) && falsa.status === 429 && falsa.data?.message === r.data?.message, JSON.stringify([fallosFalsa, falsa]));
+    r = await desde('10.20.0.8', 'emp1@prueba.com', 'Clave123');
+    check('…el bloqueo es por cuenta: otra cuenta entra sin problema', r.status === 200, JSON.stringify(r));
+    r = await desde('10.20.0.9', 'Bloqueo.Cuenta@Prueba.com', 'Clave123');
+    check('…mayúsculas en el correo no lo esquivan', r.status === 429, JSON.stringify(r));
+    const claves = await q(`SELECT clave FROM limites_uso WHERE clave LIKE 'loginCuenta:%'`);
+    check('…y el correo no queda guardado en los contadores (solo un hash)', claves.length >= 2 && claves.every((c) => !String(c.clave ?? c.Clave).includes('@')), JSON.stringify(claves));
 
     limite = await hasta429(() => api('POST', '/api/chat/ia', { token: ctx.e1.token, body: { mensajeUsuario: 'hola' } }), 15);
     check('Kan: más de 10 preguntas por minuto del mismo usuario → 429', limite.intentos !== null && limite.intentos <= 11, `intentos=${limite.intentos}`);
