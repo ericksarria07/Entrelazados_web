@@ -28,6 +28,24 @@ export default async function correr(ctx) {
     check('Subastas por páginas', r.data.total === subastasAbiertas && r.data.datos.length === Math.min(1, subastasAbiertas), JSON.stringify(r.data));
     r = await api('GET', '/api/subastas?pagina=1&q=badana');
     check('Buscar subastas por texto', r.data.total === 1 && r.data.datos[0].SubastaID === ctx.subEditar, JSON.stringify(r.data));
+
+    // Búsqueda por palabras (lib/busqueda-reglas.ts): cada palabra en el título, la descripción o la categoría
+    const incluye = (lista, campo, id) => lista.some(x => x[campo] === id);
+    r = await api('GET', '/api/ofertas?pagina=1&q=' + encodeURIComponent('revisada  BADANA'));
+    check('Buscar palabras en otro orden encuentra la publicación', r.data.total === 1 && r.data.datos[0].OfertaID === ctx.ofEditar, JSON.stringify(r.data.total));
+    r = await api('GET', '/api/ofertas?pagina=1&q=' + encodeURIComponent('badana de caprino'));
+    check('…una palabra puede estar en la categoría («de» no cuenta)', incluye(r.data.datos, 'OfertaID', ctx.ofEditar) && r.data.datos.every(o => o.CategoriaID === 2), JSON.stringify(r.data.total));
+    const { Descripcion: descripcionAntes } = (await q(`SELECT descripcion FROM ofertas WHERE oferta_id = $1`, [ctx.ofEditar]))[0];
+    await q(`UPDATE ofertas SET descripcion = 'Ideal para forros de bolsos' WHERE oferta_id = $1`, [ctx.ofEditar]);
+    r = await api('GET', '/api/ofertas?pagina=1&q=' + encodeURIComponent('forros badana'));
+    check('…o en la descripción', r.data.total === 1 && r.data.datos[0].OfertaID === ctx.ofEditar, JSON.stringify(r.data.total));
+    r = await api('GET', '/api/subastas?pagina=1&q=' + encodeURIComponent('forros caprino'));
+    check('Subastas: buscar en la descripción de su publicación y en la categoría', r.data.total === 1 && r.data.datos[0].SubastaID === ctx.subEditar, JSON.stringify(r.data.total));
+    await q(`UPDATE ofertas SET descripcion = $2 WHERE oferta_id = $1`, [ctx.ofEditar, descripcionAntes]);
+    r = await api('GET', '/api/ofertas?pagina=1&q=' + encodeURIComponent('badana zzpalabrainexistente'));
+    check('Si una palabra no aparece en ningún lado, no hay resultados', r.status === 200 && r.data.total === 0, JSON.stringify(r.data.total));
+    r = await api('GET', '/api/ofertas?q=badana');
+    check('…y sin ?pagina la búsqueda también responde la lista', r.status === 200 && Array.isArray(r.data) && incluye(r.data, 'OfertaID', ctx.ofEditar));
     const totalUsuarios = (await q(`SELECT count(*)::int n FROM usuarios`))[0].n;
     r = await api('GET', '/api/admin/usuarios?pagina=1&porPagina=2', { token: ctx.admin.token });
     check('Admin: usuarios por páginas', r.data.total === totalUsuarios && r.data.datos.length === 2, JSON.stringify(r.data && r.data.total));

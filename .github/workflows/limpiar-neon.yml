@@ -1,0 +1,70 @@
+# ==========================================================================
+# BORRAR LA RAMA DE NEON DE UNA VISTA PREVIA AL CERRAR SU PR
+#
+# La integración Neon ↔ Vercel crea una rama de base de datos "preview/<rama de git>" por cada
+# vista previa. El plan gratis permite unas 10 ramas, y al llenarse las vistas previas fallan
+# (500/503). Al cerrar un PR (mezclado o no), este workflow borra SOLO su rama preview/<rama>.
+# Nunca borra:
+#   - una rama cuyo nombre no empiece con "preview/";
+#   - la rama por defecto ni una protegida;
+#   - production (br-tiny-dream-bds8jmb9) ni pruebas (br-twilight-sea-bd7flsrt), revisadas por ID.
+# La rama de GIT no se toca (siguen hasta que su PR se revise).
+#
+# Configuración: secreto NEON_API_KEY (Neon → Account settings → API keys) y variable
+# NEON_PROJECT_ID. Sin ellos, solo avisa.
+# ==========================================================================
+name: Limpiar rama de Neon
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  limpiar:
+    name: Borrar preview/<rama> en Neon
+    # Los PRs desde forks no tienen secretos ni rama de Neon propia
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      PROYECTO: ${{ vars.NEON_PROJECT_ID }}
+      # El nombre de la rama viene del PR: va por variable de entorno, nunca pegado en el script
+      RAMA_GIT: ${{ github.event.pull_request.head.ref }}
+      PROTEGIDAS: br-tiny-dream-bds8jmb9 br-twilight-sea-bd7flsrt
+    steps:
+      - name: Borrar la rama de la vista previa
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$PROYECTO" ]; then
+            echo "::notice::Falta el secreto NEON_API_KEY o la variable NEON_PROJECT_ID: no se borra nada."
+            exit 0
+          fi
+          nombre="preview/$RAMA_GIT"
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" "$@"; }
+
+          ramas=$(api "https://console.neon.tech/api/v2/projects/$PROYECTO/branches")
+          # Coincidencia EXACTA del nombre (search de la API busca por parte del nombre)
+          rama=$(jq -c --arg n "$nombre" '[.branches[] | select(.name == $n)] | first // empty' <<< "$ramas")
+          if [ -z "$rama" ]; then
+            echo "No hay rama de Neon \"$nombre\": nada que borrar."
+            exit 0
+          fi
+          id=$(jq -r '.id' <<< "$rama")
+
+          # Revisiones antes de borrar
+          case "$(jq -r '.name' <<< "$rama")" in
+            preview/*) ;;
+            *) echo "::error::La rama no empieza con preview/: no se borra"; exit 1 ;;
+          esac
+          if [ "$(jq -r '.default' <<< "$rama")" = "true" ] || [ "$(jq -r '.protected' <<< "$rama")" = "true" ]; then
+            echo "::error::La rama es la por defecto o está protegida: no se borra"; exit 1
+          fi
+          for protegida in $PROTEGIDAS; do
+            [ "$id" = "$protegida" ] && { echo "::error::$id es production o pruebas: no se borra"; exit 1; }
+          done
+
+          api -X DELETE "https://console.neon.tech/api/v2/projects/$PROYECTO/branches/$id" > /dev/null
+          echo "✔ Borrada la rama de Neon \"$nombre\" ($id)"
