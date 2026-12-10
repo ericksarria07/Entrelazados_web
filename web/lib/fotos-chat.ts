@@ -28,8 +28,8 @@ export async function guardarFotoChat(foto: Foto): Promise<string> {
   if (token()) {
     await put(pathname, foto.buffer, { access: "private", token: token(), contentType: CONTENT_TYPE[formato], addRandomSuffix: false });
   } else {
-    await fs.promises.mkdir(carpetaLocal("chat"), { recursive: true });
-    await fs.promises.writeFile(path.join(carpetaLocal("chat"), path.basename(pathname)), foto.buffer, { flag: "wx" });
+    await fs.promises.mkdir(/*turbopackIgnore: true*/ carpetaLocal("chat"), { recursive: true });
+    await fs.promises.writeFile(/*turbopackIgnore: true*/ path.join(carpetaLocal("chat"), path.basename(pathname)), foto.buffer, { flag: "wx" });
   }
   return pathname;
 }
@@ -44,7 +44,7 @@ export async function leerFotoChat(pathname: string): Promise<{ cuerpo: Readable
     return r && r.statusCode === 200 && r.stream ? { cuerpo: r.stream, tipo } : null;
   }
   try {
-    return { cuerpo: new Uint8Array(await fs.promises.readFile(path.join(carpetaLocal("chat"), path.basename(pathname)))), tipo };
+    return { cuerpo: new Uint8Array(await fs.promises.readFile(/*turbopackIgnore: true*/ path.join(carpetaLocal("chat"), path.basename(pathname)))), tipo };
   } catch {
     return null;
   }
@@ -59,6 +59,6 @@ export async function borrarFotosChat(pathnames: (string | null)[]): Promise<voi
     return;
   }
   for (const p of validos) {
-    await fs.promises.unlink(path.join(carpetaLocal("chat"), path.basename(p))).catch(() => {});
+    await fs.promises.unlink(/*turbopackIgnore: true*/ path.join(carpetaLocal("chat"), path.basename(p))).catch(() => {});
   }
 }
