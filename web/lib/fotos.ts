@@ -39,7 +39,7 @@ const usaBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 export function carpetaLocal(carpeta: Carpeta | "chat" = "ofertas"): string {
   const base = process.env.UPLOADS_DIR || path.join(os.tmpdir(), "entrelazados-uploads");
   // Carpeta fuera del proyecto y solo sin Vercel Blob: que Turbopack no rastree todo el proyecto
-  return path.join(path.resolve(/*turbopackIgnore: true*/ base), carpeta);
+  return path.join(/*turbopackIgnore: true*/ path.resolve(/*turbopackIgnore: true*/ base), carpeta);
 }
 
 // Firma (primeros bytes) de cada formato permitido
@@ -90,8 +90,8 @@ export async function guardarFotos(fotos: Foto[], carpeta: Carpeta = "ofertas"):
         });
         urls.push(blob.url);
       } else {
-        await fs.promises.mkdir(carpetaLocal(carpeta), { recursive: true });
-        await fs.promises.writeFile(path.join(carpetaLocal(carpeta), nombre), f.buffer, { flag: "wx" });
+        await fs.promises.mkdir(/*turbopackIgnore: true*/ carpetaLocal(carpeta), { recursive: true });
+        await fs.promises.writeFile(/*turbopackIgnore: true*/ path.join(carpetaLocal(carpeta), nombre), f.buffer, { flag: "wx" });
         urls.push(prefijoLocal(carpeta) + nombre);
       }
     }
@@ -117,7 +117,7 @@ export async function borrarFotos(urls: unknown[]): Promise<void> {
     if (!carpeta) continue;
     const nombre = path.basename(url); // evita rutas como ../../index.js
     try {
-      await fs.promises.unlink(path.join(carpetaLocal(carpeta), nombre));
+      await fs.promises.unlink(/*turbopackIgnore: true*/ path.join(carpetaLocal(carpeta), nombre));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") console.error("⚠️ No se pudo borrar la foto", nombre, (err as Error).message);
     }
@@ -130,7 +130,7 @@ export async function servirFotoLocal(carpeta: Carpeta, archivo: string): Promis
   const coincide = /^[0-9a-f-]{36}\.(jpg|png|webp)$/.exec(archivo);
   if (!coincide) return new Response("No encontrado", { status: 404 });
   try {
-    const datos = await fs.promises.readFile(path.join(carpetaLocal(carpeta), archivo));
+    const datos = await fs.promises.readFile(/*turbopackIgnore: true*/ path.join(carpetaLocal(carpeta), archivo));
     return new Response(new Uint8Array(datos), {
       headers: {
         "Content-Type": CONTENT_TYPE[coincide[1] as Formato],
