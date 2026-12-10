@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import CabeceraCuenta from "@/componentes/CabeceraCuenta";
 import FormularioRegistro from "./_componentes/FormularioRegistro";
 import estilos from "./unirse.module.css";
+import ImagenFija from "@/componentes/ImagenFija";
+import { LOGO } from "@/componentes/imagenes-fijas";
 
 export const metadata: Metadata = { title: "Registro" };
 
@@ -14,8 +16,7 @@ export default function PaginaUnirse() {
 
       <main className="main-container" id="contenido-principal" tabIndex={-1}>
         <div className="register-card">
-          {/* eslint-disable-next-line @next/next/no-img-element -- tema.css le pone placa clara a img[src$="logo.png"] */}
-          <img src="/logo.png" alt="Logo EntreLazados" className="register-logo" />
+          <ImagenFija src={LOGO} alt="Logo EntreLazados" className="register-logo logo-marca" width={110} height={101} />
 
           <h2>Crear Cuenta</h2>
           <p className="subtitle">Elige tu perfil y completa el formulario para comenzar</p>

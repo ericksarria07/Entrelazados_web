@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Verificacion, { Cargando } from "./_componentes/Verificacion";
 import estilos from "./verificar.module.css";
+import ImagenFija from "@/componentes/ImagenFija";
+import { LOGO } from "@/componentes/imagenes-fijas";
 
 export const metadata: Metadata = {
   title: "Confirmar correo",
@@ -17,8 +19,7 @@ export default function PaginaVerificar() {
   return (
     <div className={estilos.pagina}>
       <main className="tarjeta" id="contenido-principal" tabIndex={-1}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- tema.css le pone placa clara a img[src$="logo.png"] */}
-        <img className="logo" src="/logo.png" alt="EntreLazados" />
+        <ImagenFija className="logo logo-marca" src={LOGO} alt="EntreLazados" width={61} height={56} />
         <Suspense fallback={<Cargando />}>
           <Verificacion />
         </Suspense>

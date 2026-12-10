@@ -20,6 +20,8 @@ import { conAnteriores, CONVERSACION_VACIA, conUltimos, type Conversacion, type 
 import FotoOferta from "@/componentes/FotoOferta";
 import { reducirFoto } from "@/lib/cliente/fotos";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
+import ImagenFija from "@/componentes/ImagenFija";
+import { POSES_KAN, type PoseKan } from "@/componentes/imagenes-fijas";
 
 type Contacto = {
   UsuarioID: number;
@@ -32,13 +34,7 @@ type Contacto = {
 };
 type MensajeKan = { texto: string; mio: boolean; hora: string };
 
-const POSES = {
-  saludando: "/randal-saludando.webp",
-  telefono: "/randal-telefono.webp",
-  dudando: "/randal-dudando.webp",
-  respondiendo: "/randal-principal.webp",
-};
-type Pose = keyof typeof POSES;
+type Pose = Exclude<PoseKan, "durmiendo">;
 
 const SEGUIMIENTO_KAN = "¿Tienes alguna otra pregunta o duda?";
 
@@ -455,8 +451,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
               onKeyDown={(e) => e.key === "Enter" && abrirKan()}
             >
               <div className="contact-avatar-side">
-                {/* eslint-disable-next-line @next/next/no-img-element -- pose de Kan en public/ */}
-                <img src="/randal-saludando.webp" alt="Kan Avatar" />
+                <ImagenFija src={POSES_KAN.saludando} alt="Kan Avatar" width={42} height={42} sizes="42px" />
               </div>
               <div style={{ overflow: "hidden", flex: 1 }}>
                 <strong
@@ -554,8 +549,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
                 </button>
                 <div className="chat-avatar-sm" id="chat-vendor-avatar">
                   {seleccion === "kan" ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- pose de Kan en public/
-                    <img src="/randal-saludando.webp" alt="Kan Avatar" />
+                    <ImagenFija src={POSES_KAN.saludando} alt="Kan Avatar" width={40} height={40} sizes="40px" />
                   ) : contacto?.FotoPerfilURL ? (
                     <FotoOferta src={contacto.FotoPerfilURL} alt="" width={40} height={40} sizes="40px" className="foto-contacto" />
                   ) : (
@@ -599,8 +593,15 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
               {/* BANNER DE POSES DE KAN */}
               {seleccion === "kan" && (
                 <div className="kan-chat-banner" id="kanChatBanner" style={{ display: "flex" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- la pose cambia con un fundido */}
-                  <img src={POSES[pose]} alt="Kan Pose" id="imgKanChatPose" style={{ opacity: poseVisible ? 1 : 0 }} />
+                  <ImagenFija
+                    src={POSES_KAN[pose]}
+                    alt="Kan Pose"
+                    id="imgKanChatPose"
+                    width={196}
+                    height={110}
+                    sizes="196px"
+                    style={{ opacity: poseVisible ? 1 : 0 }}
+                  />
                 </div>
               )}
 

@@ -18,15 +18,11 @@ import { contenidoKan, type ContextoKan } from "@/lib/cliente/kan-contenido";
 import { useUsuario } from "./ProveedorSitio";
 import "@/app/estilos/kan.css";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
+import ImagenFija from "@/componentes/ImagenFija";
+import { POSES_KAN, type PoseKan } from "@/componentes/imagenes-fijas";
 
-const POSES = {
-  saludando: "/randal-saludando.webp",
-  telefono: "/randal-telefono.webp",
-  dudando: "/randal-dudando.webp",
-  respondiendo: "/randal-principal.webp",
-  durmiendo: "/randal-durmiendo.webp",
-};
-type Pose = keyof typeof POSES;
+const POSES = POSES_KAN;
+type Pose = PoseKan;
 const MINUTOS_PARA_DORMIR = 2;
 const SEGUIMIENTO = "¿Tienes alguna otra pregunta o duda?";
 const CLAVE_GUARDADO = "kan-conversacion";
@@ -262,8 +258,7 @@ export default function Kan({ contexto = "inicio" }: { contexto?: ContextoKan })
       {/* El nombre del botón sale de su contenido: el alt de la imagen y la insignia ("1" y,
           solo para lectores de pantalla, "mensaje nuevo"). Así lo que se ve está en el nombre. */}
       <button type="button" className="kan-widget-btn" onClick={alternar}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- poses de Kan en public/, cambian al instante */}
-        <img src={imgBoton} alt="Abrir el chat de Kan" />
+        <ImagenFija src={imgBoton} alt="Abrir el chat de Kan" width={66} height={66} sizes="66px" />
         <span className="kan-badge" style={insignia ? undefined : { display: "none" }}>
           1<span className="solo-lector"> mensaje nuevo</span>
         </span>
@@ -272,8 +267,7 @@ export default function Kan({ contexto = "inicio" }: { contexto?: ContextoKan })
         <div className="kan-header">
           <div className="kan-header-info">
             <div className="kan-avatar-header">
-              {/* eslint-disable-next-line @next/next/no-img-element -- imagen decorativa de public/ */}
-              <img src={POSES.saludando} alt="" />
+              <ImagenFija src={POSES.saludando} alt="" width={42} height={42} sizes="42px" />
             </div>
             <div>
               <div className="kan-title">
@@ -287,8 +281,7 @@ export default function Kan({ contexto = "inicio" }: { contexto?: ContextoKan })
           </button>
         </div>
         <div className="kan-display-banner">
-          {/* eslint-disable-next-line @next/next/no-img-element -- la pose cambia con un fundido */}
-          <img src={POSES[poseBanner]} alt="" style={{ opacity: bannerVisible ? 1 : 0 }} />
+          <ImagenFija src={POSES[poseBanner]} alt="" width={231} height={130} sizes="231px" style={{ opacity: bannerVisible ? 1 : 0 }} />
         </div>
         <div className="kan-body" ref={cuerpo}>
           <div className="kan-msg bot">{conNegritas(contenido.saludo)}</div>
