@@ -20,9 +20,10 @@ export const nuevoToken = () => crypto.randomBytes(32).toString("hex");
 // SHA-256. Así, quien llegue a leer la base no puede usar los enlaces vigentes.
 export const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 export const esHashBcrypt = (hash: string) => /^\$2[aby]\$/.test(hash);
-// Las cuentas antiguas pueden tener la contraseña en texto plano (el login la cifra al entrar)
+// Solo hashes bcrypt. Las contraseñas en texto plano de la época de Express ya se migraron
+// (en producción no queda ninguna, revisado el 2026-12-10): una así nunca coincide.
 export const contrasenaCoincide = async (escrita: string, guardada: string) =>
-  esHashBcrypt(guardada) ? bcrypt.compare(escrita, guardada) : guardada !== "" && guardada === escrita;
+  esHashBcrypt(guardada) ? bcrypt.compare(escrita, guardada) : false;
 
 // Un correo por minuto a cada dirección. Cuenta en la tabla limites_uso (como los
 // límites de intentos), así vale para todas las instancias. false si todavía no pasó.

@@ -37,6 +37,10 @@ export default async function correr(ctx) {
     // Protección CSRF (proxy.ts)
     r = await api('POST', '/api/chat/enviar', { cookie, headers: { Origin: 'https://sitio-malo.example' }, body: { destinatarioId: ctx.e1.id, texto: 'csrf' } });
     check('Escritura con Origin de otro sitio → 403', r.status === 403, String(r.status));
+    r = await api('POST', '/api/chat/enviar', { cookie, headers: { 'Sec-Fetch-Site': 'cross-site' }, body: { destinatarioId: ctx.e1.id, texto: 'csrf sin origin' } });
+    check('Escritura marcada cross-site (sin Origin) → 403', r.status === 403, String(r.status));
+    r = await api('POST', '/api/logout', { headers: { 'Sec-Fetch-Site': 'same-origin' } });
+    check('…same-origin pasa', r.status === 200, String(r.status));
     r = await api('GET', '/api/sesion', { cookie, headers: { Origin: 'https://sitio-malo.example' } });
     check('…las lecturas no se bloquean', r.status === 200, String(r.status));
     r = await api('POST', '/api/logout', { headers: { Origin: B } });

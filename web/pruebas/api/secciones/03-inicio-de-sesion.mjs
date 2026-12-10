@@ -17,16 +17,13 @@ export default async function correr(ctx) {
     r = await ctx.login('noexiste@prueba.com', 'Clave123');
     check('Correo inexistente → 401 (mismo mensaje, no revela si existe)', r.status === 401 && r.data.message === 'Correo o contraseña incorrectos.');
     r = await ctx.login('antiguo@prueba.com', 'clave_vieja');
-    check('Usuario antiguo (texto plano) puede entrar', r.status === 200, JSON.stringify(r));
-    // La contraseña se cifra en segundo plano (after()) después de responder: se espera hasta 5 s
-    let filaAnt;
-    for (let i = 0; i < 25; i++) {
-        filaAnt = (await q(`SELECT contrasena_hash FROM usuarios WHERE correo_electronico = $1`, ['antiguo@prueba.com']))[0];
-        if (/^\$2[aby]\$/.test(filaAnt.ContrasenaHash)) break;
-        await new Promise(res => setTimeout(res, 200));
-    }
-    check('…y su contraseña se migró automáticamente a bcrypt', /^\$2[aby]\$/.test(filaAnt.ContrasenaHash), filaAnt.ContrasenaHash);
-    r = await ctx.login('antiguo@prueba.com', 'clave_vieja');
-    check('…y puede volver a entrar con la misma contraseña', r.status === 200);
+    check('Usuario antiguo (anterior a confirmar el correo) puede entrar', r.status === 200, JSON.stringify(r));
+    // Una contraseña guardada sin cifrar ya no sirve: el login solo acepta hashes bcrypt
+    r = await ctx.login('plano@prueba.com', 'clave_plana');
+    check('Contraseña guardada en texto plano → 401 (mismo mensaje)', r.status === 401 && r.data.message === 'Correo o contraseña incorrectos.', JSON.stringify(r));
+    const [plano] = await q(`SELECT contrasena_hash FROM usuarios WHERE correo_electronico = $1`, ['plano@prueba.com']);
+    check('…y no se toca lo guardado', plano.ContrasenaHash === 'clave_plana');
+    // Se borra para no cambiar los totales que cuentan las secciones siguientes (panel, estadísticas)
+    await q(`DELETE FROM usuarios WHERE correo_electronico = 'plano@prueba.com'`);
     ({ p1: ctx.p1, p2: ctx.p2, e1: ctx.e1, e2: ctx.e2, admin: ctx.admin } = sesiones);
 }

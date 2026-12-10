@@ -16,7 +16,9 @@ export const FORMATO = {
 };
 
 export async function libroNuevo(): Promise<Workbook> {
-  const modulo = (await import("exceljs")) as unknown as { default?: typeof import("exceljs"); Workbook?: typeof Workbook };
+  // La versión ya armada para el navegador: así el build nunca mete la de Node (unzipper,
+  // archiver y compañía, que solo sirven para leer y escribir archivos en el servidor)
+  const modulo = (await import("exceljs/dist/exceljs.min.js")) as unknown as { default?: typeof import("exceljs"); Workbook?: typeof Workbook };
   const ExcelJS = (modulo.Workbook ? modulo : modulo.default) as typeof import("exceljs");
   const libro = new ExcelJS.Workbook();
   libro.creator = "EntreLazados";

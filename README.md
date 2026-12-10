@@ -347,7 +347,7 @@ cp entrelazados-api/.env.example entrelazados-api/.env
 | `EMAIL_HOST`, `EMAIL_PORT` | No | Solo si usas otro servidor SMTP en lugar de Gmail |
 | `APP_URL` | No | Dirección pública del sitio para los enlaces de los correos |
 | `VERIFICAR_CORREO` | No | `1` exige confirmar el correo al registrarse, `0` no. Vacío: se exige solo si el correo está configurado |
-| `LIMITE_LOGIN`, `LIMITE_REGISTRO`, `LIMITE_KAN_MINUTO`… | No | Cambiar los límites de intentos (valores por defecto en `.env.example`) |
+| `LIMITE_LOGIN`, `LIMITE_LOGIN_CUENTA`, `LIMITE_REGISTRO`, `LIMITE_KAN_MINUTO`… | No | Cambiar los límites de intentos (valores por defecto en `.env.example`) |
 | `UPLOADS_DIR` | No | Carpeta de las fotos (por defecto `entrelazados-api/uploads`) |
 | `TRUST_PROXY` | No | `1` solo si pones nginx delante, para que los límites vean la IP real |
 | `CORS_ORIGENES` | No | Otros sitios que pueden usar la API. Vacío = solo el propio sitio |
@@ -459,6 +459,7 @@ Las instrucciones completas están en [`backend/pruebas/LEEME.md`](backend/prueb
 |---|---|
 | `@vercel/cli-config` → `zod ^4.6.7` | `@vercel/blob` 2.9.0 trae zod 4.1 (GHSA-mrhx-c7xc-m3w5) |
 | `exceljs` → `uuid ^11.1.1` | exceljs 4.4.0 pide uuid 8 (GHSA-w5hq-g745-h8pq); solo usa `v4`, que no cambió |
+| `exceljs` → `unzipper ^0.12.5`, `archiver ^7.0.1`, `glob ^15.0.3` | exceljs 4.4.0 trae unzipper 0.10 («Zip Slip», GHSA-2756-j7rr-9464), archiver 5 y glob 7. Son su parte de Node (leer y escribir zips en el servidor): el sitio no la usa, porque `lib/cliente/excel.ts` carga `exceljs/dist/exceljs.min.js`, la versión ya armada para el navegador (tipos en `web/exceljs-navegador.d.ts`). Cargar esa versión también evita que el build meta la de Node |
 
 Cuando esas librerías publiquen una versión con el arreglo, el override se puede quitar. Las 4 moderadas que quedan en `npm audit` son del esbuild viejo de `drizzle-kit`, que solo se usa en desarrollo y nunca levanta el servidor de esbuild.
 
@@ -466,7 +467,7 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 
 ## Seguridad
 
-- **Contraseñas** cifradas con bcrypt, de al menos 8 caracteres. Las cuentas antiguas en texto plano se cifran solas al iniciar sesión (en producción ya no queda ninguna). El login tarda lo mismo exista o no la cuenta, así que medir el tiempo no revela qué correos están registrados.
+- **Contraseñas** cifradas con bcrypt, de al menos 8 caracteres. Solo se aceptan hashes bcrypt: una contraseña guardada en texto plano (de la época de Express) ya no sirve para entrar; en producción no queda ninguna. El login tarda lo mismo exista o no la cuenta, así que medir el tiempo no revela qué correos están registrados.
 - **Sesiones con JWT** (8 horas). En cada petición se consulta el rol y el estado actuales, así que una cuenta suspendida pierde el acceso al instante. En la versión actual el JWT vive en una **cookie `httpOnly`** (`Secure; SameSite=Lax`): ningún script de la página puede leerlo, y `localStorage` solo guarda datos que no son secretos. El token lleva la versión de la sesión (`usuarios.version_sesion`): **cerrar sesión o restablecer la contraseña** la sube y anula los tokens anteriores, aunque alguien los haya copiado (también en los demás dispositivos). Si con el botón **Atrás** el navegador muestra una página guardada en su memoria (bfcache) y desde entonces se cerró la sesión o entró otra cuenta, la página se recarga sola (`ProveedorSitio`, evento `pageshow`). Si lo que sale de la memoria es `/login` (la copia de antes de entrar), borra la contraseña escrita y, si ya hay sesión, manda al inicio.
 - Las rutas usan el usuario del token, **nunca un id enviado por el navegador**. Solo los proveedores publican y solo los emprendedores pujan.
 - **Consultas SQL parametrizadas** contra inyección SQL. Contra XSS, React escapa el texto (la versión Express usaba `esc()`); ya no se arma HTML con `innerHTML`.
@@ -474,7 +475,9 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 - **Límites de intentos**: 10 logins fallidos cada 15 min por IP, 5 cuentas por hora, 5 recuperaciones cada 15 min, 20 solicitudes de compra por hora, 5 contraseñas equivocadas cada 15 min al eliminar la cuenta o cambiar la contraseña, 5 descargas de datos por hora, 10 denuncias al día, y Kan con 10 preguntas por minuto y 150 al día por usuario. Al pasarse, responde 429 con el tiempo de espera. Los contadores viven en la tabla `limites_uso` de Postgres: todas las instancias de Vercel cuentan juntas y un despliegue nuevo no los reinicia. La corrida de cada hora de `/api/cron/cerrar-subastas` borra los vencidos, y si la base no responde el límite no bloquea a nadie.
 - **Kan** solo responde con sesión iniciada y toma el rol del token, así nadie de fuera gasta la cuota de Gemini.
 - **Fotos**: máximo 5 por oferta y 5 MB cada una. El tipo real se comprueba por el contenido del archivo (no por la extensión) y el nombre lo pone el servidor. En producción van a Vercel Blob.
-- **Solo el propio sitio**: `web/proxy.ts` responde 403 a cualquier escritura (POST, PUT, PATCH, DELETE) a `/api/*` y a `/registro` cuyo `Origin` sea de otro sitio, y la cookie es `SameSite=Lax` (protección CSRF). En Express era CORS cerrado.
+- **Solo el propio sitio**: `web/proxy.ts` responde 403 a cualquier escritura (POST, PUT, PATCH, DELETE) a `/api/*` y a `/registro` cuyo `Origin` sea de otro sitio, o que el navegador marque como de otro sitio (`Sec-Fetch-Site: cross-site`, aunque no traiga `Origin`), y la cookie es `SameSite=Lax` (protección CSRF). En Express era CORS cerrado.
+- **Volver después de entrar** (`/login?volver=`): solo a rutas del propio sitio (`web/lib/volver-reglas.ts`). Se arma la URL y se exige el mismo origen, porque el navegador borra tabs y saltos de línea y `/<tab>/otro.com` terminaría en `//otro.com` (redirección abierta, útil para phishing).
+- **Intentos de login por cuenta**: además del límite por IP, `LIMITE_LOGIN_CUENTA` (20 contraseñas equivocadas por hora y por correo) frena a quien prueba contraseñas contra una cuenta desde muchas IPs. La clave del contador es un hash del correo, cuenta igual exista o no la cuenta (no revela cuáles existen) y responde el mismo mensaje que el de la IP.
 - Solo la carpeta `public/` es accesible desde el navegador.
 - **Encabezados de seguridad** (Next.js, en `web/next.config.ts`):
   - **CSP**: scripts solo del propio sitio, conexiones solo al sitio y a Ably, nada de iframes ni plugins (`frame-ancestors 'none'`, `object-src 'none'`).
@@ -789,7 +792,7 @@ Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api
 | `secciones.mjs` | Las 45 secciones en orden, cada una con `activa` y lo que `requiere` |
 | `secciones/NN-*.mjs` | Una sección por archivo. Comparten estado en `ctx` (sesiones, IDs) |
 | `contexto.mjs` | `api()`, `check()`, `seccion()` y `q()` (consulta directa a la base de pruebas) |
-| `semilla.mjs` | Departamentos, `admin@prueba.com` y `antiguo@prueba.com` (contraseña en texto plano) |
+| `semilla.mjs` | Departamentos, `admin@prueba.com`, `antiguo@prueba.com` y `plano@prueba.com` (contraseña guardada en texto plano, para probar que ya no entra) |
 
 **Correrlas** (desde `web/`):
 
