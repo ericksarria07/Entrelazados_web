@@ -1,5 +1,6 @@
 "use client";
-// "Tu cuenta y tus datos": el aviso por correo de mensajes sin leer (AvisosCorreo.tsx), cambiar la contraseña (CambiarClave.tsx), descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
+// "Tu cuenta y tus datos": el aviso por correo de mensajes sin leer (AvisosCorreo.tsx), cambiar la contraseña (CambiarClave.tsx),
+// la verificación en dos pasos (DosPasos.tsx), descargar todo lo que el sitio guarda de mí y eliminar mi cuenta.
 // Eliminar se abre ahí mismo, dice qué se borra y qué se conserva, y pide la contraseña.
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -10,10 +11,19 @@ import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { cerrarSesion } from "@/lib/cliente/sesion";
 import AvisosCorreo from "./AvisosCorreo";
 import CambiarClave from "./CambiarClave";
+import DosPasos, { type EstadoDosPasos } from "./DosPasos";
 
 const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
 
-export default function CuentaYDatos({ puedeEliminar, avisosChat }: { puedeEliminar: boolean; avisosChat?: boolean }) {
+export default function CuentaYDatos({
+  puedeEliminar,
+  avisosChat,
+  dosPasos,
+}: {
+  puedeEliminar: boolean;
+  avisosChat?: boolean;
+  dosPasos?: EstadoDosPasos;
+}) {
   const [descargando, setDescargando] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [contrasena, setContrasena] = useState("");
@@ -84,6 +94,7 @@ export default function CuentaYDatos({ puedeEliminar, avisosChat }: { puedeElimi
       <div className="cuenta-botones">
         <CambiarClave />
       </div>
+      {dosPasos && <DosPasos inicial={dosPasos} />}
       <div className="cuenta-botones">
         <button type="button" className="btn-perfil btn-secundario" id="btn-descargar-datos" onClick={descargar} disabled={descargando}>
           <i className="ti ti-download" aria-hidden="true" /> {descargando ? "Preparando…" : "Descargar mis datos"}

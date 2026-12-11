@@ -10,6 +10,7 @@ import GlobitoChat from "@/componentes/sitio/GlobitoChat";
 import PiePagina from "@/componentes/sitio/PiePagina";
 import comun from "@/app/estilos/comun.module.css";
 import { DEPARTAMENTOS, ubicarDepartamento } from "@/lib/departamentos";
+import { estadoDosPasos } from "@/lib/dos-pasos";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilCompleto } from "@/lib/usuarios";
 import CuentaYDatos from "./_componentes/CuentaYDatos";
@@ -33,7 +34,7 @@ function Dato({ icono, etiqueta, valor, ancho }: { icono: string; etiqueta: stri
 export default async function PaginaPerfil() {
   const sesion = await datosDeSesionDesdeCookies();
   if (!sesion) redirect("/login");
-  const data = await perfilCompleto(sesion.id);
+  const [data, dosPasos] = await Promise.all([perfilCompleto(sesion.id), estadoDosPasos(sesion.id).catch(() => null)]);
   if (!data) redirect("/login");
 
   const rol = (data.TipoRol || "").toLowerCase().trim();
@@ -196,7 +197,11 @@ export default async function PaginaPerfil() {
                   </div>
                 )}
               </EditarPerfil>
-              <CuentaYDatos puedeEliminar={!esAdmin} avisosChat={data.AvisosChatCorreo !== false} />
+              <CuentaYDatos
+                puedeEliminar={!esAdmin}
+                avisosChat={data.AvisosChatCorreo !== false}
+                dosPasos={dosPasos ?? { metodo: null, codigosRestantes: 0, correoDisponible: false, obligatoria: false }}
+              />
             </div>
           </div>
         </main>

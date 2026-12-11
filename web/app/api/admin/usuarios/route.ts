@@ -33,7 +33,7 @@ export const GET = ruta(async (req) => {
   const { rows } = await pool.query(
     `SELECT u.usuario_id AS "UsuarioID", u.correo_electronico AS "CorreoElectronico", u.tipo_rol AS "TipoRol",
             COALESCE(u.estado_cuenta, 'Activo') AS "EstadoCuenta", u.fecha_registro AS "FechaCreacion",
-            u.correo_verificado AS "CorreoVerificado",
+            u.correo_verificado AS "CorreoVerificado", u.dos_pasos_metodo AS "DosPasos",
             COALESCE(v.estado_final = 'Verificado', false) AS "ProveedorVerificado", p.nombre_razon_social AS "NombreRazonSocial",
             p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento"
      ${desde}

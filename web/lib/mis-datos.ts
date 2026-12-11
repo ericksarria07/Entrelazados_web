@@ -15,6 +15,7 @@ export async function misDatos(usuarioId: number) {
     `SELECT u.correo_electronico AS correo, u.tipo_rol AS rol, u.estado_cuenta AS estado, u.fecha_registro AS "fechaRegistro",
             u.correo_verificado AS "correoConfirmado", u.terminos_version AS "terminosVersion", u.terminos_aceptados_en AS "terminosAceptadosEn",
             u.avisos_chat_correo AS "avisosChatPorCorreo", u.ultimo_aviso_chat AS "ultimoAvisoChat",
+            u.dos_pasos_metodo AS "verificacionDosPasos",
             p.nombre_razon_social AS nombre, p.telefono_whatsapp AS telefono, d.nombre_departamento AS departamento,
             p.direccion_exacta AS direccion, p.foto_perfil_url AS foto, p.latitud, p.longitud
      FROM usuarios u

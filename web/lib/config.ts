@@ -16,9 +16,18 @@ const texto = (nombre: string) => (process.env[nombre] ?? "").trim();
 export const duracionSesion = 8 * 60 * 60;
 export const rondasBcrypt = 10;
 
+// Un secreto corto se puede adivinar probando (y con él, firmar sesiones de cualquiera). En
+// producción se avisa UNA vez en el log si mide menos de 32 caracteres; nunca se muestra el valor.
+const LARGO_MINIMO_SECRETO = 32;
+let avisoSecretoCorto = false;
+
 export function jwtSecreto(): string {
   const secreto = texto("JWT_SECRET");
   if (!secreto) throw new Error("Falta la variable JWT_SECRET");
+  if (!avisoSecretoCorto && secreto.length < LARGO_MINIMO_SECRETO && process.env.VERCEL_ENV === "production") {
+    avisoSecretoCorto = true;
+    console.warn(`⚠️ JWT_SECRET mide menos de ${LARGO_MINIMO_SECRETO} caracteres: cámbialo por uno largo al azar (ver README, «Seguridad»).`);
+  }
   return secreto;
 }
 

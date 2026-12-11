@@ -45,6 +45,9 @@ const DEFINICIONES = {
   login: { ventanaMs: 15 * MINUTO, env: "LIMITE_LOGIN", porDefecto: 10, mensaje: "Demasiados intentos fallidos de inicio de sesión." },
   // La clave es un hash del correo (app/api/login/route.ts): mismo mensaje que el de la IP
   loginCuenta: { ventanaMs: 60 * MINUTO, env: "LIMITE_LOGIN_CUENTA", porDefecto: 20, mensaje: "Demasiados intentos fallidos de inicio de sesión." },
+  // Verificación en dos pasos (lib/dos-pasos.ts), por cuenta: códigos equivocados y correos con código
+  codigoDosPasos: { ventanaMs: 15 * MINUTO, env: "LIMITE_CODIGO_DOS_PASOS", porDefecto: 5, mensaje: "Escribiste mal el código muchas veces." },
+  envioCodigo: { ventanaMs: 60 * MINUTO, env: "LIMITE_ENVIO_CODIGO", porDefecto: 5, mensaje: "Ya te enviamos varios códigos." },
   registro: { ventanaMs: 60 * MINUTO, env: "LIMITE_REGISTRO", porDefecto: 5, mensaje: "Se crearon demasiadas cuentas desde esta conexión." },
   recuperacion: { ventanaMs: 15 * MINUTO, env: "LIMITE_RECUPERACION", porDefecto: 5, mensaje: "Demasiadas solicitudes para recuperar la contraseña." },
   // Por usuario (la clave es `u${usuario.id}`)

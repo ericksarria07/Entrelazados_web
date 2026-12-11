@@ -25,7 +25,12 @@ import { duracionSesion, jwtSecreto } from "@/lib/config";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
 
-export type Usuario = { id: number; rol: string; esAdmin: boolean };
+// dosPasosPendiente: cuenta de administrador sin verificación en dos pasos. Es obligatoria para ellas:
+// mientras no la active, esAdmin es false (no tiene ningún permiso de administrador) y las páginas
+// con sesión muestran la pantalla para activarla.
+export type Usuario = { id: number; rol: string; esAdmin: boolean; dosPasosPendiente?: boolean };
+
+const MENSAJE_DOS_PASOS_ADMIN = "Activa la verificación en dos pasos para usar las funciones de administrador.";
 
 export const COOKIE_SESION = "sesion";
 
@@ -42,6 +47,9 @@ export function leerToken(token: string | null): { id: number; v: number } | nul
   if (!token) return null;
   try {
     const datos = jwt.verify(token, jwtSecreto()) as jwt.JwtPayload;
+    // Un token con propósito (p. ej. el desafío de dos pasos, "p": "2fa") nunca es una sesión.
+    // Ese desafío además se firma con otra llave (lib/dos-pasos.ts); esto es una segunda barrera.
+    if (datos.p !== undefined) return null;
     return { id: Number(datos.id), v: Number(datos.v ?? 0) };
   } catch {
     return null;
@@ -110,12 +118,12 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
     throw new ErrorHttp(401, "Tu sesión expiró o no es válida. Inicia sesión nuevamente.");
   }
 
-  type Fila = { usuario_id: number; tipo_rol: string | null; estado_cuenta: string | null; version_sesion: number };
+  type Fila = { usuario_id: number; tipo_rol: string | null; estado_cuenta: string | null; version_sesion: number; dos_pasos_metodo: string | null };
   let usuario: Fila | undefined;
   try {
     ({
       rows: [usuario],
-    } = await obtenerPool().query<Fila>("SELECT usuario_id, tipo_rol, estado_cuenta, version_sesion FROM usuarios WHERE usuario_id = $1", [
+    } = await obtenerPool().query<Fila>("SELECT usuario_id, tipo_rol, estado_cuenta, version_sesion, dos_pasos_metodo FROM usuarios WHERE usuario_id = $1", [
       usuarioId,
     ]));
   } catch (err) {
@@ -130,6 +138,7 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
     throw new ErrorHttp(403, "Tu cuenta ha sido suspendida por el administrador.");
   }
   const rol = (usuario.tipo_rol ?? "").toLowerCase();
+  if (esRolAdmin(rol) && !usuario.dos_pasos_metodo) return { id: usuario.usuario_id, rol, esAdmin: false, dosPasosPendiente: true };
   return { id: usuario.usuario_id, rol, esAdmin: esRolAdmin(rol) };
 }
 
@@ -163,6 +172,8 @@ export type DatosSesion = {
   departamento: string;
   estado: string;
   esAdmin: boolean;
+  // Administrador que todavía no activó la verificación en dos pasos (ver Usuario)
+  dosPasosPendiente: boolean;
   // Última versión de los términos que aceptó; null si nunca (cuentas anteriores a ellos)
   terminosVersion: string | null;
   // Inicio y vencimiento del token (segundos): la memoria de Kan se ata al inicio
@@ -192,6 +203,7 @@ export async function datosDeSesion(usuario: Usuario, token?: string | null): Pr
     departamento: fila.nombre_departamento || "Managua",
     estado: fila.estado_cuenta || "Activo",
     esAdmin: usuario.esAdmin,
+    dosPasosPendiente: !!usuario.dosPasosPendiente,
     terminosVersion: fila.terminos_version,
     inicio,
     vence,
@@ -208,12 +220,14 @@ export const datosDeSesionDesdeCookies = cache(async (): Promise<DatosSesion | n
 });
 
 export function exigirRoles(usuario: Usuario, ...roles: string[]): void {
+  if (usuario.dosPasosPendiente) throw new ErrorHttp(403, MENSAJE_DOS_PASOS_ADMIN, { dosPasosPendiente: true });
   if (usuario.esAdmin || roles.includes(usuario.rol)) return;
   throw new ErrorHttp(403, "Tu tipo de cuenta no tiene permiso para esta acción.");
 }
 
 export async function exigirAdmin(req: Request): Promise<Usuario> {
   const usuario = await exigirSesion(req);
+  if (usuario.dosPasosPendiente) throw new ErrorHttp(403, MENSAJE_DOS_PASOS_ADMIN, { dosPasosPendiente: true });
   if (!usuario.esAdmin) throw new ErrorHttp(403, "Acceso denegado. Se requieren permisos de Administrador.");
   return usuario;
 }

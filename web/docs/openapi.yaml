@@ -125,6 +125,10 @@ paths:
       description: |
         Guarda la sesión (8 horas) en la cookie httpOnly `sesion` (`Secure; SameSite=Lax`). El token no va en
         el cuerpo. Solo cuentan los intentos fallidos (10 cada 15 min por IP).
+
+        Si la cuenta tiene verificación en dos pasos, la contraseña correcta **no** abre la sesión:
+        responde `{ dosPasos: true, metodo, message }` y deja la cookie `dos_pasos` (10 minutos, solo
+        para `/api/login`). La sesión se abre en `POST /api/login/codigo`.
       requestBody:
         required: true
         content:
@@ -137,7 +141,7 @@ paths:
                 password: { type: string, example: Admin123! }
       responses:
         "200":
-          description: Sesión iniciada
+          description: "Sesión iniciada; o, con verificación en dos pasos, { dosPasos: true, metodo: app | correo, message } sin sesión"
           headers:
             Set-Cookie:
               description: "`sesion=<JWT>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`"
@@ -170,6 +174,38 @@ paths:
                   message: { type: string }
                   verificacionPendiente: { type: boolean }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/login/codigo:
+    post:
+      tags: [Cuentas]
+      summary: Segundo paso de la verificación en dos pasos
+      description: |
+        Con la cookie `dos_pasos` que dejó `/api/login`. Acepta el código de 6 dígitos de la app, el que
+        llegó por correo o un código de respaldo (`ABCD-EFGH`). Si es correcto abre la sesión igual que
+        `/api/login`; con un código de respaldo dice cuántos quedan. 5 códigos equivocados en 15 minutos
+        bloquean y borran el desafío.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [codigo], properties: { codigo: { type: string, example: "123456" } } }
+      responses:
+        "200": { description: "Sesión iniciada (mismos campos que /api/login, y codigosRestantes si se usó un código de respaldo)" }
+        "400": { description: Falta el código }
+        "401": { description: "Código equivocado (campo: codigo), o el desafío venció o no es válido (reiniciar: true: volver a poner la contraseña)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/login/codigo/reenviar:
+    post:
+      tags: [Cuentas]
+      summary: Otro código por correo durante el segundo paso
+      description: Solo para cuentas con el método correo. Máximo 5 correos por hora.
+      responses:
+        "200": { description: Código enviado }
+        "400": { description: La cuenta usa una app }
+        "401": { description: "El desafío venció (reiniciar: true)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: El correo no está configurado }
 
   /api/logout:
     post:
@@ -1213,6 +1249,102 @@ paths:
         "403": { description: "La contraseña actual no es correcta (campo: actual)" }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
 
+  /api/cuenta/dos-pasos:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Estado de mi verificación en dos pasos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Estado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  metodo: { type: string, enum: [app, correo], nullable: true }
+                  codigosRestantes: { type: integer }
+                  correoDisponible: { type: boolean, description: Si se puede elegir el correo }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/cuenta/dos-pasos/iniciar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Empezar a activar la verificación en dos pasos
+      description: Con app devuelve el QR (data:image/png), la clave en base32 y el enlace otpauth://. Con correo manda un código. Queda pendiente 10 minutos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [metodo], properties: { metodo: { type: string, enum: [app, correo] } } }
+      responses:
+        "200": { description: "{ metodo, qr, secreto, enlace } o { metodo, message }" }
+        "400": { description: Método no válido }
+        "409": { description: Ya está activa }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Correo no configurado }
+
+  /api/cuenta/dos-pasos/confirmar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Activar la verificación en dos pasos
+      description: Con el código de la app o del correo. Devuelve los 8 códigos de respaldo (única vez), cierra las demás sesiones y renueva la cookie.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [codigo], properties: { codigo: { type: string } } }
+      responses:
+        "200": { description: "{ success, codigos: string[8], sesion }" }
+        "403": { description: "Código equivocado (campo: codigo). 403 y no 401: la sesión sigue" }
+        "410": { description: Pasaron más de 10 minutos desde iniciar }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/dos-pasos/desactivar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Desactivar la verificación en dos pasos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contrasena, codigo], properties: { contrasena: { type: string }, codigo: { type: string, description: De la app, del correo o de respaldo } } }
+      responses:
+        "200": { description: "Desactivada; cierra las demás sesiones y renueva la cookie" }
+        "403": { description: "Contraseña o código equivocados (campo: contrasena | codigo)" }
+        "409": { description: No está activa }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/dos-pasos/codigos-respaldo:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Códigos de respaldo nuevos
+      description: Los anteriores dejan de servir. Pide la contraseña.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contrasena], properties: { contrasena: { type: string } } }
+      responses:
+        "200": { description: "{ success, codigos: string[8] }" }
+        "403": { description: Contraseña equivocada }
+        "409": { description: No está activa }
+
+  /api/cuenta/dos-pasos/enviar-codigo:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Mandarme un código por correo (para desactivarla)
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Enviado }
+        "400": { description: La cuenta no usa el correo }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Correo no configurado }
+
   /api/cuenta/datos:
     get:
       tags: [Perfil y dashboard]
@@ -1902,6 +2034,20 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { $ref: "#/components/responses/SoloAdmin" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/usuarios/{id}/dos-pasos:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Administración]
+      summary: Quitarle la verificación en dos pasos a una cuenta
+      description: Soporte, si la persona perdió el teléfono, el correo y los códigos. Cierra sus sesiones y le avisa por correo.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Quitada }
+        "403": { description: Solo el administrador }
+        "404": { description: Usuario no encontrado }
+        "409": { description: Esa cuenta no la tiene }
 
   /api/admin/usuarios/{id}/verificacion:
     parameters:

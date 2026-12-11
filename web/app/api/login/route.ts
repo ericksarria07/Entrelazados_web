@@ -2,15 +2,17 @@
 // los datos que guarda la página (id, nombre, rol...) y cuándo vence. El token ya no va en el
 // cuerpo: JavaScript de la página no puede leerlo (ROADMAP 2.1).
 // Solo los intentos fallidos gastan el límite de LIMITE_LOGIN.
+// Con verificación en dos pasos (lib/dos-pasos.ts) la contraseña correcta NO abre la sesión:
+// responde { dosPasos: true, metodo } y deja la cookie "dos_pasos"; la abre /api/login/codigo.
 import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { rondasBcrypt } from "@/lib/config";
 import { contrasenaCoincide, esHashBcrypt } from "@/lib/cuentas";
-import { obtenerPool } from "@/lib/db";
+import { COOKIE_DOS_PASOS, firmarDesafio, mandarCodigoCorreo, opcionesCookieDesafio } from "@/lib/dos-pasos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
+import { abrirSesion, cuentaParaEntrar } from "@/lib/inicio-sesion";
 import { ipDe, limite } from "@/lib/limites";
-import { COOKIE_SESION, fechasDelToken, firmarToken, opcionesCookieSesion } from "@/lib/sesion";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
 
 // Dos límites de intentos fallidos: por IP y por cuenta. El de la cuenta frena a quien prueba
@@ -46,18 +48,7 @@ async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
   if (!emailLimpio || !REGEX_EMAIL.test(emailLimpio)) throw new ErrorHttp(400, "Ingresa un correo electrónico válido.");
   if (!passIngresada) throw new ErrorHttp(400, "Ingresa tu contraseña.");
 
-  const pool = obtenerPool();
-  const {
-    rows: [usuario],
-  } = await pool.query(
-    `SELECT u.usuario_id, u.contrasena_hash, u.tipo_rol, u.estado_cuenta, u.correo_verificado, u.version_sesion,
-            p.nombre_razon_social, d.nombre_departamento
-     FROM usuarios u
-     LEFT JOIN perfiles_usuarios p ON u.usuario_id = p.usuario_id
-     LEFT JOIN departamentos d ON p.departamento_id = d.departamento_id
-     WHERE u.correo_electronico = $1`,
-    [emailLimpio]
-  );
+  const usuario = await cuentaParaEntrar("correo", emailLimpio);
 
   const incorrecto = new ErrorHttp(401, "Correo o contraseña incorrectos.");
   if (!usuario) {
@@ -89,14 +80,22 @@ async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
     );
   }
 
-  const token = firmarToken(usuario);
-  (await cookies()).set(COOKIE_SESION, token, opcionesCookieSesion());
-  return json({
-    id: usuario.usuario_id,
-    nombre: usuario.nombre_razon_social || "Usuario",
-    rol: usuario.tipo_rol,
-    departamento: usuario.nombre_departamento || "Managua",
-    estado: usuario.estado_cuenta || "Activo",
-    sesion: fechasDelToken(token),
-  });
+  if (usuario.dos_pasos_metodo) {
+    (await cookies()).set(COOKIE_DOS_PASOS, firmarDesafio(usuario), opcionesCookieDesafio());
+    let message = usuario.dos_pasos_metodo === "app" ? "Escribe el código de 6 dígitos de tu app de autenticación." : "";
+    if (usuario.dos_pasos_metodo === "correo") {
+      // Si el correo no sale (o ya se mandaron muchos), igual se puede usar un código de respaldo
+      message = await mandarCodigoCorreo(usuario, "entrar").then(
+        () => "Te enviamos un código de 6 dígitos a tu correo. Revisa también la carpeta de Spam.",
+        (err: unknown) => {
+          if (err instanceof ErrorHttp && err.status === 429) return "Ya te enviamos varios códigos: usa el último que te llegó o un código de respaldo.";
+          console.error("❌ No se pudo enviar el código de dos pasos:", (err as Error)?.message);
+          return "No pudimos enviarte el código por correo. Usa un código de respaldo o inténtalo en unos minutos.";
+        }
+      );
+    }
+    return json({ dosPasos: true, metodo: usuario.dos_pasos_metodo, message });
+  }
+
+  return json(await abrirSesion(usuario));
 }
