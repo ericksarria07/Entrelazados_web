@@ -403,7 +403,7 @@ paths:
       summary: Listar publicaciones
       description: De la más reciente a la más antigua. Sin `pagina` devuelve la lista completa; con `pagina` devuelve una página. La sesión es opcional; con ella, cada publicación trae `Distancia` desde tu ubicación.
       parameters:
-        - { name: q, in: query, description: Texto en el título o la descripción, schema: { type: string } }
+        - { name: q, in: query, description: "Palabras a buscar, en cualquier orden y sin acentos: cada una en el título, la descripción o la categoría. Primero las que tienen más palabras en el título", schema: { type: string } }
         - { name: categoria, in: query, description: ID de la categoría, schema: { type: integer } }
         - { name: maxKm, in: query, description: "Distancia máxima en km desde tu ubicación. Solo filtra con sesión", schema: { type: number } }
         - { name: proveedorId, in: query, schema: { type: integer } }
@@ -571,7 +571,7 @@ paths:
       summary: Subastas abiertas
       description: Activas y sin vencer, primero las que cierran antes.
       parameters:
-        - { name: q, in: query, schema: { type: string } }
+        - { name: q, in: query, description: "Palabras a buscar: cada una en el título del lote o en la descripción o categoría de su publicación. Primero las que tienen más palabras en el título", schema: { type: string } }
         - { name: categoria, in: query, schema: { type: integer } }
         - { name: proveedorId, in: query, description: Solo las subastas de este proveedor, schema: { type: integer } }
         - $ref: "#/components/parameters/Pagina"

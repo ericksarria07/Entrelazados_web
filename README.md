@@ -23,7 +23,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
-- **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
+- **Mercado** con búsqueda por palabras (cada palabra puede estar en el título, la descripción o la categoría, en cualquier orden y sin acentos; primero las que tienen más palabras en el título, `web/lib/busqueda-reglas.ts`), filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
 - **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. Si el proveedor indicó la **cantidad disponible**, no se puede pedir más de lo que queda, y una publicación **agotada** no recibe solicitudes. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
@@ -157,6 +157,7 @@ Entrelazados_web/
 ├── .github/
 │   ├── workflows/pruebas.yml     # GitHub Actions: lint, tipos, build, pruebas de la API y E2E en cada push y PR
 │   ├── workflows/humo.yml        # prueba de humo después de cada despliegue en Vercel
+│   ├── workflows/limpiar-neon.yml # borra la rama preview/<rama> de Neon al cerrar su PR
 │   ├── workflows/respaldo.yml    # respaldo semanal cifrado de la base y las fotos (ver «Respaldos»)
 │   └── dependabot.yml            # actualizaciones semanales de las dependencias de web/
 ├── web/                          # la app actual: Next.js 16 en Vercel
@@ -507,7 +508,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/solicitar-recuperacion` | Enviar el enlace para restablecer la contraseña |
 | GET | `/api/validar-token-recuperacion` | Comprobar si un enlace sigue vigente |
 | POST | `/api/restablecer-password` | Guardar la nueva contraseña |
-| GET | `/api/ofertas`, `/api/subastas`, `/api/categorias`, `/api/estadisticas` | Datos públicos del mercado. Filtros `q`, `categoria` (en ofertas también `maxKm`, `proveedorId`, `id`, y en subastas `proveedorId`; `q` también busca en la descripción). Con `?pagina=N&porPagina=M` responden `{ datos, total, pagina, porPagina, paginas }` |
+| GET | `/api/ofertas`, `/api/subastas`, `/api/categorias`, `/api/estadisticas` | Datos públicos del mercado. Filtros `q`, `categoria` (en ofertas también `maxKm`, `proveedorId`, `id`, y en subastas `proveedorId`; `q` busca cada palabra en el título, la descripción o la categoría; en subastas, en el título del lote y en la descripción y categoría de su publicación. Con `q`, primero las que tienen más palabras en el título). Con `?pagina=N&porPagina=M` responden `{ datos, total, pagina, porPagina, paginas }` |
 | POST | `/api/ofertas` 🔒 | Publicar material (proveedor). JSON, o `multipart/form-data` con hasta 5 archivos en `fotos`. Con `subasta: false` no abre su subasta |
 | PUT | `/api/ofertas/:id` 🔒 | Editar una publicación propia (o cualquiera si eres admin). Mismos campos que al publicar, más `fotosQuitar` y fotos nuevas |
 | DELETE | `/api/ofertas/:id` 🔒 | Eliminar una publicación propia (cancela su subasta abierta; 409 si ya tiene pujas) |
@@ -646,6 +647,7 @@ mezcla en migracion-nextjs ──▶ build de Vercel: migraciones en producción
 | Base de las vistas previas | Integración **Neon ↔ Vercel** instalada desde Neon (proyecto `Entrelazados`, rama `production`, base `neondb`, rol `neondb_owner`). En producción pone `DATABASE_URL`/`DATABASE_URL_UNPOOLED` de la rama `production`; en cada vista previa crea una rama de Neon copiada de `production` y pone sus variables solo para esa rama de git. Las ramas viejas se borran solas. Ojo: una vista previa tiene una copia de los datos reales (por eso las vistas previas están protegidas por Vercel). Las vistas previas no tienen `BLOB_READ_WRITE_TOKEN` (las fotos van a disco temporal) |
 | Migraciones | `vercel.json` → `npm run vercel-build` = `scripts/migrar-en-build.mjs` (`drizzle-kit migrate` con `DATABASE_URL_UNPOOLED`) y `next build`. En producción, sin esa variable el build falla a propósito; en una vista previa sin base solo avisa |
 | Prueba de humo | `.github/workflows/humo.yml`, con cada despliegue que Vercel reporta a GitHub. Producción: `/api/salud` (app y base, 3 intentos), `/`, `/api/docs` y `/api/ping`. Si falla, el workflow queda en rojo y GitHub avisa por correo. Vistas previas: solo `/api/salud`, y como están protegidas por Vercel necesitan el secreto `VERCEL_BYPASS` ("Protection Bypass for Automation"); sin él, solo avisa. Se puede correr a mano (Actions → Prueba de humo) contra cualquier URL |
+| Ramas de Neon | Cada vista previa tiene su rama de Neon `preview/<rama de git>`, y el plan gratis permite unas 10: al llenarse, las vistas previas responden 500/503. `.github/workflows/limpiar-neon.yml` borra **solo** la rama `preview/<rama>` del PR que se cierra, mezclado o no. Nunca borra una rama que no empiece con `preview/`, la rama por defecto, una protegida, ni `production` o `pruebas` (revisadas por ID). La rama de git no se toca. Necesita el secreto `NEON_API_KEY` (Neon → Account settings → API keys) y la variable `NEON_PROJECT_ID` (`icy-shadow-41455214`); sin ellos solo avisa |
 
 **Rollback** (si producción falla): vuelve a la versión anterior al instante, sin reconstruir:
 

@@ -1,6 +1,7 @@
 // /api/ofertas (de rutas/ofertas.js)
 //   GET   lista pública, con filtros y paginación
 //   POST  publicar (proveedor), con hasta 5 fotos; abre su lote en subasta (7 días), salvo con subasta = false
+import { condicionBusqueda } from "@/lib/busqueda-reglas";
 import { situacionDeCompra } from "@/lib/compras";
 import { urlPublica } from "@/lib/config";
 import { enTransaccion, obtenerPool } from "@/lib/db";
@@ -17,13 +18,13 @@ import {
   enteroPositivo,
   leerFotosAntiguas,
   leerPaginacion,
-  patronLike,
   redondearCalificacion,
   respuestaPaginada,
 } from "@/lib/utilidades";
 
 // Filtros opcionales: ?q=texto&categoria=ID&maxKm=30&proveedorId=ID&id=ID
-// (q busca en el título y la descripción, sin acentos ni mayúsculas; id trae una sola publicación).
+// (q busca cada palabra en el título, la descripción o la categoría, sin acentos ni mayúsculas, y
+// pone primero las que tienen más palabras en el título: lib/busqueda-reglas.ts; id trae una sola publicación).
 // Con ?pagina=N&porPagina=M responde { datos, total, pagina, porPagina, paginas }.
 // Cada oferta trae el nombre de su proveedor, si está verificado y su calificación promedio.
 // Con sesión trae además Distancia, desde la ubicación de quien mira; sin sesión va en null
@@ -43,11 +44,8 @@ export const GET = conRespaldo([], async (req) => {
   const params: unknown[] = [];
   const p = (valor: unknown) => `$${params.push(valor)}`;
 
-  const q = query.get("q");
-  if (q && q.trim()) {
-    const patron = p(patronLike(q));
-    condiciones.push(`(unaccent(o.titulo_material) ILIKE unaccent(${patron}) OR unaccent(o.descripcion) ILIKE unaccent(${patron}))`);
-  }
+  const busqueda = condicionBusqueda(query.get("q"), ["o.titulo_material", "o.descripcion", "c.nombre_categoria"], p);
+  if (busqueda) condiciones.push(busqueda.condicion);
   const categoria = enteroPositivo(query.get("categoria"));
   if (categoria) condiciones.push(`o.categoria_id = ${p(categoria)}`);
   const maxKmTexto = query.get("maxKm");
@@ -81,7 +79,7 @@ export const GET = conRespaldo([], async (req) => {
      LEFT JOIN (SELECT calificado_id, avg(puntuacion) AS promedio, count(*)::int AS total
                 FROM calificaciones GROUP BY calificado_id) cal ON cal.calificado_id = o.proveedor_id
      ${where}
-     ORDER BY o.fecha_publicacion DESC, o.oferta_id DESC
+     ORDER BY ${busqueda ? busqueda.orden + ", " : ""}o.fecha_publicacion DESC, o.oferta_id DESC
      ${limite}`,
     params
   );
@@ -101,7 +99,10 @@ export const GET = conRespaldo([], async (req) => {
   if (!pag) return json(lista);
   const {
     rows: [{ total }],
-  } = await pool.query(`SELECT count(*)::int AS total FROM ofertas o ${where}`, paramsFiltro);
+  } = await pool.query(
+    `SELECT count(*)::int AS total FROM ofertas o JOIN categorias_materiales c ON o.categoria_id = c.categoria_id ${where}`,
+    paramsFiltro
+  );
   return json(respuestaPaginada(lista, total, pag));
 });
 
