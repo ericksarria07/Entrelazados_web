@@ -1,5 +1,6 @@
 // GET /api/salud: responde si la app y la base de datos (Neon) contestan.
-// La usa la prueba de humo del despliegue y un monitor externo (ROADMAP §11).
+// La usan la prueba de humo del despliegue y el monitor externo de UptimeRobot, que avisa por
+// correo si responde algo distinto de 200 (README, «Monitoreo»).
 import { connection } from "next/server";
 import { obtenerPool } from "@/lib/db";
 

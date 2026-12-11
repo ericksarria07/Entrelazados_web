@@ -388,13 +388,13 @@ paths:
     get:
       tags: [Subastas]
       summary: Corrida de cada hora (Vercel Schedules)
-      description: Lo llama Vercel Schedules cada hora con `Authorization Bearer <CRON_SECRET>`. Cierra las subastas vencidas, hace limpieza y manda los correos de mensajes sin leer. Sin ese secreto responde 401.
+      description: Lo llama Vercel Schedules cada hora con `Authorization Bearer <CRON_SECRET>`. Cierra las subastas vencidas, hace limpieza, manda los correos de mensajes sin leer y el aviso de errores del servidor nuevos a los administradores. Sin ese secreto responde 401.
       responses:
         "200":
           description: Cuántas subastas cerró
           content:
             application/json:
-              schema: { type: object, properties: { cerradas: { type: integer, example: 2 }, limitesBorrados: { type: integer, example: 14, description: "Contadores vencidos de los límites de intentos que se borraron" }, avisosChat: { type: integer, description: "Correos de mensajes sin leer enviados" }, avisosChatSinCorreo: { type: array, items: { type: integer }, description: "Solo sin correo configurado: a quiénes se habría avisado" } } }
+              schema: { type: object, properties: { cerradas: { type: integer, example: 2 }, limitesBorrados: { type: integer, example: 14, description: "Contadores vencidos de los límites de intentos que se borraron" }, avisosChat: { type: integer, description: "Correos de mensajes sin leer enviados" }, avisosChatSinCorreo: { type: array, items: { type: integer }, description: "Solo sin correo configurado: a quiénes se habría avisado" }, erroresAvisados: { type: integer, description: "Errores del servidor nuevos que se avisaron" }, erroresBorrados: { type: integer, description: "Errores resueltos hace más de 90 días que se borraron" } } }
         "401":
           description: Falta el secreto del cron o no coincide
 
@@ -2034,6 +2034,37 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { $ref: "#/components/responses/SoloAdmin" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/errores:
+    get:
+      tags: [Administración]
+      summary: Errores del servidor
+      description: |
+        Los errores que el servidor no esperaba (500), agrupados: el mismo error suma `veces`. Se guardan sin
+        correos, tokens ni conexiones. La corrida de cada hora avisa por correo a los administradores los nuevos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [abiertos, resueltos], default: abiertos } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ datos: [{ id, metodo, ruta, mensaje, pila, veces, primeraVez, ultimaVez, avisado, resuelto }], total, pagina, paginas, abiertos }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
+  /api/admin/errores/{id}/resuelto:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Marcar un error del servidor como resuelto
+      description: Si vuelve a pasar, se reabre solo y se avisa otra vez.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Resuelto }
+        "400": { description: Id no válido }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe }
+        "409": { description: Ya estaba resuelto }
 
   /api/admin/usuarios/{id}/dos-pasos:
     parameters:

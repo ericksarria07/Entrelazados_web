@@ -173,6 +173,7 @@ Entrelazados_web/
 │   ├── lib/                      # lógica del servidor: sesion.ts, http.ts, db.ts, subastas.ts, tratos.ts, kan.ts...
 │   ├── lib/cliente/              # ayudas del navegador: api.ts, sesion.ts, graficas.ts, excel.ts...
 │   ├── proxy.ts                  # protección CSRF de /api/* y /registro
+│   ├── instrumentation.ts        # guarda los errores de las páginas en errores_servidor (ver «Monitoreo»)
 │   ├── next.config.ts            # encabezados de seguridad, CSP y redirecciones de las URLs .html
 │   ├── db/esquema.ts             # las 18 tablas en Drizzle: fuente única del esquema
 │   ├── db/migraciones/           # SQL generado por drizzle-kit (+ 0001_extras.sql escrito a mano)
@@ -836,6 +837,28 @@ Lo único que se tradujo fue el SQL de `q()`. `q()` devuelve las filas con los n
 Tres secciones cambiaron con la tecnología nueva: la 14 (cierre de subastas) usa `CIERRE_PEREZOSO=0` y cierra con la ruta del admin, en Vercel hay cierre perezoso más una corrida cada hora; la 24 (tiempo real) se reescribió para Ably y, sin `ABLY_API_KEY` (como en el CI), omite (⏭️) las comprobaciones de entrega y revisa que el permiso responda 503; y la 32 (sesión en cookie) y la 33 (encabezados de seguridad y CSP) son nuevas.
 
 ---
+
+## Monitoreo
+
+Dos cosas distintas: saber si el sitio **se cayó** y enterarse de los **errores** cuando sí responde.
+
+### Caídas: UptimeRobot (externo)
+
+Un sitio caído no se puede avisar a sí mismo. [UptimeRobot](https://uptimerobot.com) (plan gratis) consulta `GET /api/salud` cada 5 minutos y manda un correo si responde algo distinto de 200 (Vercel no responde, o Neon no contesta: 503) y otro cuando vuelve. Configurarlo una vez:
+
+1. Crear la cuenta en uptimerobot.com con el correo que debe recibir los avisos.
+2. **New monitor** → tipo **HTTP(s)** → URL `https://entrelazados.ericksv.com/api/salud` → intervalo **5 minutes** → en *Alert contacts* marcar ese correo → **Create monitor**.
+3. Probar que los avisos llegan: crear un segundo monitor a una URL que no exista (por ejemplo `/api/no-existe`), esperar el correo y borrarlo.
+
+### Errores del servidor (`web/lib/errores.ts`)
+
+El log de Vercel se guarda poco tiempo en el plan Hobby. Por eso cada error que el servidor no esperaba (los que responden 500 genérico) se guarda también en la tabla `errores_servidor`:
+
+- **De dónde salen:** `ruta()` y `conRespaldo()` (`web/lib/http.ts`) para la API, y `onRequestError` (`web/instrumentation.ts`) para las páginas, los Server Components y las Server Actions.
+- **Agrupados:** el mismo error (método, ruta y mensaje sin ids ni números) suma `veces` en vez de crear filas (`web/lib/errores-reglas.ts`). Antes de guardarlos se tapan correos, tokens y conexiones.
+- **Aviso:** la corrida de cada hora (`/api/cron/cerrar-subastas`) manda **un** correo a las cuentas de administrador con los errores nuevos: ruta, veces y la primera línea del mensaje, nunca la pila. Sin correo configurado, va al log.
+- **En `/admin`**, sección «Errores del servidor» (`#errores`): abiertos y resueltos, con la pila desplegable y el botón «Marcar como resuelto». Si un error resuelto vuelve a pasar, se reabre y se avisa otra vez. Los resueltos hace más de 90 días se borran solos.
+- Si la base tampoco responde, el error queda solo en el log (`registrarError` nunca lanza y espera 3 s como máximo).
 
 ## Respaldos
 

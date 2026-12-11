@@ -7,6 +7,7 @@ import Kan from "@/componentes/sitio/Kan";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import BotonCerrarSesion from "./_componentes/BotonCerrarSesion";
 import Denuncias from "./_componentes/Denuncias";
+import Errores from "./_componentes/Errores";
 import PanelAdmin from "./_componentes/PanelAdmin";
 import estilos from "./admin.module.css";
 
@@ -44,6 +45,7 @@ export default async function PaginaAdmin() {
       <main className="admin-container" id="contenido-principal" tabIndex={-1}>
         <Denuncias />
         <PanelAdmin />
+        <Errores />
       </main>
 
       <footer>EntreLazados © 2026 - Módulo de Control Administrativo</footer>
