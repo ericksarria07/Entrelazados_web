@@ -844,11 +844,17 @@ Dos cosas distintas: saber si el sitio **se cayó** y enterarse de los **errores
 
 ### Caídas: UptimeRobot (externo)
 
-Un sitio caído no se puede avisar a sí mismo. [UptimeRobot](https://uptimerobot.com) (plan gratis) consulta `GET /api/salud` cada 5 minutos y manda un correo si responde algo distinto de 200 (Vercel no responde, o Neon no contesta: 503) y otro cuando vuelve. Configurarlo una vez:
+Un sitio caído no se puede avisar a sí mismo. [UptimeRobot](https://uptimerobot.com) (plan gratis) consulta el sitio desde fuera y manda un correo cuando deja de responder y otro cuando vuelve. Se usan dos monitores:
+
+- **Sitio**, cada 5 minutos, a `/robots.txt`. No toca la base, así que no gasta horas de Neon.
+- **Base de datos**, cada 60 minutos, a `GET /api/salud` (503 si Neon no contesta). No se consulta más seguido: Neon (plan gratis) se apaga tras 5 minutos sin uso, y un monitor cada 5 minutos lo mantendría encendido todo el mes, unas 186 horas de cómputo contra 100 incluidas.
+
+Configurarlo una vez:
 
 1. Crear la cuenta en uptimerobot.com con el correo que debe recibir los avisos.
-2. **New monitor** → tipo **HTTP(s)** → URL `https://entrelazados.ericksv.com/api/salud` → intervalo **5 minutes** → en *Alert contacts* marcar ese correo → **Create monitor**.
-3. Probar que los avisos llegan: crear un segundo monitor a una URL que no exista (por ejemplo `/api/no-existe`), esperar el correo y borrarlo.
+2. **New monitor** → tipo **HTTP(s)** → nombre «EntreLazados – sitio» → URL `https://entrelazados.ericksv.com/robots.txt` → intervalo **5 minutes** → en *Alert contacts* marcar ese correo → **Create monitor**.
+3. Otro **New monitor** igual, con nombre «EntreLazados – base de datos», URL `https://entrelazados.ericksv.com/api/salud` e intervalo **60 minutes**.
+4. Probar que los avisos llegan: crear un tercer monitor a una URL que no exista (por ejemplo `/api/no-existe`), esperar el correo y borrarlo.
 
 ### Errores del servidor (`web/lib/errores.ts`)
 
