@@ -54,6 +54,7 @@ export const SECCIONES = [
     { archivo: "44-foto-de-perfil.mjs", titulo: "43. Foto de perfil", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "45-fotos-en-el-chat.mjs", titulo: "44. Fotos en el chat", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "46-dos-pasos.mjs", titulo: "45. Verificación en dos pasos", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
+    { archivo: "47-errores-del-servidor.mjs", titulo: "46. Errores del servidor", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "31-eliminar-usuarios.mjs", titulo: "12. Eliminar usuarios (admin)", activa: true, requiere: ["03-inicio-de-sesion.mjs","13-fotos-de-las-ofertas.mjs"] },
     { archivo: "34-encabezados-de-seguridad.mjs", titulo: "33. Encabezados de seguridad y CSP", activa: true },
     { archivo: "32-limites-de-intentos.mjs", titulo: "15. Límites de intentos", activa: true, requiere: ["01-registro.mjs","02-confirmar-el-correo.mjs","03-inicio-de-sesion.mjs"] },

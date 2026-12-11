@@ -5,11 +5,12 @@
 //
 // - ErrorHttp: error esperado, se responde { message, ...extra } con su código.
 // - JSON mal formado: 400 "Formato de datos inválido."
-// - Cualquier otro error: el detalle va al log y el usuario ve un 500 genérico
-//   (nunca detalles de la base de datos).
+// - Cualquier otro error: el detalle va al log y a errores_servidor (lib/errores.ts, se ve en
+//   /admin) y el usuario ve un 500 genérico (nunca detalles de la base de datos).
 // Todas las respuestas llevan Cache-Control: no-store.
 // ==========================================================================
 import { connection } from "next/server";
+import { registrarError } from "@/lib/errores";
 
 export class ErrorHttp extends Error {
   constructor(
@@ -42,6 +43,7 @@ export function ruta<C = unknown>(manejador: Manejador<C>): Manejador<C> {
       if (err instanceof ErrorFormato) return json({ message: "Formato de datos inválido." }, 400);
       const { pathname } = new URL(req.url);
       console.error(`❌ Error no controlado en ${req.method} ${pathname}:`, (err as Error).stack ?? err);
+      await registrarError(err, { metodo: req.method, ruta: pathname });
       return json({ message: "Error interno del servidor." }, 500);
     }
   };
@@ -55,7 +57,9 @@ export function conRespaldo<C = unknown>(respaldo: unknown, manejador: Manejador
       return await manejador(req, contexto);
     } catch (err) {
       if (err instanceof ErrorHttp) throw err;
-      console.error(`❌ Error en ${req.method} ${new URL(req.url).pathname}:`, (err as Error).message);
+      const { pathname } = new URL(req.url);
+      console.error(`❌ Error en ${req.method} ${pathname}:`, (err as Error).message);
+      await registrarError(err, { metodo: req.method, ruta: pathname });
       return json(respaldo, 500);
     }
   });

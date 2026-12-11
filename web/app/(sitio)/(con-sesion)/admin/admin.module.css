@@ -522,3 +522,14 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+/* Errores del servidor (_componentes/Errores.tsx): la pila, en letra fija y sin salirse de la tarjeta */
+.pagina :global(.error-pila) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 320px;
+    overflow: auto;
+}

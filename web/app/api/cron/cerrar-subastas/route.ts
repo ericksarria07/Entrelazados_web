@@ -1,13 +1,15 @@
 // GET /api/cron/cerrar-subastas: la corrida de cada hora de Vercel Schedules (vercel.json,
 // "cerrar-subastas") cierra las subastas vencidas que nadie miró y borra los contadores
 // vencidos de los límites, las distancias de más de 90 días y las copias de las denuncias
-// revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
+// revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts)
+// y el aviso de errores del servidor nuevos a los administradores (lib/errores.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
 import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
+import { avisarErroresNuevos, limpiarErroresViejos } from "@/lib/errores";
 import { limpiarRutasViejas } from "@/lib/distancias";
 import { json, ruta } from "@/lib/http";
 import { limpiarLimitesVencidos } from "@/lib/limites";
@@ -22,5 +24,7 @@ export const GET = ruta(async (req) => {
   const rutasBorradas = await limpiarRutasViejas();
   const copiasBorradas = await limpiarCopiasViejas();
   const avisosChat = await avisarMensajesSinLeer(urlPublica(req));
-  return json({ cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  const erroresAvisados = await avisarErroresNuevos(urlPublica(req));
+  const erroresBorrados = await limpiarErroresViejos();
+  return json({ erroresAvisados, erroresBorrados,  cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

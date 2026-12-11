@@ -629,3 +629,24 @@ export const limitesUso = pgTable(
   },
   (t) => [index("idx_limites_uso_vence").on(t.vence)]
 );
+
+// Errores del servidor (lib/errores.ts): sin esto se pierden con el log de Vercel. El mismo error
+// (misma firma: método, ruta y mensaje normalizado) suma "veces" en lugar de crear filas. La corrida
+// de cada hora avisa por correo a los administradores los que tienen avisado_en vacío.
+export const erroresServidor = pgTable(
+  "errores_servidor",
+  {
+    errorId: id(),
+    firma: varchar({ length: 64 }).notNull().unique(),
+    metodo: varchar({ length: 10 }).notNull(),
+    ruta: varchar({ length: 300 }).notNull(),
+    mensaje: varchar({ length: 500 }).notNull(),
+    pila: varchar({ length: 4000 }),
+    veces: integer().notNull().default(1),
+    primeraVez: fecha().notNull().defaultNow(),
+    ultimaVez: fecha().notNull().defaultNow(),
+    avisadoEn: fecha(),
+    resueltoEn: fecha(),
+  },
+  (t) => [index("idx_errores_servidor_ultima_vez").on(t.ultimaVez)]
+);
