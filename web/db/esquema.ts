@@ -76,10 +76,17 @@ export const usuarios = pgTable(
     avisosChatCorreo: boolean().notNull().default(true),
     // Último de esos correos: como mucho uno al día, y solo por mensajes llegados después
     ultimoAvisoChat: fecha(),
+    // Verificación en dos pasos (lib/dos-pasos.ts): null = apagada, 'app' o 'correo'.
+    // dosPasosSecreto: secreto TOTP en base32 (solo con 'app'). dosPasosUltimoPaso: último paso de
+    // 30 s aceptado, para que el mismo código de la app no sirva dos veces (cabe en integer hasta el año 4000)
+    dosPasosMetodo: varchar({ length: 10 }),
+    dosPasosSecreto: varchar({ length: 64 }),
+    dosPasosUltimoPaso: integer(),
   },
   (t) => [
     check("usuarios_tipo_rol_check", sql`${t.tipoRol} IN ('Proveedor', 'Emprendedor', 'Administrador', 'Admin')`),
     check("usuarios_estado_cuenta_check", sql`${t.estadoCuenta} IN ('Activo', 'Inactivo', 'Suspendido')`),
+    check("usuarios_dos_pasos_metodo_check", sql`${t.dosPasosMetodo} IN ('app', 'correo')`),
   ]
 );
 
@@ -573,6 +580,42 @@ export const alertasBusquedaRelaciones = relations(alertasBusqueda, ({ one }) =>
     references: [categoriasMateriales.categoriaId],
   }),
 }));
+
+// Códigos de la verificación en dos pasos que llegan por correo (proposito 'entrar') y el paso
+// pendiente de activarla ('activar': con la app guarda el secreto todavía sin confirmar). Solo el
+// hash del código; vence a los 10 minutos y deja de servir tras 5 intentos (lib/dos-pasos.ts).
+export const codigosDosPasos = pgTable(
+  "codigos_dos_pasos",
+  {
+    codigoId: id(),
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    proposito: varchar({ length: 10 }).notNull(),
+    codigoHash: varchar({ length: 64 }).notNull(),
+    secretoPendiente: varchar({ length: 64 }),
+    vence: fecha().notNull(),
+    intentos: smallint().notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("uq_codigos_dos_pasos_usuario").on(t.usuarioId, t.proposito),
+    check("codigos_dos_pasos_proposito_check", sql`${t.proposito} IN ('entrar', 'activar')`),
+  ]
+);
+
+// Códigos de respaldo de la verificación en dos pasos: 8 de un solo uso, guardados con hash
+export const codigosRecuperacion = pgTable(
+  "codigos_recuperacion",
+  {
+    codigoId: id(),
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    codigoHash: varchar({ length: 64 }).notNull(),
+    usadoEn: fecha(),
+  },
+  (t) => [uniqueIndex("uq_codigos_recuperacion").on(t.usuarioId, t.codigoHash)]
+);
 
 // Contadores de los límites de intentos (lib/limites.ts). Viven en la base para que
 // todas las instancias de Vercel cuenten juntas. clave = "<límite>:<ip o u<id>>".

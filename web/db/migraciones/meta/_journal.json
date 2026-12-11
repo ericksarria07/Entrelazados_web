@@ -85,6 +85,13 @@
       "when": 1796806819431,
       "tag": "0011_fotos_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796944468252,
+      "tag": "0012_dos_pasos",
+      "breakpoints": true
     }
   ]
 }

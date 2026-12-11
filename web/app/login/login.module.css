@@ -140,6 +140,46 @@
     text-decoration: underline;
 }
 
+/* Segundo paso de la verificación en dos pasos (FormularioLogin.tsx) */
+.pagina :global(.segundo-paso-titulo) {
+    font-size: 16px;
+    color: var(--color-principal);
+    margin: 0 0 8px;
+}
+
+.pagina :global(.segundo-paso-texto),
+.pagina :global(.segundo-paso-ayuda) {
+    font-size: 13px;
+    color: var(--color-secundario);
+    text-align: left;
+    margin: 0 0 14px;
+}
+
+.pagina :global(.segundo-paso-ayuda) {
+    font-size: 12px;
+    margin: 6px 0 0;
+}
+
+.pagina :global(.segundo-paso-acciones) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* Botón con aspecto de enlace (Volver, Enviarme otro código) */
+.pagina :global(.enlace-boton) {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+}
+
+.pagina :global(.enlace-boton:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
+
 .pagina :global(.btn-primary) {
     width: 100%;
     background-color: var(--color-principal);

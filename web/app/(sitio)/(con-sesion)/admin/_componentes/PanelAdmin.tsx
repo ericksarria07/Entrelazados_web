@@ -25,6 +25,7 @@ type UsuarioAdmin = {
   CorreoValido: boolean;
   CorreoVerificado: boolean;
   ProveedorVerificado: boolean;
+  DosPasos: "app" | "correo" | null;
 };
 type OfertaAdmin = { OfertaID: number; TituloMaterial: string; NombreCategoria: string | null; Precio: string; UnidadMedida: string };
 
@@ -222,6 +223,24 @@ export default function PanelAdmin() {
     }
   }
 
+  // Soporte: perdió el teléfono, el correo y los códigos de respaldo
+  async function quitarDosPasos(id: number, nombre: string) {
+    const seguir = await confirmar({
+      titulo: `¿Quitarle la verificación en dos pasos a ${nombre}?`,
+      texto: "Hazlo solo si la persona lo pidió y confirmaste que es ella. Se cerrarán sus sesiones y le avisaremos por correo.",
+      aceptar: "Quitar verificación",
+      peligro: true,
+    });
+    if (!seguir) return;
+    try {
+      const res = await apiAdmin(`/api/admin/usuarios/${id}/dos-pasos`, { method: "DELETE" });
+      await avisarRespuesta(res);
+      if (res.ok) cargarUsuarios();
+    } catch {
+      avisar("Error al quitar la verificación en dos pasos.", true);
+    }
+  }
+
   async function eliminarUsuario(id: number) {
     const seguir = await confirmar({
       titulo: `¿Eliminar el usuario #${id}?`,
@@ -383,6 +402,11 @@ export default function PanelAdmin() {
                             Verificado
                           </span>
                         )}
+                        {u.DosPasos && (
+                          <span className="badge-status badge-activo" style={{ marginLeft: 6 }} title={`Verificación en dos pasos por ${u.DosPasos}`}>
+                            2 pasos
+                          </span>
+                        )}
                       </td>
                       <td>
                         {u.CorreoElectronico}
@@ -447,6 +471,18 @@ export default function PanelAdmin() {
                             data-verificar={id}
                           >
                             <i className={`ti ${u.ProveedorVerificado ? "ti-shield-off" : "ti-shield-check"}`} aria-hidden="true" />
+                          </button>
+                        )}
+                        {u.DosPasos && (
+                          <button
+                            onClick={() => quitarDosPasos(id, u.NombreRazonSocial || `#${id}`)}
+                            className="btn-action btn-correo"
+                            style={{ marginLeft: 4 }}
+                            title="Quitar la verificación en dos pasos"
+                            aria-label="Quitar la verificación en dos pasos"
+                            data-quitar-dos-pasos={id}
+                          >
+                            <i className="ti ti-lock-open" aria-hidden="true" />
                           </button>
                         )}
                         <button

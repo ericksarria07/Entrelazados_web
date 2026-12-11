@@ -1,7 +1,7 @@
 // 2. Inicio de sesión
 // Portada de backend/pruebas/pruebas_api.js (Express + MySQL) a Next.js + Postgres.
 // Las llamadas a la API no cambian: el JSON que esperan es el contrato que usan las páginas.
-import { check, seccion, q } from '../contexto.mjs';
+import { api, check, seccion, q } from '../contexto.mjs';
 
 export default async function correr(ctx) {
     let r;
@@ -26,4 +26,16 @@ export default async function correr(ctx) {
     // Se borra para no cambiar los totales que cuentan las secciones siguientes (panel, estadísticas)
     await q(`DELETE FROM usuarios WHERE correo_electronico = 'plano@prueba.com'`);
     ({ p1: ctx.p1, p2: ctx.p2, e1: ctx.e1, e2: ctx.e2, admin: ctx.admin } = sesiones);
+
+    // Para los administradores la verificación en dos pasos es obligatoria (lib/sesion.ts)
+    r = await api('GET', '/api/admin/metricas', { token: ctx.admin.token });
+    check('Admin sin verificación en dos pasos: entra, pero sin permisos de administrador (403 dosPasosPendiente)', r.status === 403 && r.data.dosPasosPendiente === true, JSON.stringify(r));
+    r = await api('GET', '/api/sesion', { token: ctx.admin.token });
+    check('…/api/sesion lo dice sin esAdmin', r.status === 200 && r.data.esAdmin === false, JSON.stringify(r.data));
+    r = await api('POST', '/api/ofertas', { token: ctx.admin.token, body: {} });
+    check('…tampoco puede usar los permisos de otros roles (publicar)', r.status === 403 && r.data.dosPasosPendiente === true, JSON.stringify(r));
+    // Las demás secciones usan este token: se activa en la base (la sección 45 prueba activarla por la API)
+    await q(`UPDATE usuarios SET dos_pasos_metodo = 'app', dos_pasos_secreto = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' WHERE usuario_id = $1`, [ctx.admin.id]);
+    r = await api('GET', '/api/admin/metricas', { token: ctx.admin.token });
+    check('…al activarla tiene sus permisos con la misma sesión', r.status === 200, JSON.stringify(r));
 }

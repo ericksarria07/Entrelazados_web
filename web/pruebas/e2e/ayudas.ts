@@ -4,9 +4,12 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import pg from "pg";
+import { codigoTotp, pasoActual } from "../../lib/dos-pasos-reglas";
 import { VERSION_LEGAL } from "../../lib/legal";
 
 export const CLAVE = "E2e-Clave123";
+// Secreto TOTP del administrador de la semilla: para ellos la verificación en dos pasos es obligatoria
+export const SECRETO_ADMIN = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 // Con SSL (Neon) se verifica el certificado, igual que pruebas/api/contexto.mjs
 const url = (process.env.PRUEBAS_DATABASE_URL ?? "").replace(/sslmode=(require|prefer|verify-ca)/, "sslmode=verify-full");
 // La conexión se abre al usarla y se puede cerrar y volver a abrir: varios archivos de
@@ -51,7 +54,13 @@ export const ventana = (pagina: Page) => pagina.locator("dialog.ventana-aviso");
 // Abre un navegador nuevo, inicia sesión por el formulario y devuelve la página
 export async function entrar(browser: Browser, cuenta: Cuenta | { email: string; clave: string }): Promise<Page> {
   // Las cuentas de la semilla (el administrador) nacen sin aceptar los términos
-  if ("clave" in cuenta) await q(`UPDATE usuarios SET terminos_version = $2 WHERE correo_electronico = $1`, [cuenta.email, VERSION_LEGAL]);
+  // y sin la verificación en dos pasos, que el administrador necesita: se le pone con un secreto conocido
+  // (ultimo_paso en NULL para que el código del momento sirva aunque otra prueba lo haya usado)
+  if ("clave" in cuenta)
+    await q(
+      `UPDATE usuarios SET terminos_version = $2, dos_pasos_metodo = 'app', dos_pasos_secreto = $3, dos_pasos_ultimo_paso = NULL WHERE correo_electronico = $1`,
+      [cuenta.email, VERSION_LEGAL, SECRETO_ADMIN]
+    );
   const contexto = await browser.newContext();
   const pagina = await contexto.newPage();
   // El sitio usa sus propias ventanas (componentes/Avisos.tsx): una del navegador es un error
@@ -70,6 +79,12 @@ export async function entrar(browser: Browser, cuenta: Cuenta | { email: string;
   await pagina.goto("/login");
   await pagina.fill("#login-email", cuenta.email);
   await pagina.fill("#login-password", "clave" in cuenta ? cuenta.clave : CLAVE);
-  await Promise.all([pagina.waitForURL(/\/(inicio|admin)(\?|$)/), pagina.click("#btn-submit-login")]);
+  if ("clave" in cuenta) {
+    await pagina.click("#btn-submit-login");
+    await pagina.fill("#login-codigo", codigoTotp(SECRETO_ADMIN, pasoActual()));
+    await Promise.all([pagina.waitForURL(/\/(inicio|admin)(\?|$)/), pagina.click("#btn-enviar-codigo")]);
+  } else {
+    await Promise.all([pagina.waitForURL(/\/(inicio|admin)(\?|$)/), pagina.click("#btn-submit-login")]);
+  }
   return pagina;
 }

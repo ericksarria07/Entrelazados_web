@@ -21,7 +21,7 @@ import { borrarFotos } from "@/lib/fotos";
 import { ErrorHttp } from "@/lib/http";
 import { NOMBRE_ELIMINADA, correoEliminado } from "@/lib/legal";
 import { limite } from "@/lib/limites";
-import type { Usuario } from "@/lib/sesion";
+import { esRolAdmin, type Usuario } from "@/lib/sesion";
 import { aTodos, revocarTiempoReal } from "@/lib/tiempo-real";
 import { leerFotosAntiguas } from "@/lib/utilidades";
 
@@ -29,7 +29,7 @@ const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}
 
 // Devuelve el correo que tenía la cuenta, para mandarle la confirmación
 export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Promise<string> {
-  if (usuario.esAdmin) throw new ErrorHttp(403, "Una cuenta de administrador no se elimina desde aquí.");
+  if (esRolAdmin(usuario.rol)) throw new ErrorHttp(403, "Una cuenta de administrador no se elimina desde aquí.");
   if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribe tu contraseña.", { campo: "contrasena" });
   const intentos = limite("clave", `u${usuario.id}`);
   await intentos.comprobar();
@@ -129,10 +129,13 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     await c.query(
       `UPDATE usuarios SET correo_electronico = $2, contrasena_hash = $3, estado_cuenta = 'Inactivo', eliminada_en = now(),
               version_sesion = version_sesion + 1, token_recuperacion = NULL, expiracion_token = NULL,
-              token_verificacion = NULL, expiracion_verificacion = NULL
+              token_verificacion = NULL, expiracion_verificacion = NULL,
+              dos_pasos_metodo = NULL, dos_pasos_secreto = NULL, dos_pasos_ultimo_paso = NULL
        WHERE usuario_id = $1`,
       [yo, correoEliminado(yo), nuevoToken()]
     );
+    await c.query("DELETE FROM codigos_dos_pasos WHERE usuario_id = $1", [yo]);
+    await c.query("DELETE FROM codigos_recuperacion WHERE usuario_id = $1", [yo]);
     // Las fotos que mandó por el chat: los mensajes se conservan, las fotos no
     const { rows: fotosChat } = await c.query<{ foto_url: string }>(
       "UPDATE mensajes_chat m SET foto_url = NULL FROM (SELECT mensaje_id, foto_url FROM mensajes_chat WHERE remitente_id = $1 AND foto_url IS NOT NULL FOR UPDATE) v WHERE m.mensaje_id = v.mensaje_id RETURNING v.foto_url",

@@ -760,3 +760,95 @@
     opacity: 0.6;
     cursor: default;
 }
+
+/* Verificación en dos pasos (DosPasos.tsx) */
+.pagina :global(.dos-pasos) {
+    margin-top: 14px;
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+}
+
+.pagina :global(.dos-pasos h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.dos-pasos h3:focus) {
+    outline: none;
+}
+
+.pagina :global(.dos-pasos p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.dos-pasos .campo-perfil) {
+    max-width: 340px;
+    margin-top: 10px;
+}
+
+.pagina :global(.dos-pasos .ayuda-clave) {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.dos-pasos-metodos) {
+    border: none;
+    padding: 0;
+    margin: 0 0 8px;
+    display: grid;
+    gap: 10px;
+}
+
+.pagina :global(.dos-pasos-metodos label) {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.pagina :global(.dos-pasos-metodos input) {
+    margin-top: 3px;
+}
+
+.pagina :global(.dos-pasos-qr) {
+    display: block;
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 6px;
+    margin: 0 0 12px;
+}
+
+.pagina :global(.dos-pasos-clave),
+.pagina :global(.dos-pasos-lista code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    word-break: break-all;
+}
+
+.pagina :global(.dos-pasos-lista) {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 6px 14px;
+}
+
+.pagina :global(.enlace-boton) {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--color-principal);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pagina :global(.enlace-boton:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
