@@ -1,5 +1,7 @@
 // Pie de página de las páginas del sitio (los estilos de footer son los de cada página)
 import Link from "next/link";
+import ImagenFija from "@/componentes/ImagenFija";
+import { VOLCAN } from "@/componentes/imagenes-fijas";
 
 const TODOS: [string, string][] = [
   ["/inicio", "Inicio"],
@@ -33,8 +35,7 @@ export default function PiePagina({ enlaces = TODOS }: { enlaces?: [string, stri
         </div>
 
         <div className="footer-volcano">
-          {/* eslint-disable-next-line @next/next/no-img-element -- mismo archivo de public/ que antes */}
-          <img src="/volcan.webp" loading="lazy" decoding="async" alt="Volcán Nicaragua" />
+          <ImagenFija src={VOLCAN} alt="Volcán Nicaragua" width={140} height={70} />
         </div>
       </div>
     </footer>

@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import CabeceraCuenta from "@/componentes/CabeceraCuenta";
 import FormularioLogin from "./_componentes/FormularioLogin";
 import estilos from "./login.module.css";
+import ImagenFija from "@/componentes/ImagenFija";
+import { LOGO, VOLCAN } from "@/componentes/imagenes-fijas";
 
 export const metadata: Metadata = { title: "Iniciar Sesión" };
 
@@ -14,8 +16,7 @@ export default function PaginaLogin() {
 
       <main className="main-container" id="contenido-principal" tabIndex={-1}>
         <div className="login-card">
-          {/* eslint-disable-next-line @next/next/no-img-element -- tema.css le pone placa clara a img[src$="logo.png"] */}
-          <img src="/logo.png" alt="Logo EntreLazados" className="login-logo" />
+          <ImagenFija src={LOGO} alt="Logo EntreLazados" className="login-logo logo-marca" width={110} height={101} />
 
           <h2>Iniciar Sesión</h2>
           <p className="subtitle">Ingresa tu correo y contraseña para ingresar a la plataforma</p>
@@ -52,8 +53,7 @@ export default function PaginaLogin() {
           </div>
 
           <div className="footer-volcano">
-            {/* eslint-disable-next-line @next/next/no-img-element -- mismo archivo de public/ que las páginas viejas */}
-            <img src="/volcan.webp" loading="lazy" decoding="async" alt="Volcán Nicaragua" />
+            <ImagenFija src={VOLCAN} alt="Volcán Nicaragua" width={140} height={70} />
           </div>
         </div>
       </footer>

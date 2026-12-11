@@ -8,11 +8,12 @@ import { ErrorHttp, conRespaldo, json, leerCuerpo, ruta } from "@/lib/http";
 import { DIAS_SUBASTA, PRECIO_MAXIMO, insertarSubasta, traducirErrorCategoria, urlsDeFotos } from "@/lib/ofertas";
 import { exigirRoles, exigirSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
-import { enteroPositivo, leerFotosAntiguas, leerPaginacion, patronLike, respuestaPaginada } from "@/lib/utilidades";
+import { condicionBusqueda } from "@/lib/busqueda-reglas";
+import { enteroPositivo, leerFotosAntiguas, leerPaginacion, respuestaPaginada } from "@/lib/utilidades";
 
 // Solo las que siguen abiertas: una vencida desaparece de la lista aunque el cierre
 // todavía no haya pasado por ella. Cada una trae la foto principal y la categoría de su
-// publicación. Primero las que cierran antes.
+// publicación. Primero las que cierran antes (con ?q=, primero las que tienen más palabras en el título).
 // Filtros opcionales: ?q=texto&categoria=ID&proveedorId=ID. Con ?pagina=N&porPagina=M responde paginado.
 export const GET = conRespaldo([], async (req) => {
   // Cierre perezoso: las vencidas se cierran después de responder (ya no salen en la lista)
@@ -22,8 +23,9 @@ export const GET = conRespaldo([], async (req) => {
   const condiciones = ["s.estado = 'Activa'", "s.fecha_fin > now()"];
   const params: unknown[] = [];
   const p = (valor: unknown) => `$${params.push(valor)}`;
-  const q = query.get("q");
-  if (q && q.trim()) condiciones.push(`unaccent(s.titulo_lote) ILIKE unaccent(${p(patronLike(q))})`);
+  // Cada palabra en el título del lote, la descripción de su publicación o la categoría
+  const busqueda = condicionBusqueda(query.get("q"), ["s.titulo_lote", "o.descripcion", "c.nombre_categoria"], p);
+  if (busqueda) condiciones.push(busqueda.condicion);
   const categoria = enteroPositivo(query.get("categoria"));
   if (categoria) condiciones.push(`s.categoria_id = ${p(categoria)}`);
   const proveedor = enteroPositivo(query.get("proveedorId"));
@@ -43,7 +45,7 @@ export const GET = conRespaldo([], async (req) => {
      LEFT JOIN categorias_materiales c ON c.categoria_id = s.categoria_id
      LEFT JOIN ofertas o ON o.oferta_id = s.oferta_id
      ${where}
-     ORDER BY s.fecha_fin, s.subasta_id
+     ORDER BY ${busqueda ? busqueda.orden + ", " : ""}s.fecha_fin, s.subasta_id
      ${limite}`,
     params
   );
@@ -57,7 +59,13 @@ export const GET = conRespaldo([], async (req) => {
   if (!pag) return json(lista);
   const {
     rows: [{ total }],
-  } = await pool.query(`SELECT count(*)::int AS total FROM subastas s ${where}`, paramsFiltro);
+  } = await pool.query(
+    `SELECT count(*)::int AS total FROM subastas s
+     LEFT JOIN categorias_materiales c ON c.categoria_id = s.categoria_id
+     LEFT JOIN ofertas o ON o.oferta_id = s.oferta_id
+     ${where}`,
+    paramsFiltro
+  );
   return json(respuestaPaginada(lista, total, pag));
 });
 

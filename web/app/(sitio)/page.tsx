@@ -9,6 +9,8 @@ import { fotoUnsplash } from "@/lib/unsplash";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import BotonSalir from "./_componentes/BotonSalir";
 import estilos from "./portada.module.css";
+import ImagenFija from "@/componentes/ImagenFija";
+import { VOLCAN } from "@/componentes/imagenes-fijas";
 
 const TITULO = "EntreLazados - Tu Mercado de Materia Prima para Cuero";
 const DESCRIPCION =
@@ -212,7 +214,7 @@ export default async function Portada() {
             </p>
           </div>
           <div className="footer-volcano">
-            <img src="/volcan.webp" loading="lazy" decoding="async" alt="Volcán Nicaragua" />
+            <ImagenFija src={VOLCAN} alt="Volcán Nicaragua" width={140} height={70} />
           </div>
         </div>
       </footer>

@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Restablecer, { Cargando } from "./_componentes/Restablecer";
 import estilos from "./restablecer.module.css";
+import ImagenFija from "@/componentes/ImagenFija";
+import { LOGO } from "@/componentes/imagenes-fijas";
 
 export const metadata: Metadata = {
   title: "Recuperar contraseña",
@@ -16,8 +18,7 @@ export default function PaginaRestablecer() {
   return (
     <div className={estilos.pagina}>
       <main className="tarjeta" id="contenido-principal" tabIndex={-1}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- tema.css le pone placa clara a img[src$="logo.png"] */}
-        <img className="logo" src="/logo.png" alt="EntreLazados" />
+        <ImagenFija className="logo logo-marca" src={LOGO} alt="EntreLazados" width={61} height={56} />
         <Suspense fallback={<Cargando />}>
           <Restablecer />
         </Suspense>

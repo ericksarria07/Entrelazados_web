@@ -246,7 +246,8 @@ html[data-tema="oscuro"] .denuncia-mensajes li.suyo strong { color: #ff9b9b; }
 html[data-tema="oscuro"] .btn-neutro { background: #3a2c24; color: #f1e8e3; }
 
 /* El logo es marrón oscuro: en modo oscuro va sobre una placa clara para que se lea */
-html[data-tema="oscuro"] img[src$="logo.png"]:not(.hoja img) { background: #f4ece6; border-radius: 12px; padding: 6px; }
+html[data-tema="oscuro"] img[src$="logo.png"]:not(.hoja img),
+html[data-tema="oscuro"] img.logo-marca { background: #f4ece6; border-radius: 12px; padding: 6px; }
 html[data-tema="oscuro"] table th,
 html[data-tema="oscuro"] thead th { background-color: #2a201b !important; }
 html[data-tema="oscuro"] tbody tr:hover td { background-color: #2a201b; }
