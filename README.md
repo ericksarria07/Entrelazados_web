@@ -158,6 +158,7 @@ Entrelazados_web/
 │   ├── workflows/pruebas.yml     # GitHub Actions: lint, tipos, build, pruebas de la API y E2E en cada push y PR
 │   ├── workflows/humo.yml        # prueba de humo después de cada despliegue en Vercel
 │   ├── workflows/limpiar-neon.yml # borra la rama preview/<rama> de Neon al cerrar su PR
+│   ├── workflows/respaldo.yml    # respaldo semanal cifrado de la base y las fotos (ver «Respaldos»)
 │   └── dependabot.yml            # actualizaciones semanales de las dependencias de web/
 ├── web/                          # la app actual: Next.js 16 en Vercel
 │   ├── app/                      # rutas de Next.js
@@ -176,7 +177,7 @@ Entrelazados_web/
 │   ├── db/esquema.ts             # las 18 tablas en Drizzle: fuente única del esquema
 │   ├── db/migraciones/           # SQL generado por drizzle-kit (+ 0001_extras.sql escrito a mano)
 │   ├── drizzle.config.ts         # drizzle-kit: conexión directa de Neon, snake_case
-│   ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs
+│   ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs, respaldar-fotos.mjs, restaurar-fotos.mjs
 │   ├── pruebas/api/              # pruebas de integración de la API (npm run test:api), una sección por archivo
 │   ├── pruebas/e2e/              # E2E con Playwright (npm run e2e)
 │   ├── pruebas/recorrido/        # recorrido con capturas (npm run recorrido)
@@ -822,6 +823,61 @@ Tres secciones cambiaron con la tecnología nueva: la 14 (cierre de subastas) us
 
 ---
 
+## Respaldos
+
+Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Vercel Blob no tienen copia. Por eso `.github/workflows/respaldo.yml` hace un respaldo **cada domingo a las 3:00 a. m.** (hora de Managua). También se puede correr a mano en Actions → Respaldo semanal → *Run workflow*, o con `gh workflow run respaldo.yml`.
+
+| Paso | Qué hace |
+|---|---|
+| Base | `pg_dump --format=custom` de producción con un usuario de **solo lectura** |
+| Fotos | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice |
+| Prueba | Restaura el dump en un Postgres 18 desechable con `--exit-on-error`. Si falla, el workflow queda en rojo y GitHub avisa por correo |
+| Cifrado | Empaqueta todo y lo cifra con [age](https://age-encryption.org) con la llave pública del proyecto |
+| Guardado | Artefacto `respaldo-AAAA-MM-DD`, 90 días |
+
+> **El repositorio es público**: cualquier persona con cuenta de GitHub puede bajar un artefacto. Por eso el respaldo **solo** se sube cifrado, y el log muestra cantidades, nunca datos ni rutas. Sin la llave privada, el archivo no sirve de nada.
+
+### Configurarlo (una sola vez)
+
+1. **Llave.** En tu Mac: `brew install age`, luego `age-keygen -o entrelazados-respaldo.txt`.
+   - El archivo es la **llave privada**: guárdalo en tu gestor de contraseñas y fuera del repo. Si se pierde, los respaldos no se pueden abrir.
+   - La línea `# public key: age1…` es la pública. Va como **variable** de GitHub `RESPALDO_LLAVE_PUBLICA` (Settings → Secrets and variables → Actions → *Variables*).
+2. **Usuario de solo lectura en Neon producción.** En el SQL Editor de Neon (rama `production`), con una contraseña larga al azar:
+   ```sql
+   CREATE ROLE respaldo WITH LOGIN PASSWORD '<contraseña>';
+   GRANT pg_read_all_data TO respaldo;
+   ```
+   Se crea con SQL y no desde la consola de Neon, porque los roles de la consola reciben permisos de administrador.
+3. **Secretos de GitHub** (*Secrets*):
+   - `RESPALDO_DATABASE_URL`: `postgresql://respaldo:<contraseña>@<host SIN -pooler>/neondb?sslmode=require`.
+   - `BLOB_READ_WRITE_TOKEN` y `BLOB_PRIVADO_READ_WRITE_TOKEN`: los mismos de Vercel (Storage → cada store → `.env.local`).
+
+Si falta algo, el primer paso del workflow dice qué.
+
+> GitHub apaga los workflows programados de un repo público tras **60 días sin commits**. Si pasa, Actions → Respaldo semanal → *Enable workflow*.
+
+### Restaurar
+
+1. Baja el artefacto (Actions → la corrida → *Artifacts*, o `gh run download <id>`) y descífralo:
+   ```bash
+   age --decrypt --identity entrelazados-respaldo.txt --output respaldo.tar respaldo-AAAA-MM-DD.tar.age
+   mkdir respaldo && tar -xf respaldo.tar -C respaldo
+   ```
+2. **Base.** Nunca encima de producción. Crea una rama nueva en Neon (por ejemplo `restaurado`), revisa los datos ahí y solo después decide si se promueve:
+   ```bash
+   pg_restore --no-owner --no-acl --clean --if-exists --dbname "<conexión de la rama nueva, sin pooler>" respaldo/base.dump
+   ```
+3. **Fotos.** Primero muestra cuántas subiría; con `--subir` las sube con su misma ruta, así las URL guardadas en la base siguen sirviendo. Usa el token del store de destino:
+   ```bash
+   cd web
+   BLOB_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos publico
+   BLOB_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos publico --subir
+   BLOB_PRIVADO_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos privado --subir
+   ```
+   Si el store es nuevo, su dominio cambia (`<id>.public.blob.vercel-storage.com`). Las fotos de las publicaciones y de perfil guardan la URL completa, así que hay que actualizarlas en la base. Las del chat guardan solo la ruta y no cambian.
+
+---
+
 ## Despliegue en Azure (versión anterior, ya no se usa)
 
 > La VM de la escuela venció y el sitio ahora corre en Vercel (ver [Next.js en Vercel](#nextjs-en-vercel-web)). Esta sección queda como referencia de la versión Express y se archiva al cerrar la migración.
@@ -853,9 +909,9 @@ sudo mysql entrelazadosdb < backend/sql/<archivo>.sql
 
 Los pasos exactos para pasar a cada versión están en [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
 
-### Respaldos
+### Respaldos (VM)
 
-`backend/scripts/respaldo.sh` guarda cada día la base de datos y las fotos en `~/respaldos/entrelazados` y conserva 7 días. Cómo programarlo con `cron` y cómo restaurar: [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
+Los respaldos de la versión actual están en [Respaldos](#respaldos). En la VM, `backend/scripts/respaldo.sh` guarda cada día la base de datos y las fotos en `~/respaldos/entrelazados` y conserva 7 días. Cómo programarlo con `cron` y cómo restaurar: [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
 
 > Las fotos viven en `backend/entrelazados-api/uploads/` en la VM: `git pull` no las toca, pero si se pierde la VM solo quedan las de los respaldos.
 
