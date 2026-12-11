@@ -23,7 +23,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
-- **Mercado** con búsqueda, filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
+- **Mercado** con búsqueda por palabras (cada palabra puede estar en el título, la descripción o la categoría, en cualquier orden y sin acentos; primero las que tienen más palabras en el título, `web/lib/busqueda-reglas.ts`), filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
 - **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. Si el proveedor indicó la **cantidad disponible**, no se puede pedir más de lo que queda, y una publicación **agotada** no recibe solicitudes. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
@@ -157,6 +157,8 @@ Entrelazados_web/
 ├── .github/
 │   ├── workflows/pruebas.yml     # GitHub Actions: lint, tipos, build, pruebas de la API y E2E en cada push y PR
 │   ├── workflows/humo.yml        # prueba de humo después de cada despliegue en Vercel
+│   ├── workflows/limpiar-neon.yml # borra la rama preview/<rama> de Neon al cerrar su PR
+│   ├── workflows/respaldo.yml    # respaldo semanal cifrado de la base y las fotos (ver «Respaldos»)
 │   └── dependabot.yml            # actualizaciones semanales de las dependencias de web/
 ├── web/                          # la app actual: Next.js 16 en Vercel
 │   ├── app/                      # rutas de Next.js
@@ -175,7 +177,7 @@ Entrelazados_web/
 │   ├── db/esquema.ts             # las 18 tablas en Drizzle: fuente única del esquema
 │   ├── db/migraciones/           # SQL generado por drizzle-kit (+ 0001_extras.sql escrito a mano)
 │   ├── drizzle.config.ts         # drizzle-kit: conexión directa de Neon, snake_case
-│   ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs
+│   ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs, respaldar-fotos.mjs, restaurar-fotos.mjs
 │   ├── pruebas/api/              # pruebas de integración de la API (npm run test:api), una sección por archivo
 │   ├── pruebas/e2e/              # E2E con Playwright (npm run e2e)
 │   ├── pruebas/recorrido/        # recorrido con capturas (npm run recorrido)
@@ -506,7 +508,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/solicitar-recuperacion` | Enviar el enlace para restablecer la contraseña |
 | GET | `/api/validar-token-recuperacion` | Comprobar si un enlace sigue vigente |
 | POST | `/api/restablecer-password` | Guardar la nueva contraseña |
-| GET | `/api/ofertas`, `/api/subastas`, `/api/categorias`, `/api/estadisticas` | Datos públicos del mercado. Filtros `q`, `categoria` (en ofertas también `maxKm`, `proveedorId`, `id`, y en subastas `proveedorId`; `q` también busca en la descripción). Con `?pagina=N&porPagina=M` responden `{ datos, total, pagina, porPagina, paginas }` |
+| GET | `/api/ofertas`, `/api/subastas`, `/api/categorias`, `/api/estadisticas` | Datos públicos del mercado. Filtros `q`, `categoria` (en ofertas también `maxKm`, `proveedorId`, `id`, y en subastas `proveedorId`; `q` busca cada palabra en el título, la descripción o la categoría; en subastas, en el título del lote y en la descripción y categoría de su publicación. Con `q`, primero las que tienen más palabras en el título). Con `?pagina=N&porPagina=M` responden `{ datos, total, pagina, porPagina, paginas }` |
 | POST | `/api/ofertas` 🔒 | Publicar material (proveedor). JSON, o `multipart/form-data` con hasta 5 archivos en `fotos`. Con `subasta: false` no abre su subasta |
 | PUT | `/api/ofertas/:id` 🔒 | Editar una publicación propia (o cualquiera si eres admin). Mismos campos que al publicar, más `fotosQuitar` y fotos nuevas |
 | DELETE | `/api/ofertas/:id` 🔒 | Eliminar una publicación propia (cancela su subasta abierta; 409 si ya tiene pujas) |
@@ -646,6 +648,7 @@ mezcla en migracion-nextjs ──▶ build de Vercel: migraciones en producción
 | Base de las vistas previas | Integración **Neon ↔ Vercel** instalada desde Neon (proyecto `Entrelazados`, rama `production`, base `neondb`, rol `neondb_owner`). En producción pone `DATABASE_URL`/`DATABASE_URL_UNPOOLED` de la rama `production`; en cada vista previa crea una rama de Neon copiada de `production` y pone sus variables solo para esa rama de git. Las ramas viejas se borran solas. Ojo: una vista previa tiene una copia de los datos reales (por eso las vistas previas están protegidas por Vercel). Las vistas previas no tienen `BLOB_READ_WRITE_TOKEN` (las fotos van a disco temporal) |
 | Migraciones | `vercel.json` → `npm run vercel-build` = `scripts/migrar-en-build.mjs` (`drizzle-kit migrate` con `DATABASE_URL_UNPOOLED`) y `next build`. En producción, sin esa variable el build falla a propósito; en una vista previa sin base solo avisa |
 | Prueba de humo | `.github/workflows/humo.yml`, con cada despliegue que Vercel reporta a GitHub. Producción: `/api/salud` (app y base, 3 intentos), `/`, `/api/docs` y `/api/ping`. Si falla, el workflow queda en rojo y GitHub avisa por correo. Vistas previas: solo `/api/salud`, y como están protegidas por Vercel necesitan el secreto `VERCEL_BYPASS` ("Protection Bypass for Automation"); sin él, solo avisa. Se puede correr a mano (Actions → Prueba de humo) contra cualquier URL |
+| Ramas de Neon | Cada vista previa tiene su rama de Neon `preview/<rama de git>`, y el plan gratis permite unas 10: al llenarse, las vistas previas responden 500/503. `.github/workflows/limpiar-neon.yml` borra **solo** la rama `preview/<rama>` del PR que se cierra, mezclado o no. Nunca borra una rama que no empiece con `preview/`, la rama por defecto, una protegida, ni `production` o `pruebas` (revisadas por ID). La rama de git no se toca. Necesita el secreto `NEON_API_KEY` (Neon → Account settings → API keys) y la variable `NEON_PROJECT_ID` (`icy-shadow-41455214`); sin ellos solo avisa |
 
 **Rollback** (si producción falla): vuelve a la versión anterior al instante, sin reconstruir:
 
@@ -821,6 +824,61 @@ Tres secciones cambiaron con la tecnología nueva: la 14 (cierre de subastas) us
 
 ---
 
+## Respaldos
+
+Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Vercel Blob no tienen copia. Por eso `.github/workflows/respaldo.yml` hace un respaldo **cada domingo a las 3:00 a. m.** (hora de Managua). También se puede correr a mano en Actions → Respaldo semanal → *Run workflow*, o con `gh workflow run respaldo.yml`.
+
+| Paso | Qué hace |
+|---|---|
+| Base | `pg_dump --format=custom` de producción con un usuario de **solo lectura** |
+| Fotos | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice |
+| Prueba | Restaura el dump en un Postgres 18 desechable con `--exit-on-error`. Si falla, el workflow queda en rojo y GitHub avisa por correo |
+| Cifrado | Empaqueta todo y lo cifra con [age](https://age-encryption.org) con la llave pública del proyecto |
+| Guardado | Artefacto `respaldo-AAAA-MM-DD`, 90 días |
+
+> **El repositorio es público**: cualquier persona con cuenta de GitHub puede bajar un artefacto. Por eso el respaldo **solo** se sube cifrado, y el log muestra cantidades, nunca datos ni rutas. Sin la llave privada, el archivo no sirve de nada.
+
+### Configurarlo (una sola vez)
+
+1. **Llave.** En tu Mac: `brew install age`, luego `age-keygen -o entrelazados-respaldo.txt`.
+   - El archivo es la **llave privada**: guárdalo en tu gestor de contraseñas y fuera del repo. Si se pierde, los respaldos no se pueden abrir.
+   - La línea `# public key: age1…` es la pública. Va como **variable** de GitHub `RESPALDO_LLAVE_PUBLICA` (Settings → Secrets and variables → Actions → *Variables*).
+2. **Usuario de solo lectura en Neon producción.** En el SQL Editor de Neon (rama `production`), con una contraseña larga al azar:
+   ```sql
+   CREATE ROLE respaldo WITH LOGIN PASSWORD '<contraseña>';
+   GRANT pg_read_all_data TO respaldo;
+   ```
+   Se crea con SQL y no desde la consola de Neon, porque los roles de la consola reciben permisos de administrador.
+3. **Secretos de GitHub** (*Secrets*):
+   - `RESPALDO_DATABASE_URL`: `postgresql://respaldo:<contraseña>@<host SIN -pooler>/neondb?sslmode=require`.
+   - `BLOB_READ_WRITE_TOKEN` y `BLOB_PRIVADO_READ_WRITE_TOKEN`: los mismos de Vercel (Storage → cada store → `.env.local`).
+
+Si falta algo, el primer paso del workflow dice qué.
+
+> GitHub apaga los workflows programados de un repo público tras **60 días sin commits**. Si pasa, Actions → Respaldo semanal → *Enable workflow*.
+
+### Restaurar
+
+1. Baja el artefacto (Actions → la corrida → *Artifacts*, o `gh run download <id>`) y descífralo:
+   ```bash
+   age --decrypt --identity entrelazados-respaldo.txt --output respaldo.tar respaldo-AAAA-MM-DD.tar.age
+   mkdir respaldo && tar -xf respaldo.tar -C respaldo
+   ```
+2. **Base.** Nunca encima de producción. Crea una rama nueva en Neon (por ejemplo `restaurado`), revisa los datos ahí y solo después decide si se promueve:
+   ```bash
+   pg_restore --no-owner --no-acl --clean --if-exists --dbname "<conexión de la rama nueva, sin pooler>" respaldo/base.dump
+   ```
+3. **Fotos.** Primero muestra cuántas subiría; con `--subir` las sube con su misma ruta, así las URL guardadas en la base siguen sirviendo. Usa el token del store de destino:
+   ```bash
+   cd web
+   BLOB_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos publico
+   BLOB_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos publico --subir
+   BLOB_PRIVADO_READ_WRITE_TOKEN=… node scripts/restaurar-fotos.mjs ../respaldo/fotos privado --subir
+   ```
+   Si el store es nuevo, su dominio cambia (`<id>.public.blob.vercel-storage.com`). Las fotos de las publicaciones y de perfil guardan la URL completa, así que hay que actualizarlas en la base. Las del chat guardan solo la ruta y no cambian.
+
+---
+
 ## Despliegue en Azure (versión anterior, ya no se usa)
 
 > La VM de la escuela venció y el sitio ahora corre en Vercel (ver [Next.js en Vercel](#nextjs-en-vercel-web)). Esta sección queda como referencia de la versión Express y se archiva al cerrar la migración.
@@ -852,9 +910,9 @@ sudo mysql entrelazadosdb < backend/sql/<archivo>.sql
 
 Los pasos exactos para pasar a cada versión están en [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
 
-### Respaldos
+### Respaldos (VM)
 
-`backend/scripts/respaldo.sh` guarda cada día la base de datos y las fotos en `~/respaldos/entrelazados` y conserva 7 días. Cómo programarlo con `cron` y cómo restaurar: [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
+Los respaldos de la versión actual están en [Respaldos](#respaldos). En la VM, `backend/scripts/respaldo.sh` guarda cada día la base de datos y las fotos en `~/respaldos/entrelazados` y conserva 7 días. Cómo programarlo con `cron` y cómo restaurar: [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
 
 > Las fotos viven en `backend/entrelazados-api/uploads/` en la VM: `git pull` no las toca, pero si se pierde la VM solo quedan las de los respaldos.
 
