@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import CabeceraCuenta from "@/componentes/CabeceraCuenta";
 import FormularioRegistro from "./_componentes/FormularioRegistro";
+import acceso from "@/app/estilos/acceso.module.css";
 import estilos from "./unirse.module.css";
 import ImagenFija from "@/componentes/ImagenFija";
 import { LOGO } from "@/componentes/imagenes-fijas";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Registro" };
 
 export default function PaginaUnirse() {
   return (
-    <div className={estilos.pagina}>
+    <div className={`${acceso.pagina} ${estilos.pagina}`}>
       <CabeceraCuenta />
 
       <main className="main-container" id="contenido-principal" tabIndex={-1}>

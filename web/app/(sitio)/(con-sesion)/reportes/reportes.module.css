@@ -4,11 +4,6 @@
 .pagina {
 }
 
-:global(html[data-tema="oscuro"]) .pagina {
-    background-color: #17110e;
-    color: var(--text-dark);
-}
-
 .pagina :global(.btn-pdf) {
     background: #a12a1a;
     color: #fff;

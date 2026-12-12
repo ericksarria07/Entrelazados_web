@@ -11,6 +11,7 @@ import comun from "@/app/estilos/comun.module.css";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import ContenidoPortada, { FOTO_BIENVENIDA } from "../../_componentes/ContenidoPortada";
 import CabeceraInicio from "./_componentes/CabeceraInicio";
+import portada from "@/app/(sitio)/portada.module.css";
 import estilos from "./inicio.module.css";
 
 export const metadata: Metadata = { title: "Tu Mercado de Materia Prima para Cuero" };
@@ -19,7 +20,7 @@ export default async function PaginaInicio() {
   const usuario = await datosDeSesionDesdeCookies();
 
   return (
-    <div className={`${comun.pagina} ${estilos.pagina}`}>
+    <div className={`${comun.pagina} ${portada.pagina} ${estilos.pagina}`}>
       <CabeceraInicio />
 
       <nav className="sub-bar" aria-label="Secciones">

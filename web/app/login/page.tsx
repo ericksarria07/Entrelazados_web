@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import CabeceraCuenta from "@/componentes/CabeceraCuenta";
 import FormularioLogin from "./_componentes/FormularioLogin";
+import acceso from "@/app/estilos/acceso.module.css";
 import estilos from "./login.module.css";
 import ImagenFija from "@/componentes/ImagenFija";
 import { LOGO } from "@/componentes/imagenes-fijas";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Iniciar Sesión" };
 
 export default function PaginaLogin() {
   return (
-    <div className={estilos.pagina}>
+    <div className={`${acceso.pagina} ${estilos.pagina}`}>
       <CabeceraCuenta />
 
       <main className="main-container" id="contenido-principal" tabIndex={-1}>

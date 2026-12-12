@@ -1,18 +1,19 @@
 // ==========================================================================
 // CABECERA DE LAS PÁGINAS CON SESIÓN (antes copiada en cada HTML)
 // Logo, "Enviar a <departamento>", buscador (opcional) y menú del usuario con la
-// campana. Los estilos (.amazon-header, .search-bar...) son los de cada página.
+// campana. Sus estilos están en Cabecera.module.css (también los usa la portada).
 // ==========================================================================
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import MenuUsuario from "./MenuUsuario";
 import { useUsuario } from "./ProveedorSitio";
+import estilos from "./Cabecera.module.css";
 
 export default function Cabecera({ children, ubicacion = true }: { children?: ReactNode; ubicacion?: boolean }) {
   const usuario = useUsuario();
   return (
-    <header className="amazon-header">
+    <header className={`amazon-header ${estilos.cabecera}`}>
       <Link href={usuario ? "/inicio" : "/"} className="logo">
         Entre<span>Lazados</span>
       </Link>
