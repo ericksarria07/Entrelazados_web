@@ -11,8 +11,18 @@ import type { Oferta } from "./tipos";
 
 const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Oferta; alCerrar: () => void; alEnviar: () => void }) {
-  const [texto, setTexto] = useState("1");
+export default function ModalCompra({
+  oferta,
+  cantidadInicial = null,
+  alCerrar,
+  alEnviar,
+}: {
+  oferta: Oferta;
+  cantidadInicial?: number | null; // Volver a pedir: la misma cantidad de la compra anterior
+  alCerrar: () => void;
+  alEnviar: () => void;
+}) {
+  const [texto, setTexto] = useState(cantidadInicial ? String(cantidadInicial) : "1");
   const [precio, setPrecio] = useState(Number(oferta.Precio));
   const [escalones, setEscalones] = useState<Escalon[]>(oferta.EscalonesPrecio ?? []);
   const [disponible, setDisponible] = useState(oferta.CantidadDisponible ?? null);
