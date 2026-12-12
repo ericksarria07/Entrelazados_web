@@ -25,6 +25,7 @@ import ModalSubasta from "./ModalSubasta";
 import SubBarra from "./SubBarra";
 import { tiempoRestante, type FiltroFijo, type Oferta, type Pagina, type Pestana, type Subasta } from "./tipos";
 import FotoOferta from "@/componentes/FotoOferta";
+import { leerCantidad } from "@/lib/compras-reglas";
 
 const POR_PAGINA_OFERTAS = 10;
 const POR_PAGINA_SUBASTAS = 8;
@@ -48,6 +49,8 @@ export default function Mercado() {
   const puedePublicar = miRol === "proveedor" || esAdmin;
   const params = useSearchParams();
   const comprarAlCargar = useRef(params.get("comprar") === "1");
+  // ?cantidad=N (Volver a pedir, desde el dashboard): la ventana de compra abre con esa cantidad
+  const [cantidadAlCargar, setCantidadAlCargar] = useState(() => leerCantidad(params.get("cantidad")));
   // Publicación cuya ventana de compra está abierta
   const [comprando, setComprando] = useState<Oferta | null>(null);
   const categorias = useCategorias();
@@ -255,7 +258,7 @@ export default function Mercado() {
     setFiltroFijo(null);
     // Se quita ?oferta= o ?proveedor= de la dirección para que al recargar se vean todas
     const url = new URL(window.location.href);
-    ["oferta", "proveedor", "nombre", "comprar"].forEach((p) => url.searchParams.delete(p));
+    ["oferta", "proveedor", "nombre", "comprar", "cantidad"].forEach((p) => url.searchParams.delete(p));
     history.replaceState(null, "", url.pathname + url.search + url.hash);
     setPaginaOfertas(1);
   }
@@ -890,7 +893,11 @@ export default function Mercado() {
       {comprando && (
         <ModalCompra
           oferta={comprando}
-          alCerrar={() => setComprando(null)}
+          cantidadInicial={cantidadAlCargar}
+          alCerrar={() => {
+            setCantidadAlCargar(null);
+            setComprando(null);
+          }}
           alEnviar={() => {
             setVersionOfertas((v) => v + 1);
             if (pestana === "favorites") favoritosRef.current?.recargar();

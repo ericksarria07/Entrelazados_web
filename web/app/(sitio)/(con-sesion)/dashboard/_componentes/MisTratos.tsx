@@ -15,7 +15,9 @@ import { dinero, estrellasFijas, haceCuanto } from "@/lib/cliente/formatos";
 type Trato = {
   id: number;
   origen: string;
+  origenId: number | null;
   cantidad: number | null;
+  volverAPedir?: "si" | "abierta" | "agotada" | "en-subasta" | "no-disponible" | null;
   unidad: string | null;
   estado: string;
   descripcion: string;
@@ -28,6 +30,14 @@ type Trato = {
   suCalificacion?: number | null;
 };
 type Pagina = { datos: Trato[]; total: number; pagina: number; paginas: number };
+
+// Por qué una compra completada ya no se puede pedir otra vez (GET /api/tratos, volverAPedir)
+const NO_SE_PUEDE_PEDIR: Record<string, string> = {
+  abierta: "Ya tienes otra solicitud abierta de esto",
+  agotada: "Agotada por ahora",
+  "en-subasta": "Ahora se vende en subasta",
+  "no-disponible": "Ya no está disponible",
+};
 
 const ESTADOS: Record<string, { texto: string; icono: string; clase: string }> = {
   Pendiente: { texto: "Pendiente", icono: "ti-hourglass", clase: "pendiente" },
@@ -228,6 +238,21 @@ export default function MisTratos({
                       <i className="ti ti-star" aria-hidden="true" /> Calificar a {t.contraparte}
                     </button>
                   ))}
+                {/* Compra directa completada: pedir lo mismo otra vez, con la misma cantidad */}
+                {t.volverAPedir === "si" ? (
+                  <Link
+                    href={`/mercado?oferta=${Number(t.origenId)}&comprar=1${t.cantidad ? `&cantidad=${t.cantidad}` : ""}`}
+                    data-volver-a-pedir={id}
+                  >
+                    <i className="ti ti-repeat" aria-hidden="true" /> Volver a pedir
+                  </Link>
+                ) : (
+                  t.volverAPedir && (
+                    <span className="trato-calificacion" data-volver-a-pedir={id}>
+                      {NO_SE_PUEDE_PEDIR[t.volverAPedir]}
+                    </span>
+                  )
+                )}
                 {t.estado === "Completado" && suya > 0 && (
                   <span className="trato-calificacion">
                     Te calificó: <span className="estrellas-fijas">{estrellasFijas(suya)}</span>

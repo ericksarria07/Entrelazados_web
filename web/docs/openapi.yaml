@@ -2555,6 +2555,10 @@ components:
         contraparte: { type: string }
         miCalificacion: { type: [integer, "null"] }
         suCalificacion: { type: [integer, "null"] }
+        volverAPedir:
+          type: [string, "null"]
+          enum: [si, abierta, agotada, en-subasta, no-disponible, null]
+          description: "Solo en las compras directas completadas, para quien compró: si se puede pedir otra vez (`si`) o por qué no"
 
     ParteTrato:
       type: object
