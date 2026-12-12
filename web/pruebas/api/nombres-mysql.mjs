@@ -54,6 +54,7 @@ export const NOMBRES_MYSQL = {
     fecha_inicio: "FechaInicio",
     precio_minimo: "PrecioMinimo",
     extensiones: "Extensiones",
+    escalones_precio: "EscalonesPrecio",
     fecha_lectura: "FechaLectura",
     fecha_publicacion: "FechaPublicacion",
     fecha_puja: "FechaPuja",

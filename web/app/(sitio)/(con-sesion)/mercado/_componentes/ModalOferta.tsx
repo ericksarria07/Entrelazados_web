@@ -11,6 +11,7 @@ import { api, conJSON } from "@/lib/cliente/api";
 import { avisar } from "@/lib/cliente/avisos";
 import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import type { Categoria } from "@/lib/cliente/categorias";
+import { MAX_ESCALONES, leerEscalones } from "@/lib/volumen-reglas";
 import type { Oferta } from "./tipos";
 
 const MAX_FOTOS = 5;
@@ -46,6 +47,7 @@ function reducirFoto(archivo: File): Promise<Blob> {
 }
 
 type FotoNueva = { blob: Blob; url: string };
+type FilaEscalon = { desde: string; precio: string };
 const VACIO = { titulo: "", descripcion: "", precio: "", unidad: "", categoriaId: "", cantidad: "" };
 
 export default function ModalOferta({
@@ -73,6 +75,9 @@ export default function ModalOferta({
       : VACIO
   );
   const [subasta, setSubasta] = useState(true); // solo al publicar
+  const [escalones, setEscalones] = useState<FilaEscalon[]>(() =>
+    (editando?.EscalonesPrecio ?? []).map((e) => ({ desde: String(e.desde), precio: String(e.precio) }))
+  );
   const [fotos, setFotos] = useState<FotoNueva[]>([]);
   const [existentes] = useState<string[]>(() => (Array.isArray(editando?.Fotos) ? [...editando.Fotos] : []));
   const { errores, mostrar, limpiar, atributos } = useErrores();
@@ -154,6 +159,10 @@ export default function ModalOferta({
         !/^\d{1,6}([.,]\d{1,2})?$/.test(form.cantidad.trim()) &&
         "Escribe un número de 0 a 100.000, con 2 decimales como máximo, o déjalo vacío.",
       ofertaCategoria: !categoriaId && "Elige una categoría.",
+      ofertaEscalones: (() => {
+        const r = leerEscalones(escalones, parseFloat(p));
+        return parseFloat(p) > 0 && "error" in r && r.error;
+      })(),
     });
     if (hayErrores) return;
     // Los datos y las fotos viajan juntos como formulario (multipart/form-data)
@@ -166,6 +175,7 @@ export default function ModalOferta({
     datos.append("unidad", unidad.trim());
     datos.append("categoriaId", String(parseInt(categoriaId)));
     datos.append("cantidadDisponible", form.cantidad.trim());
+    datos.append("escalones", JSON.stringify(escalones));
     fotos.forEach((f, i) => datos.append("fotos", f.blob, `foto-${i + 1}.${f.blob.type === "image/webp" ? "webp" : "jpg"}`));
 
     setOcupado("guardar");
@@ -173,11 +183,11 @@ export default function ModalOferta({
       const res = editando
         ? await api(`/api/ofertas/${editando.OfertaID}`, { method: "PUT", body: datos })
         : await api("/api/ofertas", { method: "POST", body: datos });
-      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      const r = (await res.json().catch(() => ({}))) as { message?: string; campo?: string };
       if (res.ok) {
         avisar(r.message || "Publicación guardada.");
         alGuardar(!!editando);
-      } else mostrar({ general: r.message || "No se pudo guardar la oferta." });
+      } else mostrar({ [r.campo === "escalones" ? "ofertaEscalones" : "general"]: r.message || "No se pudo guardar la oferta." });
     } catch {
       mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
     } finally {
@@ -427,6 +437,78 @@ export default function ModalOferta({
           />
           <ErrorCampo id="ofertaPrecio" errores={errores} />
         </div>
+
+        <fieldset
+          className="form-group escalones"
+          id="ofertaEscalones"
+          tabIndex={-1}
+          aria-describedby={errores.ofertaEscalones ? "ofertaEscalones-error ofertaEscalonesAyuda" : "ofertaEscalonesAyuda"}
+        >
+          <legend className="form-label">Precio por cantidad (opcional)</legend>
+          <p className="ayuda-form" id="ofertaEscalonesAyuda">
+            Más barato al comprar más: hasta {MAX_ESCALONES} precios, cada uno menor que el normal y que el de una cantidad menor.
+          </p>
+          {escalones.map((e, i) => (
+            <div className="escalon-fila" key={i}>
+              <span aria-hidden="true">Desde</span>
+              <input
+                className="form-input"
+                type="text"
+                inputMode="decimal"
+                id={`escalonDesde-${i}`}
+                aria-label={`Desde cuántas unidades (precio ${i + 1})`}
+                maxLength={9}
+                autoComplete="off"
+                placeholder="Ej. 50"
+                value={e.desde}
+                onChange={(ev) => {
+                  const v = ev.target.value;
+                  setEscalones((l) => l.map((x, j) => (j === i ? { ...x, desde: v } : x)));
+                  limpiar("ofertaEscalones");
+                }}
+              />
+              <span aria-hidden="true">C$</span>
+              <input
+                className="form-input"
+                type="number"
+                min="0.01"
+                step="0.01"
+                id={`escalonPrecio-${i}`}
+                aria-label={`Precio por unidad en C$ (precio ${i + 1})`}
+                placeholder="Ej. 400"
+                value={e.precio}
+                onChange={(ev) => {
+                  const v = ev.target.value;
+                  setEscalones((l) => l.map((x, j) => (j === i ? { ...x, precio: v } : x)));
+                  limpiar("ofertaEscalones");
+                }}
+              />
+              <button
+                type="button"
+                className="btn-sm"
+                id={`quitarEscalon-${i}`}
+                aria-label={`Quitar el precio ${i + 1} por cantidad`}
+                onClick={() => {
+                  setEscalones((l) => l.filter((_, j) => j !== i));
+                  limpiar("ofertaEscalones");
+                }}
+              >
+                <i className="ti ti-x" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {escalones.length < MAX_ESCALONES && (
+            <button
+              type="button"
+              className="btn-sm"
+              id="btnAgregarEscalon"
+              onClick={() => setEscalones((l) => [...l, { desde: "", precio: "" }])}
+            >
+              <i className="ti ti-plus" aria-hidden="true" /> Agregar precio por cantidad
+            </button>
+          )}
+          <ErrorCampo id="ofertaEscalones" errores={errores} />
+        </fieldset>
 
         <div className="form-group">
           <label className="form-label" htmlFor="ofertaUnidad">

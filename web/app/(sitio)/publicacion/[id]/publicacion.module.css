@@ -146,3 +146,11 @@
 .pagina :global(.publicacion-meta .estrellas-fijas) {
     color: #a86b00;
 }
+
+.pagina :global(.publicacion-volumen) {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    font-size: 14px;
+    color: var(--color-terciario);
+}

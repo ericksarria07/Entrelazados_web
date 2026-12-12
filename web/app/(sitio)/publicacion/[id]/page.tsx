@@ -139,6 +139,15 @@ function Vista({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
         <p className="publicacion-precio">
           <strong>{dinero(p.precio)}</strong> <span>{p.unidad}</span>
         </p>
+        {p.escalones.length > 0 && (
+          <ul className="publicacion-volumen" aria-label="Precio por cantidad">
+            {p.escalones.map((e) => (
+              <li key={e.desde}>
+                Desde {numero(e.desde)} ({p.unidad}): <strong>{dinero(e.precio)}</strong> c/u
+              </li>
+            ))}
+          </ul>
+        )}
         {p.CantidadDisponible !== null && p.CantidadDisponible > 0 && (
           <p className="publicacion-quedan">
             Quedan {numero(p.CantidadDisponible)} ({p.unidad})

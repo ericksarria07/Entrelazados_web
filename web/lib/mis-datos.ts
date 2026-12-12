@@ -55,6 +55,7 @@ export async function misDatos(usuarioId: number) {
       )[0] ?? null,
     publicaciones: await lista(
       `SELECT o.titulo_material AS titulo, o.descripcion, c.nombre_categoria AS categoria, o.precio, o.unidad_medida AS unidad,
+              o.escalones_precio AS "preciosPorCantidad",
               o.fecha_publicacion AS fecha, ARRAY(SELECT foto_url FROM fotos_ofertas f WHERE f.oferta_id = o.oferta_id ORDER BY foto_id) AS fotos
        FROM ofertas o LEFT JOIN categorias_materiales c ON c.categoria_id = o.categoria_id
        WHERE o.proveedor_id = $1 ORDER BY o.oferta_id`
