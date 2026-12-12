@@ -37,6 +37,8 @@ const ICONOS: Record<string, string> = {
   FavoritoRebajado: "ti-heart",
   DenunciaRecibida: "ti-flag",
   DenunciaRevisada: "ti-flag-check",
+  VerificacionSolicitada: "ti-id-badge",
+  VerificacionRevisada: "ti-rosette-discount-check",
 };
 
 function hace(fecha: string) {

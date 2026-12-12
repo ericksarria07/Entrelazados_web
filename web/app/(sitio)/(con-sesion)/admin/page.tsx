@@ -9,6 +9,7 @@ import BotonCerrarSesion from "./_componentes/BotonCerrarSesion";
 import Denuncias from "./_componentes/Denuncias";
 import Errores from "./_componentes/Errores";
 import PanelAdmin from "./_componentes/PanelAdmin";
+import Verificaciones from "./_componentes/Verificaciones";
 import estilos from "./admin.module.css";
 
 export const metadata: Metadata = { title: "Panel de Administración" };
@@ -44,6 +45,7 @@ export default async function PaginaAdmin() {
 
       <main className="admin-container" id="contenido-principal" tabIndex={-1}>
         <Denuncias />
+        <Verificaciones />
         <PanelAdmin />
         <Errores />
       </main>

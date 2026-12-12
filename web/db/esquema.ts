@@ -167,6 +167,12 @@ export const verificacionesAntifraude = pgTable(
     fotoSelfieUrl: varchar({ length: 255 }),
     estadoFinal: varchar({ length: 20 }).default("Pendiente"),
     fechaActualizacion: fecha().defaultNow(),
+    // Documentos para la insignia «Verificado» (lib/verificacion.ts). Las fotos van al Blob privado
+    // ("verificacion/<uuid>.webp"). Con estado 'Pendiente' y enviada_en puesta, está en revisión
+    enviadaEn: fecha(),
+    revisadaEn: fecha(),
+    revisadaPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    motivoRechazo: varchar({ length: 300 }),
   },
   (t) => [
     check(
@@ -352,7 +358,8 @@ export const notificaciones = pgTable(
       .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
     // PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada,
     // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado,
-    // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció)
+    // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció),
+    // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),

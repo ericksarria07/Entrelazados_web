@@ -33,6 +33,11 @@ export default function PaginaPrivacidad() {
         <li>
           <strong>Tu foto de perfil (opcional):</strong> la que subas en Mi Perfil. Se ve en tu perfil público, en tus publicaciones y en el chat.
         </li>
+        <li id="verificacion">
+          <strong>Tus documentos para la verificación (opcional, solo proveedores):</strong> una foto de tu cédula o RUC y una selfie sosteniéndola, si
+          pides la insignia «Verificado». Sirven para comprobar que eres quien dices. No tienen una dirección pública: solo las ve la administración, y las
+          borramos 30 días después de revisarlas. Queda guardado si te verificamos o, si no, el motivo.
+        </li>
         <li>
           <strong>Tu punto en el mapa (opcional):</strong> sirve para calcular distancias. Las demás personas ven la distancia, nunca el punto. Si no lo marcas, usamos la
           cabecera de tu departamento.
@@ -74,7 +79,7 @@ export default function PaginaPrivacidad() {
         <li>
           <strong>Quienes administran el sitio:</strong> los datos de las cuentas y los tratos, para dar soporte y moderar. No leen tus mensajes ni ven
           tus fotos del chat, salvo cuando alguien de la conversación la denuncia: entonces ven sus últimos 30 mensajes, con sus fotos, tuyos y de la otra
-          persona.
+          persona. Ven también los documentos que mandes para la verificación, solo para revisarla.
         </li>
         <li>
           <strong>Nadie más sabe</strong> que denunciaste o bloqueaste a alguien: la otra persona no recibe aviso.
@@ -111,7 +116,7 @@ export default function PaginaPrivacidad() {
       <h2>5. Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas tu cuenta. Al eliminarla borramos tu nombre, correo, teléfono, ubicación, foto de perfil, datos del negocio, publicaciones, fotos (también las
-        que mandaste por el chat), favoritos y alertas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
+        que mandaste por el chat y las de la verificación), favoritos y alertas. Las fotos de la verificación las borramos antes: 30 días después de revisarlas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
         departamento y las fechas. El texto de tus mensajes y comentarios no cambia: si escribiste ahí un dato tuyo y quieres quitarlo, pídenoslo.
       </p>
       <p>
