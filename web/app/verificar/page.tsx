@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Verificacion, { Cargando } from "./_componentes/Verificacion";
+import tarjeta from "@/app/estilos/tarjeta-sola.module.css";
 import estilos from "./verificar.module.css";
 import ImagenFija from "@/componentes/ImagenFija";
 import { LOGO } from "@/componentes/imagenes-fijas";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function PaginaVerificar() {
   return (
-    <div className={estilos.pagina}>
+    <div className={`${tarjeta.pagina} ${estilos.pagina}`}>
       <main className="tarjeta" id="contenido-principal" tabIndex={-1}>
         <ImagenFija className="logo logo-marca" src={LOGO} alt="EntreLazados" width={61} height={56} />
         <Suspense fallback={<Cargando />}>

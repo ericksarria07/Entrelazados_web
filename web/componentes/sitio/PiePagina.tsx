@@ -1,7 +1,8 @@
-// Pie de página de las páginas del sitio (los estilos de footer son los de cada página)
+// Pie de página de las páginas del sitio, con sus propios estilos (PiePagina.module.css)
 import Link from "next/link";
 import ImagenFija from "@/componentes/ImagenFija";
 import { VOLCAN } from "@/componentes/imagenes-fijas";
+import estilos from "./PiePagina.module.css";
 
 const TODOS: [string, string][] = [
   ["/inicio", "Inicio"],
@@ -13,7 +14,7 @@ const TODOS: [string, string][] = [
 
 export default function PiePagina({ enlaces = TODOS }: { enlaces?: [string, string][] }) {
   return (
-    <footer>
+    <footer className={estilos.pie}>
       <div className="footer-container">
         <div className="footer-brand">
           NICA<span>RAGUA</span>

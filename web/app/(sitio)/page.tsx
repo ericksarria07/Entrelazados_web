@@ -8,7 +8,9 @@ import { OPEN_GRAPH_BASE } from "@/lib/metadatos";
 import { fotoUnsplash } from "@/lib/unsplash";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import BotonSalir from "./_componentes/BotonSalir";
+import comun from "@/app/estilos/comun.module.css";
 import estilos from "./portada.module.css";
+import cabecera from "@/componentes/sitio/Cabecera.module.css";
 import PiePagina from "@/componentes/sitio/PiePagina";
 import ContenidoPortada, { FOTO_BIENVENIDA } from "./_componentes/ContenidoPortada";
 
@@ -27,8 +29,8 @@ export default async function Portada() {
   const usuario = await datosDeSesionDesdeCookies();
 
   return (
-    <div className={estilos.pagina}>
-      <header className="amazon-header">
+    <div className={`${comun.pagina} ${estilos.pagina}`}>
+      <header className={`amazon-header ${cabecera.cabecera}`}>
         <Link href="/" className="logo">
           Entre<span>Lazados</span>
         </Link>
