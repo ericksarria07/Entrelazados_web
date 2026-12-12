@@ -33,6 +33,8 @@ export const TIPOS: Record<string, string> = {
   FavoritoRebajado: "Un favorito bajó de precio",
   DenunciaRecibida: "Hay una denuncia nueva",
   DenunciaRevisada: "Revisamos tu denuncia",
+  VerificacionSolicitada: "Un proveedor pidió la verificación",
+  VerificacionRevisada: "Revisamos tu verificación",
 };
 
 export type AvisoNotificacion = {
