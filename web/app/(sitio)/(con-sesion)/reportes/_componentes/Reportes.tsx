@@ -78,6 +78,7 @@ const Chip = ({ texto }: { texto: string }) => (
 
 const COLORES_ESTADO: Record<string, string> = {
   "Con ganador": "#0ca30c",
+  "Sin venta": "#c0392b",
   "Sin pujas": "#c98500",
   Canceladas: "#9c8b80",
   "En curso": "#2f6fd6",

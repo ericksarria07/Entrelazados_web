@@ -1176,3 +1176,54 @@
     font-weight: 700;
     text-decoration: underline;
 }
+
+/* Subastas: precio mínimo y acciones del proveedor (editar o cancelar sin pujas) */
+.pagina :global(.badge-minimo) {
+    background-color: #fdf1d3;
+    color: #7a5600;
+    border: 1px solid #f0d9a0;
+}
+
+.pagina :global(.badge-minimo.alcanzado) {
+    background-color: #dcf3e2;
+    color: #1d6b34;
+    border-color: #b6e2c2;
+}
+
+.pagina :global(.subasta-acciones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.pagina :global(.btn-sm.btn-peligro) {
+    color: var(--error);
+}
+
+.pagina :global(.btn-sm.btn-peligro:hover) {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.pagina :global(.subasta-nota) {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.badge-minimo) {
+    background-color: #3d3214;
+    color: #f5d27a;
+    border-color: #5a4a1e;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.badge-minimo.alcanzado) {
+    background-color: #17351f;
+    color: #8fd19e;
+    border-color: #2a5a36;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.btn-sm.btn-peligro) {
+    color: #ff9d9d;
+}

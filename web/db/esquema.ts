@@ -242,8 +242,13 @@ export const subastas = pgTable(
     precioActual: dinero().notNull(),
     fechaInicio: fecha().defaultNow(),
     fechaFin: fecha().notNull(),
-    // 'Cancelada': se borró la publicación mientras la subasta seguía abierta
+    // 'Cancelada': se borró la publicación mientras la subasta seguía abierta, o el proveedor la canceló sin pujas
     estado: varchar({ length: 15 }).default("Activa"),
+    // Precio mínimo de venta (opcional, solo lo ve el proveedor): si la puja más alta no llega,
+    // la subasta cierra sin trato (lib/cierre-subastas.ts). Ver lib/subastas-reglas.ts
+    precioMinimo: dinero(),
+    // Veces que se alargó por una puja en los últimos minutos (app/api/pujas/route.ts), con tope
+    extensiones: integer().notNull().default(0),
   },
   (t) => [
     check("chk_subastas_estado", sql`${t.estado} IN ('Activa', 'Finalizada', 'Cancelada')`),

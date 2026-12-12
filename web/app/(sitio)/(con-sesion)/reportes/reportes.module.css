@@ -42,7 +42,7 @@
     color: #6b4b00;
 }
 
-.pagina :global(.estado-chip.Cancelado), .pagina :global(.estado-chip.Canceladas), .pagina :global(.estado-chip.Sin-pujas) {
+.pagina :global(.estado-chip.Cancelado), .pagina :global(.estado-chip.Canceladas), .pagina :global(.estado-chip.Sin-pujas), .pagina :global(.estado-chip.Sin-venta) {
     background: #f1ece7;
     color: #6b5a50;
 }

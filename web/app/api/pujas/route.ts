@@ -3,6 +3,7 @@
 // no ser propia y la puja debe superar el precio actual. Si dos pujas llegan a la vez,
 // Postgres hace esperar a la segunda y vuelve a revisar la condición con el precio nuevo.
 // El precio nuevo y el historial (tabla pujas) se guardan en la misma transacción.
+// Una puja en los últimos VENTANA_MINUTOS alarga el cierre (lib/subastas-reglas.ts), en el mismo UPDATE.
 import { urlPublica } from "@/lib/config";
 import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
@@ -12,6 +13,7 @@ import { type AvisoNotificacion, enviarNotificaciones } from "@/lib/notificacion
 import { PRECIO_MAXIMO } from "@/lib/ofertas";
 import { exigirRoles, exigirSesion } from "@/lib/sesion";
 import { nombreLote } from "@/lib/subastas";
+import { MAX_EXTENSIONES, VENTANA_MINUTOS } from "@/lib/subastas-reglas";
 import { aTodos } from "@/lib/tiempo-real";
 import { cordobas, enteroPositivo } from "@/lib/utilidades";
 
@@ -30,10 +32,13 @@ export const POST = ruta(async (req) => {
 
   const aceptada = await enTransaccion(async (c) => {
     const actualizada = await c.query(
-      `UPDATE subastas SET precio_actual = $1
+      `UPDATE subastas SET precio_actual = $1,
+              fecha_fin = CASE WHEN fecha_fin - now() < make_interval(mins => $4) AND extensiones < $5
+                               THEN now() + make_interval(mins => $4) ELSE fecha_fin END,
+              extensiones = extensiones + CASE WHEN fecha_fin - now() < make_interval(mins => $4) AND extensiones < $5 THEN 1 ELSE 0 END
        WHERE subasta_id = $2 AND estado = 'Activa' AND fecha_fin > now()
          AND precio_actual < $1 AND proveedor_id <> $3`,
-      [montoPuja, subastaId, emprendedorId]
+      [montoPuja, subastaId, emprendedorId, VENTANA_MINUTOS, MAX_EXTENSIONES]
     );
     if (!actualizada.rowCount) return null;
     // Con un bloqueo se deshace todo, también el precio nuevo
@@ -52,7 +57,7 @@ export const POST = ruta(async (req) => {
     const {
       rows: [subasta],
     } = await c.query(
-      `SELECT s.subasta_id, s.proveedor_id, s.titulo_lote, s.precio_actual,
+      `SELECT s.subasta_id, s.proveedor_id, s.titulo_lote, s.precio_actual, s.fecha_fin, s.precio_minimo,
               (SELECT count(*)::int FROM pujas p WHERE p.subasta_id = s.subasta_id) AS total_pujas
        FROM subastas s WHERE s.subasta_id = $1`,
       [subastaId]
@@ -70,7 +75,7 @@ export const POST = ruta(async (req) => {
     );
     if (!s) throw new ErrorHttp(404, "La subasta no existe.");
     if (s.proveedor_id === emprendedorId) throw new ErrorHttp(403, "No puedes pujar en tu propia subasta.");
-    if (s.estado === "Cancelada") throw new ErrorHttp(409, "Esta subasta fue cancelada porque el proveedor retiró la publicación.");
+    if (s.estado === "Cancelada") throw new ErrorHttp(409, "Esta subasta fue cancelada.");
     if (s.estado !== "Activa" || new Date(s.fecha_fin) <= new Date()) throw new ErrorHttp(409, "Esta subasta ya finalizó.");
     throw new ErrorHttp(409, `Tu puja debe ser mayor al precio actual de C$${Number(s.precio_actual).toLocaleString("es-NI")}.`, {
       precioActual: Number(s.precio_actual),
@@ -81,7 +86,14 @@ export const POST = ruta(async (req) => {
   const { subasta, liderAnterior } = aceptada;
   const lote = nombreLote(subasta.titulo_lote);
   const totalPujas = Number(subasta.total_pujas);
-  aTodos("puja:nueva", { subastaId: subasta.subasta_id, precioActual: Number(subasta.precio_actual), totalPujas });
+  // fechaFin: por si la puja alargó el cierre. minimoAlcanzado: null si no tiene precio mínimo (el monto nunca sale)
+  aTodos("puja:nueva", {
+    subastaId: subasta.subasta_id,
+    precioActual: Number(subasta.precio_actual),
+    totalPujas,
+    fechaFin: new Date(subasta.fecha_fin).toISOString(),
+    minimoAlcanzado: subasta.precio_minimo === null ? null : Number(subasta.precio_actual) >= Number(subasta.precio_minimo),
+  });
   const avisos: AvisoNotificacion[] = [
     {
       usuarioId: subasta.proveedor_id,

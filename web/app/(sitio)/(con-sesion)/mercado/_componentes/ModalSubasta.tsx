@@ -8,7 +8,7 @@ import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { useFocoModal } from "@/lib/cliente/foco";
 import type { Oferta } from "./tipos";
 
-const VACIO = { ofertaId: "", titulo: "", precioBase: "", dias: "7", categoriaId: "" };
+const VACIO = { ofertaId: "", titulo: "", precioBase: "", precioMinimo: "", dias: "7", categoriaId: "" };
 
 export default function ModalSubasta({
   abierto,
@@ -64,9 +64,12 @@ export default function ModalSubasta({
 
   async function guardar() {
     const precioBase = parseFloat(form.precioBase);
+    const precioMinimo = form.precioMinimo.trim() === "" ? null : parseFloat(form.precioMinimo);
     const hayErrores = mostrar({
       subastaTitulo: !form.titulo.trim() && "Escribe el título del lote.",
       subastaPrecioBase: !(precioBase > 0) && "Escribe un precio base mayor que 0.",
+      subastaPrecioMinimo:
+        precioMinimo !== null && !(precioMinimo > precioBase) && "El precio mínimo debe ser mayor que el precio base (o déjalo vacío).",
       subastaCategoria: !form.categoriaId && "Elige una categoría.",
     });
     if (hayErrores) return;
@@ -81,14 +84,15 @@ export default function ModalSubasta({
           precioBase,
           categoriaId: parseInt(form.categoriaId, 10),
           dias: parseInt(form.dias, 10),
+          precioMinimo,
         })
       );
-      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      const r = (await res.json().catch(() => ({}))) as { message?: string; campo?: string };
       if (res.ok) {
         avisar(r.message || "¡Subasta creada correctamente!");
         setForm(VACIO);
         alCrear();
-      } else mostrar({ general: r.message || "No se pudo crear la subasta." });
+      } else mostrar({ [r.campo === "precioMinimo" ? "subastaPrecioMinimo" : "general"]: r.message || "No se pudo crear la subasta." });
     } catch {
       mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
     } finally {
@@ -177,6 +181,28 @@ export default function ModalSubasta({
             {...atributos("subastaPrecioBase")}
           />
           <ErrorCampo id="subastaPrecioBase" errores={errores} />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="subastaPrecioMinimo">
+            Precio mínimo de venta (C$, opcional)
+          </label>
+          <input
+            className="form-input"
+            type="number"
+            id="subastaPrecioMinimo"
+            min="1"
+            step="0.01"
+            placeholder="Sin precio mínimo"
+            value={form.precioMinimo}
+            onChange={cambiar("precioMinimo")}
+            aria-describedby="ayudaSubastaMinimo"
+            {...atributos("subastaPrecioMinimo")}
+          />
+          <small className="ayuda-form" id="ayudaSubastaMinimo">
+            Si ninguna puja llega, no se vende. Quienes pujan solo ven que hay un mínimo, no el monto.
+          </small>
+          <ErrorCampo id="subastaPrecioMinimo" errores={errores} />
         </div>
 
         <div className="form-group">

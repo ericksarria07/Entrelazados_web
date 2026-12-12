@@ -35,16 +35,25 @@ export async function insertarSubasta(
     titulo,
     precioBase,
     dias = DIAS_SUBASTA.porDefecto,
-  }: { proveedorId: number; ofertaId?: number | null; categoriaId: number; titulo: string; precioBase: number; dias?: number }
+    precioMinimo = null,
+  }: {
+    proveedorId: number;
+    ofertaId?: number | null;
+    categoriaId: number;
+    titulo: string;
+    precioBase: number;
+    dias?: number;
+    precioMinimo?: number | null;
+  }
 ) {
   const fechaFin = new Date();
   fechaFin.setDate(fechaFin.getDate() + dias);
   const {
     rows: [s],
   } = await c.query(
-    `INSERT INTO subastas (proveedor_id, oferta_id, categoria_id, titulo_lote, precio_base, precio_actual, fecha_fin, estado)
-     VALUES ($1, $2, $3, $4, $5, $5, $6, 'Activa') RETURNING subasta_id`,
-    [proveedorId, ofertaId, categoriaId, `Lote Subasta: ${titulo}`, precioBase, fechaFin]
+    `INSERT INTO subastas (proveedor_id, oferta_id, categoria_id, titulo_lote, precio_base, precio_actual, fecha_fin, estado, precio_minimo)
+     VALUES ($1, $2, $3, $4, $5, $5, $6, 'Activa', $7) RETURNING subasta_id`,
+    [proveedorId, ofertaId, categoriaId, `Lote Subasta: ${titulo}`, precioBase, fechaFin, precioMinimo]
   );
   return { subastaId: s.subasta_id as number, fechaFin };
 }

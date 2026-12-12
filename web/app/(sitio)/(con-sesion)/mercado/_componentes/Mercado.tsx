@@ -20,6 +20,7 @@ import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
 import ModalCompra from "./ModalCompra";
 import ModalOferta from "./ModalOferta";
+import ModalEditarSubasta from "./ModalEditarSubasta";
 import ModalSubasta from "./ModalSubasta";
 import SubBarra from "./SubBarra";
 import { tiempoRestante, type FiltroFijo, type Oferta, type Pagina, type Pestana, type Subasta } from "./tipos";
@@ -265,7 +266,10 @@ export default function Mercado() {
   const [paginaSubastas, setPaginaSubastas] = useState(1);
   const [versionSubastas, setVersionSubastas] = useState(0);
   const [pujas, setPujas] = useState<Record<number, string>>({});
-  const [enVivo, setEnVivo] = useState<Record<number, { precio: number; total: number; vez: number }>>({});
+  // fechaFin: una puja al final alarga el cierre; minimo: si ya llegó al precio mínimo (null = no tiene)
+  const [enVivo, setEnVivo] = useState<
+    Record<number, { precio: number; total: number; vez: number; fechaFin?: string; minimo?: boolean | null }>
+  >({});
   const desplazarSubastas = useRef(false);
   const tabSubastas = useRef<HTMLDivElement>(null);
 
@@ -327,6 +331,8 @@ export default function Mercado() {
     subastaId: number;
     precioActual: number;
     totalPujas: number;
+    fechaFin?: string;
+    minimoAlcanzado?: boolean | null;
   }>("puja:nueva", (d) => {
     if (!d?.subastaId) return;
     setEnVivo((v) => ({
@@ -335,6 +341,8 @@ export default function Mercado() {
         precio: Number(d.precioActual),
         total: Number(d.totalPujas),
         vez: (v[d.subastaId]?.vez ?? 0) + 1,
+        fechaFin: d.fechaFin,
+        minimo: d.minimoAlcanzado,
       },
     }));
   });
@@ -403,6 +411,27 @@ export default function Mercado() {
     editando: Oferta | null;
   }>({ abierto: false, editando: null });
   const [modalSubasta, setModalSubasta] = useState(false);
+  const [editandoSubasta, setEditandoSubasta] = useState<Subasta | null>(null);
+
+  // Cancelar una subasta propia sin pujas (la publicación se queda)
+  async function cancelarSubasta(s: Subasta, lote: string) {
+    const ok = await confirmar({
+      titulo: `¿Cancelar la subasta «${lote}»?`,
+      texto: "Deja de recibir pujas. Tu publicación sigue en el Mercado.",
+      aceptar: "Cancelar subasta",
+      cancelar: "Volver",
+      peligro: true,
+    });
+    if (!ok) return;
+    try {
+      const res = await api(`/api/subastas/${s.SubastaID}`, { method: "DELETE" });
+      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      avisar(r.message || (res.ok ? "Subasta cancelada." : "No se pudo cancelar la subasta."), !res.ok);
+      setVersionSubastas((v) => v + 1);
+    } catch {
+      avisar("Error al conectar con el servidor.", true);
+    }
+  }
 
   const tarjeta = (o: Oferta) => (
     <TarjetaOferta
@@ -696,8 +725,10 @@ export default function Mercado() {
                 const bloqueada = miRol === "proveedor" || esMia;
                 // En la base se guardan como "Lote Subasta: <material>"; en la tarjeta basta el material
                 const lote = String(s.TituloLote || "").replace(/^Lote Subasta:\s*/i, "") || s.TituloLote;
-                const tiempo = tiempoRestante(s.FechaFin);
                 const vivo = enVivo[s.SubastaID];
+                const fechaFin = vivo?.fechaFin ?? s.FechaFin;
+                const tiempo = tiempoRestante(fechaFin);
+                const minimoAlcanzado = vivo && vivo.minimo !== undefined ? vivo.minimo : s.MinimoAlcanzado;
                 const precio = vivo?.precio ?? Number(s.PrecioActual);
                 const total = vivo?.total ?? (Number(s.TotalPujas) || 0);
                 return (
@@ -731,11 +762,23 @@ export default function Mercado() {
                               <i className="ti ti-hammer" style={{ fontSize: 10 }} aria-hidden="true" /> {total} puja
                               {total === 1 ? "" : "s"}
                             </span>
+                            {s.TienePrecioMinimo && (
+                              <span
+                                className={`badge badge-minimo${minimoAlcanzado ? " alcanzado" : ""}`}
+                                id={`subasta-minimo-${s.SubastaID}`}
+                                title="Si ninguna puja llega al precio mínimo del proveedor, no se vende"
+                              >
+                                <i className={`ti ${minimoAlcanzado ? "ti-circle-check" : "ti-flag"}`} style={{ fontSize: 10 }} aria-hidden="true" />{" "}
+                                {minimoAlcanzado ? "Precio mínimo alcanzado" : "Tiene precio mínimo"}
+                                {esMia && s.PrecioMinimo != null && <> (C$ {parseFloat(String(s.PrecioMinimo)).toLocaleString()})</>}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div
                           className={`auction-timer${tiempo.pronto ? " pronto" : ""}`}
-                          title={`Cierra el ${new Date(s.FechaFin).toLocaleString("es-NI")}`}
+                          title={`Cierra el ${new Date(fechaFin).toLocaleString("es-NI")}`}
+                          id={`subasta-cierre-${s.SubastaID}`}
                         >
                           <i className="ti ti-clock" aria-hidden="true" /> {tiempo.texto}
                         </div>
@@ -789,6 +832,22 @@ export default function Mercado() {
                           {bloqueada ? "Bloqueado" : "Pujar"}
                         </button>
                       </div>
+                      {esMia && total === 0 && (
+                        <div className="subasta-acciones">
+                          <button type="button" className="btn-sm" id={`subasta-editar-${s.SubastaID}`} onClick={() => setEditandoSubasta(s)}>
+                            <i className="ti ti-pencil" aria-hidden="true" /> Editar subasta
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-sm btn-peligro"
+                            id={`subasta-cancelar-${s.SubastaID}`}
+                            onClick={() => cancelarSubasta(s, lote)}
+                          >
+                            <i className="ti ti-ban" aria-hidden="true" /> Cancelar subasta
+                          </button>
+                        </div>
+                      )}
+                      {esMia && total > 0 && <p className="subasta-nota">Ya tiene pujas: no se puede cambiar ni cancelar.</p>}
                     </div>
                   </div>
                 );
@@ -861,6 +920,16 @@ export default function Mercado() {
           alCerrar={() => setModalSubasta(false)}
           alCrear={() => {
             setModalSubasta(false);
+            setVersionSubastas((v) => v + 1);
+          }}
+        />
+      )}
+      {puedePublicar && (
+        <ModalEditarSubasta
+          subasta={editandoSubasta}
+          alCerrar={() => setEditandoSubasta(null)}
+          alGuardar={() => {
+            setEditandoSubasta(null);
             setVersionSubastas((v) => v + 1);
           }}
         />

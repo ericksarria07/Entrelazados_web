@@ -53,7 +53,7 @@ export default async function correr(ctx) {
     r = await api('POST', '/api/pujas', { token: ctx.e1.token, body: { subastaId: ctx.subRT, montoPuja: 150 } });
     const datosEvento = await evento;
     ctx.checkTR('Una puja se anuncia al instante con el precio nuevo (puja:nueva)', r.status === 200 && datosEvento && datosEvento.precioActual === 150 && datosEvento.totalPujas === 1, JSON.stringify(datosEvento));
-    ctx.checkTR('…sin revelar quién pujó', datosEvento && Object.keys(datosEvento).sort().join() === 'precioActual,subastaId,totalPujas', JSON.stringify(datosEvento));
+    ctx.checkTR('…sin revelar quién pujó (ni el precio mínimo)', datosEvento && Object.keys(datosEvento).sort().join() === 'fechaFin,minimoAlcanzado,precioActual,subastaId,totalPujas', JSON.stringify(datosEvento));
     let n = await notifProv;
     ctx.checkTR('…y el proveedor recibe la notificación "Nueva puja en tu subasta"', n && /Hilo encerado tiempo real/.test(n.titulo) && n.leida === false, JSON.stringify(n));
 

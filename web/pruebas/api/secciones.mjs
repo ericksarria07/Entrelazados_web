@@ -56,6 +56,7 @@ export const SECCIONES = [
     { archivo: "46-dos-pasos.mjs", titulo: "45. Verificación en dos pasos", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "47-errores-del-servidor.mjs", titulo: "46. Errores del servidor", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "48-verificacion-documentos.mjs", titulo: "47. Verificación con documentos", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
+    { archivo: "49-subastas-control.mjs", titulo: "48. Manejar subastas aparte", activa: true, requiere: ["01-registro.mjs","03-inicio-de-sesion.mjs"] },
     { archivo: "31-eliminar-usuarios.mjs", titulo: "12. Eliminar usuarios (admin)", activa: true, requiere: ["03-inicio-de-sesion.mjs","13-fotos-de-las-ofertas.mjs"] },
     { archivo: "34-encabezados-de-seguridad.mjs", titulo: "33. Encabezados de seguridad y CSP", activa: true },
     { archivo: "32-limites-de-intentos.mjs", titulo: "15. Límites de intentos", activa: true, requiere: ["01-registro.mjs","02-confirmar-el-correo.mjs","03-inicio-de-sesion.mjs"] },

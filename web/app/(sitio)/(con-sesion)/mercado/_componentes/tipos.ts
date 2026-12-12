@@ -33,6 +33,10 @@ export type Subasta = {
   PrecioBase: number | string;
   PrecioActual: number | string;
   Foto?: string | null;
+  FechaInicio?: string;
+  TienePrecioMinimo?: boolean;
+  MinimoAlcanzado?: boolean | null; // null = sin precio mínimo
+  PrecioMinimo?: number | string | null; // solo llega a su proveedor
 };
 export type { Pagina } from "@/lib/cliente/cargar";
 // "Mostrando solo...": una publicación (?oferta=ID) o un proveedor (?proveedor=ID)

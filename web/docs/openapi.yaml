@@ -642,6 +642,7 @@ paths:
                 ofertaId: { type: integer }
                 tituloLote: { type: string }
                 categoriaId: { type: integer }
+                precioMinimo: { type: [number, "null"], description: "Opcional, mayor que precioBase. Si ninguna puja llega, cierra sin venta" }
       responses:
         "201":
           description: Subasta creada
@@ -659,11 +660,51 @@ paths:
         "404": { description: La publicación no existe o no es tuya }
         "409": { description: Esa publicación ya tiene una subasta abierta }
 
+  /api/subastas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Subastas]
+      summary: Cambiar la duración o el precio mínimo de mi subasta
+      description: |
+        Solo su proveedor, mientras esté abierta y sin pujas. `dias` cuenta desde que abrió (1 a 14) y el cierre nuevo
+        debe quedar al menos 1 hora en el futuro. `precioMinimo: null` lo quita.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dias: { type: integer, minimum: 1, maximum: 14 }
+                precioMinimo: { type: [number, "null"] }
+      responses:
+        "200": { description: "{ success, subastaId, fechaFin, precioMinimo, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu subasta, o no eres proveedor }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya terminó o ya tiene pujas }
+    delete:
+      tags: [Subastas]
+      summary: Cancelar mi subasta
+      description: Solo su proveedor, mientras esté abierta y sin pujas. La publicación se queda.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu subasta, o no eres proveedor }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya terminó o ya tiene pujas }
+
   /api/pujas:
     post:
       tags: [Subastas]
       summary: Pujar
-      description: Solo emprendedores. La validación y el nuevo precio se hacen en un solo UPDATE atómico y el historial en la misma transacción.
+      description: |
+        Solo emprendedores. La validación y el nuevo precio se hacen en un solo UPDATE atómico y el historial en la misma transacción.
+        Una puja cuando faltan menos de 5 minutos hace que la subasta cierre 5 minutos después de ella (como mucho 12 veces).
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -2481,6 +2522,10 @@ components:
         Estado: { type: string }
         TotalPujas: { type: integer }
         Foto: { type: [string, "null"] }
+        FechaInicio: { type: string, format: date-time }
+        TienePrecioMinimo: { type: boolean }
+        MinimoAlcanzado: { type: [boolean, "null"], description: null si no tiene precio mínimo }
+        PrecioMinimo: { type: [number, "null"], description: Solo para su proveedor }
 
     Trato:
       type: object
