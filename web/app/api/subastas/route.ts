@@ -6,7 +6,8 @@ import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp, conRespaldo, json, leerCuerpo, ruta } from "@/lib/http";
 import { DIAS_SUBASTA, PRECIO_MAXIMO, insertarSubasta, traducirErrorCategoria, urlsDeFotos } from "@/lib/ofertas";
-import { exigirRoles, exigirSesion } from "@/lib/sesion";
+import { type Usuario, exigirRoles, exigirSesion, traeSesion } from "@/lib/sesion";
+import { leerPrecioMinimo } from "@/lib/subastas-reglas";
 import { aTodos } from "@/lib/tiempo-real";
 import { condicionBusqueda } from "@/lib/busqueda-reglas";
 import { enteroPositivo, leerFotosAntiguas, leerPaginacion, respuestaPaginada } from "@/lib/utilidades";
@@ -15,7 +16,15 @@ import { enteroPositivo, leerFotosAntiguas, leerPaginacion, respuestaPaginada } 
 // todavía no haya pasado por ella. Cada una trae la foto principal y la categoría de su
 // publicación. Primero las que cierran antes (con ?q=, primero las que tienen más palabras en el título).
 // Filtros opcionales: ?q=texto&categoria=ID&proveedorId=ID. Con ?pagina=N&porPagina=M responde paginado.
+// Del precio mínimo todos ven si tiene y si ya se alcanzó; el monto (PrecioMinimo) solo su proveedor.
 export const GET = conRespaldo([], async (req) => {
+  let usuario: Usuario | null = null;
+  if (traeSesion(req)) {
+    usuario = await exigirSesion(req).catch((err) => {
+      if (err instanceof ErrorHttp && err.status < 500) return null;
+      throw err;
+    });
+  }
   // Cierre perezoso: las vencidas se cierran después de responder (ya no salen en la lista)
   await cerrarVencidasSiToca(urlPublica(req));
   const query = new URL(req.url).searchParams;
@@ -40,6 +49,7 @@ export const GET = conRespaldo([], async (req) => {
             s.categoria_id AS "CategoriaID", s.titulo_lote AS "TituloLote", s.precio_base AS "PrecioBase",
             s.precio_actual AS "PrecioActual", s.fecha_fin AS "FechaFin", s.estado AS "Estado",
             c.nombre_categoria AS "NombreCategoria", o.fotos AS "FotosAntiguas",
+            s.fecha_inicio AS "FechaInicio", s.precio_minimo AS "PrecioMinimoGuardado",
             (SELECT count(*)::int FROM pujas p WHERE p.subasta_id = s.subasta_id) AS "TotalPujas"
      FROM subastas s
      LEFT JOIN categorias_materiales c ON c.categoria_id = s.categoria_id
@@ -51,8 +61,11 @@ export const GET = conRespaldo([], async (req) => {
   );
 
   const fotosPorOferta = await urlsDeFotos([...new Set(rows.map((s) => s.OfertaID).filter(Boolean))]);
-  const lista = rows.map(({ FotosAntiguas, ...s }) => ({
+  const lista = rows.map(({ FotosAntiguas, PrecioMinimoGuardado, ...s }) => ({
     ...s,
+    TienePrecioMinimo: PrecioMinimoGuardado !== null,
+    MinimoAlcanzado: PrecioMinimoGuardado === null ? null : Number(s.PrecioActual) >= Number(PrecioMinimoGuardado),
+    PrecioMinimo: usuario && usuario.id === s.ProveedorID ? PrecioMinimoGuardado : undefined,
     TotalPujas: Number(s.TotalPujas),
     Foto: (fotosPorOferta.get(s.OfertaID) || leerFotosAntiguas(FotosAntiguas))[0] || null,
   }));
@@ -89,6 +102,8 @@ export const POST = ruta(async (req) => {
   if (ofertaId !== null && !(Number.isInteger(ofertaId) && ofertaId > 0)) {
     throw new ErrorHttp(400, "La publicación elegida no es válida.");
   }
+  const minimo = leerPrecioMinimo(b.precioMinimo, precioBase);
+  if ("error" in minimo) throw new ErrorHttp(400, minimo.error, { campo: "precioMinimo" });
 
   let creada;
   try {
@@ -114,7 +129,7 @@ export const POST = ruta(async (req) => {
       }
       if (!titulo || !categoriaId) throw new ErrorHttp(400, "Escribe el título del lote y elige una categoría.");
       if (titulo.length > 120) throw new ErrorHttp(400, "El título puede tener como máximo 120 caracteres.");
-      return insertarSubasta(c, { proveedorId, ofertaId, categoriaId, titulo, precioBase, dias });
+      return insertarSubasta(c, { proveedorId, ofertaId, categoriaId, titulo, precioBase, dias, precioMinimo: minimo.precioMinimo });
     });
   } catch (err) {
     throw traducirErrorCategoria(err);

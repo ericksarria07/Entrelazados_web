@@ -4,7 +4,8 @@
 // Para cada subasta 'Activa' cuya fecha_fin ya pasó:
 //   1. se marca 'Finalizada';
 //   2. si tuvo pujas, gana la más alta: se registra el trato (estado 'Pendiente')
-//      y se abre el chat entre proveedor y ganador con un mensaje automático;
+//      y se abre el chat entre proveedor y ganador con un mensaje automático. Si el proveedor
+//      puso un precio mínimo y la puja más alta no llega, cierra SIN VENTA (no hay trato);
 //   3. se avisa por correo al proveedor y al ganador;
 //   4. se notifica (campana) al ganador, al proveedor y a los demás que pujaron.
 //
@@ -36,6 +37,8 @@ export type SubastaCerrada = {
   ganadorId: number | null;
   monto: number | null;
   tratoId: number | null;
+  // Tuvo pujas pero la más alta no llegó al precio mínimo: no hay ganador ni trato
+  sinVenta: boolean;
 };
 
 const ESPERA_PEREZOSO_MS = 15 * 1000;
@@ -59,7 +62,7 @@ export async function cerrarVencidas(urlBase: string | null = null): Promise<Sub
         const {
           rows: [subasta],
         } = await c.query(
-          "SELECT subasta_id, proveedor_id, titulo_lote FROM subastas WHERE subasta_id = $1 AND estado = 'Activa' FOR UPDATE",
+          "SELECT subasta_id, proveedor_id, titulo_lote, precio_minimo FROM subastas WHERE subasta_id = $1 AND estado = 'Activa' FOR UPDATE",
           [subastaId]
         );
         if (!subasta) {
@@ -79,8 +82,9 @@ export async function cerrarVencidas(urlBase: string | null = null): Promise<Sub
           [subastaId]
         );
 
+        const sinVenta = !!ganadora && subasta.precio_minimo !== null && Number(ganadora.monto_puja) < Number(subasta.precio_minimo);
         let tratoId: number | null = null;
-        if (ganadora) {
+        if (ganadora && !sinVenta) {
           const {
             rows: [trato],
           } = await c.query(
@@ -102,9 +106,10 @@ export async function cerrarVencidas(urlBase: string | null = null): Promise<Sub
           subastaId,
           lote: nombreLote(subasta.titulo_lote),
           proveedorId: subasta.proveedor_id,
-          ganadorId: ganadora ? ganadora.emprendedor_id : null,
+          ganadorId: ganadora && !sinVenta ? ganadora.emprendedor_id : null,
           monto: ganadora ? Number(ganadora.monto_puja) : null,
           tratoId,
+          sinVenta,
         });
       } catch (err) {
         await c.query("ROLLBACK").catch(() => {});
@@ -118,7 +123,10 @@ export async function cerrarVencidas(urlBase: string | null = null): Promise<Sub
 
   if (cerradas.length > 0) {
     const conGanador = cerradas.filter((x) => x.ganadorId).length;
-    console.log(`🔨 Subastas cerradas: ${cerradas.length} (${conGanador} con ganador, ${cerradas.length - conGanador} sin pujas)`);
+    const sinVenta = cerradas.filter((x) => x.sinVenta).length;
+    console.log(
+      `🔨 Subastas cerradas: ${cerradas.length} (${conGanador} con ganador, ${sinVenta} sin llegar al mínimo, ${cerradas.length - conGanador - sinVenta} sin pujas)`
+    );
     if (correoConfigurado()) {
       after(() => avisarPorCorreo(cerradas, urlBase).catch((err) => console.error("⚠️ Error al avisar el cierre de subastas:", err.message)));
     }
@@ -180,6 +188,25 @@ async function notificarCierre(cerradas: SubastaCerrada[], participantes: Map<nu
           enlace: "/mercado#tab-auctions",
         });
       }
+    } else if (x.sinVenta) {
+      avisos.push({
+        usuarioId: x.proveedorId,
+        tipo: "SubastaTerminada",
+        referenciaId: x.subastaId,
+        titulo: `Tu subasta «${x.lote}» no llegó a tu precio mínimo`,
+        mensaje: `La puja más alta fue de ${cordobas(x.monto)}. No se vendió; puedes abrir otra subasta o escribirle a quien pujó.`,
+        enlace: "/mercado",
+      });
+      for (const id of participantes.get(x.subastaId) || []) {
+        avisos.push({
+          usuarioId: id,
+          tipo: "SubastaTerminada",
+          referenciaId: x.subastaId,
+          titulo: `Terminó la subasta «${x.lote}» sin venta`,
+          mensaje: "Ninguna puja llegó al precio mínimo del proveedor, así que no se vendió y no tienes nada que pagar.",
+          enlace: "/mercado#tab-auctions",
+        });
+      }
     } else {
       avisos.push({
         usuarioId: x.proveedorId,
@@ -230,6 +257,18 @@ async function avisarPorCorreo(cerradas: SubastaCerrada[], urlBase: string | nul
             `${proveedor.nombre || "El proveedor"} ya te escribió por el chat de EntreLazados para coordinar el pago y la entrega.`,
           ],
           boton: enlaceChat,
+        })
+      );
+    } else if (proveedor && x.sinVenta) {
+      envios.push(
+        enviarAviso(proveedor.correo_electronico, {
+          asunto: `Tu subasta no llegó a tu precio mínimo: ${x.lote}`,
+          titulo: "Tu subasta terminó sin venta",
+          parrafos: [
+            `La puja más alta en «${x.lote}» fue de ${cordobas(x.monto)} y no llegó al precio mínimo que pusiste, así que no se vendió.`,
+            "Puedes abrir otra subasta desde el Mercado o escribirle por el chat a quien pujó.",
+          ],
+          boton: enlaceDashboard,
         })
       );
     } else if (proveedor) {

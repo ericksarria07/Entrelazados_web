@@ -15,7 +15,8 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - Al publicar puede abrir también una **subasta** de 7 días con el mismo precio base, que muestra sus fotos (la casilla viene marcada).
 - **Solicitudes de compra**: las acepta o las rechaza desde el dashboard. Aceptar una no cancela la subasta de esa oferta: decide el proveedor.
 - **Cantidad disponible y agotadas**: al publicar o editar puede indicar cuánto tiene (opcional). Baja al aceptar una solicitud y vuelve si ese trato se cancela; en 0 se ve «Agotado». El botón *Agotada* / *Volver a vender* de su tarjeta deja de recibir solicitudes nuevas sin borrar la publicación.
-- **Crear subastas** desde el Mercado: de una de sus publicaciones o de un lote nuevo, de 3 a 14 días.
+- **Crear subastas** desde el Mercado: de una de sus publicaciones o de un lote nuevo, de 1 a 14 días, con un **precio mínimo** opcional: si ninguna puja llega, la subasta cierra **sin venta** (sin trato). Quienes pujan ven «Tiene precio mínimo» o «Precio mínimo alcanzado», nunca el monto.
+- **Manejar sus subastas aparte de la publicación**: mientras no tengan pujas, *Editar subasta* cambia la duración (días desde que abrió, sin cerrar en menos de 1 hora) y el precio mínimo, y *Cancelar subasta* la cierra sin borrar la publicación. Con pujas ya no se cambia nada (`PATCH`/`DELETE /api/subastas/:id`, `web/lib/subastas-reglas.ts`).
 - **Edita** sus publicaciones (título, precio, unidad, categoría y fotos): si tienen una subasta abierta, esta toma el título y la categoría nuevos.
 - Elimina sus publicaciones: si su subasta sigue abierta y sin pujas, se **cancela** con ella. Si ya tiene pujas, hay que esperar a que cierre (el administrador sí puede retirarla y se avisa por el chat a quienes pujaron).
 - Las **categorías** de los formularios y del buscador salen de la base de datos: una categoría nueva del administrador aparece sola.
@@ -27,7 +28,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Mercado** con búsqueda por palabras (cada palabra puede estar en el título, la descripción o la categoría, en cualquier orden y sin acentos; primero las que tienen más palabras en el título, `web/lib/busqueda-reglas.ts`), filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
 - **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. Si el proveedor indicó la **cantidad disponible**, no se puede pedir más de lo que queda, y una publicación **agotada** no recibe solicitudes. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
-- **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor.
+- **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor. **Una puja en los últimos 5 minutos alarga el cierre** a 5 minutos después de ella (como mucho 12 veces), en el mismo `UPDATE`, y el contador de todas las páginas abiertas se actualiza solo: nadie gana pujando en el último segundo.
 - **Mis compras** en el dashboard (subastas ganadas y compras directas), con un botón para coordinar la entrega por chat (de a 5, con *Anterior / Siguiente*).
 - **Favoritos**: guarda publicaciones con el corazón y las ve en la pestaña *Favoritos y Alertas*. Si una publicación guardada **baja de precio**, llega una notificación.
 - **Alertas de búsqueda**: "avísame cuando publiquen *cuero café* en *Cuero vacuno* por menos de C$500" (palabra clave, categoría y precio máximo; hasta 10). Cuando alguien publica algo que cumple, llega a la campana y por correo. El botón **Avísame de nuevas** crea la alerta con lo que está escrito en el buscador.
@@ -60,7 +61,7 @@ Al completar un trato, cada parte califica a la otra **una vez** (1 a 5 estrella
 
 ### Cierre automático de subastas
 Las subastas vencidas se cierran solas. En Vercel no hay un servidor encendido, así que el cierre es **perezoso** (al consultar subastas, tratos o el dashboard se cierran las vencidas) y además corre **cada hora** con Vercel Schedules (`web/vercel.json`; en el plan Hobby, dentro de los primeros 15 minutos de la hora), así que una subasta que nadie mira se cierra y avisa al ganador a más tardar ~1 h 15 min después de vencer; en la versión Express era un temporizador de cada minuto. Si hubo pujas, gana la más alta:
-- la subasta pasa a `Finalizada` y el trato queda registrado en `TratosCerrados` (estado `Pendiente`);
+- la subasta pasa a `Finalizada` y el trato queda registrado en `TratosCerrados` (estado `Pendiente`). Si tenía precio mínimo y la puja más alta no llega, no hay trato: el proveedor y quienes pujaron reciben el aviso de que terminó sin venta, y en los reportes cuenta como «Sin venta»;
 - se abre el chat entre proveedor y ganador con un mensaje automático;
 - ambos reciben un correo (si el correo está configurado). Si no hubo pujas, el proveedor recibe un aviso.
 
@@ -554,6 +555,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/denuncias` 🔒 | Denunciar `{ tipo: Publicacion\|Persona\|Conversacion, ofertaId \| usuarioId, motivo, detalle? }` (solo Next.js) |
 | GET/PUT/DELETE | `/api/bloqueos/:id` 🔒 | Si bloqueé a esa persona y cuántos tratos abiertos tenemos; bloquearla; desbloquearla (solo Next.js) |
 | GET/PUT | `/api/admin/verificaciones`, `/api/admin/verificaciones/:usuarioId` 🔒 | Verificaciones con documentos (`?estado=pendientes\|revisadas&pagina=`) y revisar una `{ aprobar: true }` o `{ aprobar: false, motivo }` (solo admin) |
+| PATCH/DELETE | `/api/subastas/:id` 🔒 | Su proveedor, sin pujas: cambiar `{ dias?, precioMinimo? }` o cancelarla (solo Next.js) |
 | GET | `/api/admin/verificaciones/:usuarioId/foto/{identidad,selfie}` 🔒 | Un documento de la verificación, sin caché (solo admin) |
 | GET/PUT | `/api/admin/denuncias`, `/api/admin/denuncias/:id` 🔒 | Lista de denuncias (`?pagina=`) y cerrar una `{ estado: Resuelta\|Descartada, nota? }` (solo admin) |
 | GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |

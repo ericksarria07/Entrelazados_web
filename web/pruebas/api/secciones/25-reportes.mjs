@@ -15,7 +15,7 @@ export default async function correr(ctx) {
     const loteRT = repP2.lotesMasDisputados.find(l => l.id === ctx.subRT);
     check('…y el lote más disputado con sus 5 pujas y el incremento (250%)', loteRT && loteRT.pujas === 5 && loteRT.precioFinal === 350 && loteRT.incremento === 2.5 && loteRT.estado === 'Con ganador', JSON.stringify(loteRT));
     check('…y los materiales más pedidos', repP2.materialesMasPedidos.some(m => /Hilos/.test(m.categoria) && m.pujas >= 5), JSON.stringify(repP2.materialesMasPedidos));
-    check('…y el resultado de sus subastas', repP2.estadoSubastas.length === 4 && repP2.estadoSubastas.find(e => e.estado === 'Con ganador').total >= 1 && repP2.resumen.tasaExito > 0, JSON.stringify(repP2.estadoSubastas));
+    check('…y el resultado de sus subastas', repP2.estadoSubastas.length === 5 && repP2.estadoSubastas.find(e => e.estado === 'Con ganador').total >= 1 && repP2.resumen.tasaExito > 0, JSON.stringify(repP2.estadoSubastas));
     check('…y los precios por categoría por mes', repP2.preciosPorCategoria.meses.length === 6 && repP2.preciosPorCategoria.series.length >= 1 && repP2.preciosPorCategoria.series.every(s => s.valores.length === 6), JSON.stringify(repP2.preciosPorCategoria).slice(0, 200));
     r = await api('GET', '/api/reportes', { token: ctx.e3.token });
     check('El emprendedor ve sus compras: solo sus tratos', r.status === 200 && r.data.alcance === 'compras' && r.data.tratos.length === 1 && r.data.tratos[0].monto === 350 && r.data.tratos[0].proveedor === 'Curtiembre Dos', JSON.stringify(r.data.tratos));

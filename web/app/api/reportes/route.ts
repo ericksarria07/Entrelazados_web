@@ -15,8 +15,9 @@ import { loteDelTrato } from "@/lib/tratos-estados";
 const ESTADO_SUBASTA = `
   CASE WHEN s.estado = 'Cancelada' THEN 'Canceladas'
        WHEN s.estado = 'Activa' AND s.fecha_fin > now() THEN 'En curso'
-       WHEN (SELECT count(*) FROM pujas px WHERE px.subasta_id = s.subasta_id) > 0 THEN 'Con ganador'
-       ELSE 'Sin pujas' END`;
+       WHEN NOT EXISTS (SELECT 1 FROM pujas px WHERE px.subasta_id = s.subasta_id) THEN 'Sin pujas'
+       WHEN s.precio_minimo IS NOT NULL AND s.precio_actual < s.precio_minimo THEN 'Sin venta'
+       ELSE 'Con ganador' END`;
 
 // Una solicitud de compra que el proveedor aún no acepta no es una venta
 const ES_TRATO = "NOT (t.tipo_origen = 'Oferta' AND t.estado_trato = 'Pendiente')";
@@ -151,12 +152,13 @@ export const GET = ruta(async (req) => {
     };
   });
 
-  const estadoSubastas = ["Con ganador", "Sin pujas", "Canceladas", "En curso"].map((estado) => ({
+  // «Sin venta»: tuvo pujas pero ninguna llegó al precio mínimo del proveedor
+  const estadoSubastas = ["Con ganador", "Sin venta", "Sin pujas", "Canceladas", "En curso"].map((estado) => ({
     estado,
     total: num((estados.find((e) => e.estado === estado) || {}).total),
   }));
   const porEstado = Object.fromEntries(estadoSubastas.map((e) => [e.estado, e.total]));
-  const terminadas = porEstado["Con ganador"] + porEstado["Sin pujas"];
+  const terminadas = porEstado["Con ganador"] + porEstado["Sin venta"] + porEstado["Sin pujas"];
 
   const totalTratos = ventasPorMes.reduce((t, m) => t + m.tratos, 0);
   const cancelados = ventasPorMes.reduce((t, m) => t + m.cancelados, 0);
