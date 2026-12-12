@@ -368,7 +368,8 @@ export const notificaciones = pgTable(
     // PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada,
     // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado,
     // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció),
-    // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor)
+    // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor),
+    // ProveedorSeguidoPublico (quien sigue al proveedor)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),
@@ -392,6 +393,26 @@ export const favoritos = pgTable(
     fechaGuardado: fecha().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.usuarioId, t.ofertaId] }), index("idx_favoritos_oferta").on(t.ofertaId)]
+);
+
+// Un emprendedor sigue a un proveedor: le llega un aviso cuando publica algo (lib/seguimientos.ts).
+// El proveedor ve cuántos lo siguen, no quiénes
+export const seguimientos = pgTable(
+  "seguimientos",
+  {
+    seguidorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    proveedorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    creadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seguidorId, t.proveedorId] }),
+    index("idx_seguimientos_proveedor").on(t.proveedorId),
+    check("seguimientos_no_a_si_mismo_check", sql`${t.seguidorId} <> ${t.proveedorId}`),
+  ]
 );
 
 export const alertasBusqueda = pgTable(

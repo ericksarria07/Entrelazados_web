@@ -5,12 +5,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import FotoOferta from "@/componentes/FotoOferta";
+import BotonSeguir from "@/componentes/sitio/BotonSeguir";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import PiePagina from "@/componentes/sitio/PiePagina";
 import BarraPublica from "@/app/(sitio)/_componentes/BarraPublica";
 import comun from "@/app/estilos/comun.module.css";
 import mercado from "@/app/estilos/mercado.module.css";
 import { ErrorHttp } from "@/lib/http";
+import { situacionSeguimiento } from "@/lib/seguimientos";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilPublico } from "@/lib/usuarios";
 import { OPEN_GRAPH_BASE } from "@/lib/metadatos";
@@ -78,7 +80,9 @@ function TarjetaError({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
+type Seguimiento = { seguidores: number; loSigo: boolean };
+
+function VistaPerfil({ p, miId, miRol, seguimiento }: { p: Perfil; miId: number | null; miRol: string; seguimiento: Seguimiento | null }) {
   const esProveedor = p.rol === "Proveedor";
   const esMio = miId === p.id;
   const conSesion = miId !== null;
@@ -93,6 +97,7 @@ function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
   const cifras = [
     esProveedor ? [p.estadisticas.publicaciones, "Publicaciones"] : null,
     esProveedor ? [p.estadisticas.subastasActivas, "Subastas activas"] : null,
+    seguimiento ? [seguimiento.seguidores, seguimiento.seguidores === 1 ? "Seguidor" : "Seguidores"] : null,
     [p.estadisticas.tratosCompletados, "Tratos completados"],
     [
       r.total && r.promedio !== null ? r.promedio.toFixed(1) + " ★" : "—",
@@ -146,6 +151,10 @@ function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
                 <Link className="btn-sm" href={`/mercado?proveedor=${p.id}&nombre=${encodeURIComponent(p.nombre)}`}>
                   <i className="ti ti-building-store" aria-hidden="true" /> Ver en el Mercado
                 </Link>
+              )}
+              {/* Seguir: solo un emprendedor, a un proveedor (le llega un aviso cuando publica) */}
+              {esProveedor && !esMio && miRol === "emprendedor" && seguimiento && (
+                <BotonSeguir proveedorId={p.id} nombre={p.nombre} loSigo={seguimiento.loSigo} />
               )}
               <BotonCompartir perfilId={p.id} nombre={p.nombre} />
               {!esMio && conSesion && <AccionesModeracion id={p.id} nombre={p.nombre} />}
@@ -242,6 +251,7 @@ function VistaPerfil({ p, miId }: { p: Perfil; miId: number | null }) {
 export default async function PaginaPerfilPublico({ searchParams }: Props) {
   const [p, sesion] = await Promise.all([cargar((await searchParams).id), datosDeSesionDesdeCookies()]);
   const conSesion = !!sesion;
+  const seguimiento = !("error" in p) && p.rol === "Proveedor" ? await situacionSeguimiento(sesion?.id ?? null, p.id) : null;
 
   return (
     <div className={`${comun.pagina} ${mercado.pagina} ${estilos.pagina}`}>
@@ -254,7 +264,7 @@ export default async function PaginaPerfilPublico({ searchParams }: Props) {
       {/* "Saltar al contenido" llega aquí; #app es el id que usan los estilos */}
       <span id="contenido-principal" tabIndex={-1} />
       <main id="app">
-        {"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <VistaPerfil p={p} miId={sesion?.id ?? null} />}
+        {"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <VistaPerfil p={p} miId={sesion?.id ?? null} miRol={(sesion?.rol || "").toLowerCase().trim()} seguimiento={seguimiento} />}
       </main>
 
       <PiePagina

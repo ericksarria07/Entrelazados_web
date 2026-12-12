@@ -35,6 +35,7 @@ const ICONOS: Record<string, string> = {
   CalificacionRecibida: "ti-star",
   AlertaBusqueda: "ti-bell-ringing",
   FavoritoRebajado: "ti-heart",
+  ProveedorSeguidoPublico: "ti-user-heart",
   DenunciaRecibida: "ti-flag",
   DenunciaRevisada: "ti-flag-check",
   VerificacionSolicitada: "ti-id-badge",

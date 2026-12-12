@@ -1647,6 +1647,56 @@ paths:
               schema: { type: array, items: { type: integer } }
         "401": { $ref: "#/components/responses/SinSesion" }
 
+  /api/seguimientos:
+    get:
+      tags: [Favoritos y alertas]
+      summary: Proveedores que sigo
+      description: Solo los que tienen la cuenta activa, primero los más recientes.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proveedorId: { type: integer }
+                    nombre: { type: string }
+                    foto: { type: [string, "null"] }
+                    departamento: { type: [string, "null"] }
+                    publicaciones: { type: integer }
+                    desde: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/seguimientos/{proveedorId}:
+    parameters:
+      - { name: proveedorId, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Favoritos y alertas]
+      summary: Seguir a un proveedor
+      description: |
+        Solo emprendedores, y solo a un proveedor activo sin bloqueos de por medio. Cuando publica algo llega una notificación
+        `ProveedorSeguidoPublico` (por correo, como mucho una al día por proveedor). El proveedor ve cuántos lo siguen, no quiénes.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "Ya lo seguías ({ message, proveedorId, nuevo: false, seguidores })" }
+        "201": { description: "Ahora lo sigues ({ message, proveedorId, nuevo: true, seguidores })" }
+        "400": { description: No es un proveedor, o eres tú }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres emprendedor, o hay un bloqueo entre los dos }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    delete:
+      tags: [Favoritos y alertas]
+      summary: Dejar de seguir a un proveedor
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "Hecho ({ message, proveedorId, borrado, seguidores })" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
   /api/favoritos/{ofertaId}:
     parameters:
       - { name: ofertaId, in: path, required: true, schema: { type: integer } }

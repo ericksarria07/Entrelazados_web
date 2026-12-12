@@ -44,7 +44,8 @@ export default function PaginaPrivacidad() {
         </li>
         <li>
           <strong>Lo que haces en el sitio:</strong> publicaciones y fotos, subastas, pujas, tratos, mensajes y las fotos que mandas por el chat,
-          calificaciones, favoritos, alertas y avisos. Sirve para que el sitio funcione.
+          calificaciones, favoritos, alertas, los proveedores que sigues y avisos. Sirve para que el sitio funcione. Un proveedor ve cuántas personas lo
+          siguen, no quiénes.
         </li>
         <li>
           <strong>Denuncias y bloqueos:</strong> a quién denuncias o bloqueas, el motivo, lo que nos cuentas y una copia de lo denunciado (la publicación, el
@@ -116,7 +117,7 @@ export default function PaginaPrivacidad() {
       <h2>5. Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas tu cuenta. Al eliminarla borramos tu nombre, correo, teléfono, ubicación, foto de perfil, datos del negocio, publicaciones, fotos (también las
-        que mandaste por el chat y las de la verificación), favoritos y alertas. Las fotos de la verificación las borramos antes: 30 días después de revisarlas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
+        que mandaste por el chat y las de la verificación), favoritos, alertas y a quién sigues (o quiénes te siguen). Las fotos de la verificación las borramos antes: 30 días después de revisarlas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
         departamento y las fechas. El texto de tus mensajes y comentarios no cambia: si escribiste ahí un dato tuyo y quieres quitarlo, pídenoslo.
       </p>
       <p>

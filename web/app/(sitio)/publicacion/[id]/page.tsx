@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import FotoOferta from "@/componentes/FotoOferta";
+import BotonSeguir from "@/componentes/sitio/BotonSeguir";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import Denunciar from "@/componentes/sitio/Denunciar";
 import PiePagina from "@/componentes/sitio/PiePagina";
@@ -16,6 +17,7 @@ import { estrellasFijas, plural } from "@/lib/cliente/formatos";
 import { ErrorHttp } from "@/lib/http";
 import { OPEN_GRAPH_BASE } from "@/lib/metadatos";
 import { type Publicacion, publicacionPublica } from "@/lib/publicacion";
+import { situacionSeguimiento } from "@/lib/seguimientos";
 import { datosDeSesionDesdeCookies, type DatosSesion } from "@/lib/sesion";
 import { Compartir, Galeria } from "./_componentes/Cliente";
 import estilos from "./publicacion.module.css";
@@ -70,7 +72,7 @@ function TarjetaError({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Acciones({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
+function Acciones({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion | null; loSigo: boolean | null }) {
   const rol = (sesion?.rol || "").toLowerCase();
   const esMia = sesion?.id === p.proveedorId;
   const volver = `/login?volver=${encodeURIComponent(`/publicacion/${p.id}`)}`;
@@ -114,13 +116,14 @@ function Acciones({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null })
           <i className="ti ti-edit" aria-hidden="true" /> Editar en el Mercado
         </Link>
       )}
+      {loSigo !== null && <BotonSeguir proveedorId={p.proveedorId} nombre={p.proveedor} loSigo={loSigo} />}
       <Compartir titulo={p.titulo} />
       {sesion && !esMia && <Denunciar que={{ tipo: "Publicacion", ofertaId: p.id, titulo: p.titulo }} />}
     </div>
   );
 }
 
-function Vista({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
+function Vista({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion | null; loSigo: boolean | null }) {
   const icono = p.categoria.toLowerCase().includes("cuero") ? "ti-paw" : "ti-shoe";
   return (
     <article className="tarjeta publicacion" aria-labelledby="titulo-publicacion">
@@ -193,7 +196,7 @@ function Vista({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
           </div>
         </div>
 
-        <Acciones p={p} sesion={sesion} />
+        <Acciones p={p} sesion={sesion} loSigo={loSigo} />
       </div>
     </article>
   );
@@ -202,6 +205,11 @@ function Vista({ p, sesion }: { p: Publicacion; sesion: DatosSesion | null }) {
 export default async function PaginaPublicacion({ params }: Props) {
   const sesion = await datosDeSesionDesdeCookies();
   const p = await cargar((await params).id, sesion?.id ?? null);
+  // Seguir al proveedor: solo un emprendedor (null = no se muestra el botón)
+  const loSigo =
+    !("error" in p) && sesion && (sesion.rol || "").toLowerCase().trim() === "emprendedor" && sesion.id !== p.proveedorId
+      ? (await situacionSeguimiento(sesion.id, p.proveedorId)).loSigo
+      : null;
   const conSesion = !!sesion;
 
   return (
@@ -213,7 +221,7 @@ export default async function PaginaPublicacion({ params }: Props) {
       <BarraPublica conSesion={conSesion} />
 
       <span id="contenido-principal" tabIndex={-1} />
-      <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} />}</main>
+      <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} loSigo={loSigo} />}</main>
 
       <PiePagina
         enlaces={[

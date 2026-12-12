@@ -64,6 +64,7 @@ const DEFINICIONES = {
   clave: { ventanaMs: 15 * MINUTO, env: "LIMITE_CLAVE", porDefecto: 5, mensaje: "Escribiste mal la contraseña muchas veces." },
   descargas: { ventanaMs: 60 * MINUTO, env: "LIMITE_DESCARGAS", porDefecto: 5, mensaje: "Descargaste tus datos varias veces en poco tiempo." },
   denuncias: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_DENUNCIAS", porDefecto: 10, mensaje: "Enviaste muchas denuncias hoy." },
+  seguir: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_SEGUIR", porDefecto: 100, mensaje: "Seguiste a muchos proveedores hoy. Intenta mañana." },
   verificacion: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_VERIFICACION", porDefecto: 3, mensaje: "Ya enviaste tus documentos varias veces hoy. Intenta mañana." },
   // Por dirección de correo: 1 correo de recuperación o confirmación por minuto (lib/cuentas.ts)
   correo: { ventanaMs: MINUTO, env: "LIMITE_CORREO", porDefecto: 1, mensaje: "Ya te enviamos un correo hace poco." },
