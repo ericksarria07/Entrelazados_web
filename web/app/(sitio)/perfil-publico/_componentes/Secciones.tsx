@@ -2,11 +2,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { estrellasFijas, plural } from "./formato";
+import { estrellasFijas, plural } from "@/lib/cliente/formatos";
 import FotoOferta from "@/componentes/FotoOferta";
 import { mostrarTexto } from "@/lib/cliente/avisos";
-
-type Pagina<T> = { datos: T[]; total: number; pagina: number; paginas: number };
+import type { Pagina } from "@/lib/cliente/cargar";
 
 const dinero = (n: number | string) =>
   `C$ ${Number(n).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

@@ -10,7 +10,7 @@ import { api, conJSON } from "@/lib/cliente/api";
 import { avisar, confirmar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
 import { textoCantidad } from "@/lib/compras-reglas";
 import { loteDelTrato } from "@/lib/tratos-estados";
-import { dinero, estrellasFijas, haceCuanto } from "./formatos";
+import { dinero, estrellasFijas, haceCuanto } from "@/lib/cliente/formatos";
 
 type Trato = {
   id: number;

@@ -5,7 +5,8 @@ import CabeceraCuenta from "@/componentes/CabeceraCuenta";
 import FormularioLogin from "./_componentes/FormularioLogin";
 import estilos from "./login.module.css";
 import ImagenFija from "@/componentes/ImagenFija";
-import { LOGO, VOLCAN } from "@/componentes/imagenes-fijas";
+import { LOGO } from "@/componentes/imagenes-fijas";
+import PiePagina from "@/componentes/sitio/PiePagina";
 
 export const metadata: Metadata = { title: "Iniciar Sesión" };
 
@@ -35,28 +36,14 @@ export default function PaginaLogin() {
         </div>
       </main>
 
-      <footer>
-        <div className="footer-container">
-          <div className="footer-brand">
-            NICA<span>RAGUA</span>
-          </div>
-
-          <div className="footer-center">
-            <p>EntreLazados © 2026 - Plataforma de Comercio de Materia Prima y Calzado</p>
-            <p style={{ marginTop: 8 }}>
-              <Link href="/inicio">Inicio</Link> | <Link href="/mercado">Mercado</Link> | <Link href="/chat">Chat</Link> |{" "}
-              <Link href="/perfil">Mi Perfil</Link>
-            </p>
-            <p style={{ marginTop: 8 }}>
-              <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
-            </p>
-          </div>
-
-          <div className="footer-volcano">
-            <ImagenFija src={VOLCAN} alt="Volcán Nicaragua" width={140} height={70} />
-          </div>
-        </div>
-      </footer>
+      <PiePagina
+        enlaces={[
+          ["/inicio", "Inicio"],
+          ["/mercado", "Mercado"],
+          ["/chat", "Chat"],
+          ["/perfil", "Mi Perfil"],
+        ]}
+      />
     </div>
   );
 }

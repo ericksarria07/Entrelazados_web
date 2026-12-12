@@ -1,4 +1,5 @@
-// Formatos de números, fechas y textos del dashboard
+// Formatos de números, fechas y textos (dashboard, reportes, mercado y perfil público).
+// Son funciones puras: se pueden usar en el servidor y en el navegador.
 const fmtEntero = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 0 });
 const fmtDecimal = new Intl.NumberFormat("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const entero = (n: number) => fmtEntero.format(Number(n) || 0);
@@ -38,4 +39,5 @@ export function haceCuanto(fecha: string) {
 
 // "Lote Subasta: Cuero vacuno" → "Cuero vacuno"
 export const nombreLote = (t: string) => String(t || "").replace(/^Lote Subasta:\s*/i, "");
-export const estrellasFijas = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+export const estrellasFijas = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;

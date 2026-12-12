@@ -37,8 +37,6 @@ function obtenerCliente(): PubSubHttpClient | null {
   return cliente;
 }
 
-export const tiempoRealConfigurado = () => obtenerCliente() !== null;
-
 const prefijo = () => (process.env.ABLY_CANAL_PREFIJO || process.env.VERCEL_ENV || "local").trim();
 export const canalPublico = () => `${prefijo()}:publico`;
 export const canalUsuario = (usuarioId: number) => `${prefijo()}:usuario:${usuarioId}`;

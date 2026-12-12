@@ -34,12 +34,12 @@ export type Subasta = {
   PrecioActual: number | string;
   Foto?: string | null;
 };
-export type Pagina<T> = { datos: T[]; total: number; pagina: number; paginas: number };
+export type { Pagina } from "@/lib/cliente/cargar";
 // "Mostrando solo...": una publicación (?oferta=ID) o un proveedor (?proveedor=ID)
 export type FiltroFijo = { tipo: "oferta" | "proveedor"; id: number; texto: string } | null;
 export type Pestana = "listings" | "auctions" | "map" | "favorites";
 
-export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+export { plural } from "@/lib/cliente/formatos";
 
 // "Cierra en 3 d 4 h"... (pronto = menos de 24 horas)
 export function tiempoRestante(fechaFin: string) {

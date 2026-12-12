@@ -4,13 +4,15 @@
 // emprendedor sus compras. Si cambia el modo claro/oscuro, las gráficas se redibujan.
 // ==========================================================================
 "use client";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChartConfiguration } from "chart.js";
 import { useEventoTiempoReal, useUsuario } from "@/componentes/sitio/ProveedorSitio";
 import { api } from "@/lib/cliente/api";
 import { agregarHoja, descargarLibro, fechaExcel, FORMATO, hoyTexto, libroNuevo } from "@/lib/cliente/excel";
 import { colorVar, dibujar, ejeCategoria, ejeValor, tooltipBase, type TipoChart } from "@/lib/cliente/graficas";
 import { avisar } from "@/lib/cliente/avisos";
+import { dinero, dineroCorto, entero, nombreMes } from "@/lib/cliente/formatos";
+import { BotonVista, Leyenda, Tabla, Vacio } from "../../_componentes/PiezasPanel";
 
 type Mes = { mes: string; tratos: number; completados: number; cancelados: number; monto: number; montoCompletado: number };
 type Datos = {
@@ -66,77 +68,13 @@ const TEXTOS = {
 };
 
 // ------------------------------------------------------------------ FORMATOS
-const fmtEntero = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 0 });
-const fmtDecimal = new Intl.NumberFormat("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const entero = (n: number) => fmtEntero.format(Number(n) || 0);
-const dinero = (n: number) => "C$ " + fmtDecimal.format(Number(n) || 0);
-const dineroCorto = (n: number) => "C$ " + fmtEntero.format(Math.round(Number(n) || 0));
+// Aquí el porcentaje llega como fracción (0.25 → "25%"); el de formatos.ts ya viene en %
 const porcentaje = (f: number) => ((Number(f) || 0) * 100).toLocaleString("es-NI", { maximumFractionDigits: 1 }) + "%";
-function nombreMes(clave: string, largo = false) {
-  const [a, m] = clave.split("-").map(Number);
-  const txt = new Date(a, m - 1, 1).toLocaleDateString(
-    "es-NI",
-    largo ? { month: "long", year: "numeric" } : { month: "short", year: "2-digit" }
-  );
-  return txt.charAt(0).toUpperCase() + txt.slice(1).replace(".", "");
-}
 const fecha = (f: string) => new Date(f).toLocaleDateString("es-NI", { day: "2-digit", month: "short", year: "numeric" });
 
-function Vacio({ icono, texto }: { icono: string; texto: string }) {
-  return (
-    <div className="vacio">
-      <i className={`ti ti-${icono}`} aria-hidden="true" />
-      <span>{texto}</span>
-    </div>
-  );
-}
 const Chip = ({ texto }: { texto: string }) => (
   <span className={`estado-chip ${String(texto).replace(/\s+/g, "-")}`}>{texto === "EnProceso" ? "En proceso" : texto}</span>
 );
-function Tabla({ columnas, filas }: { columnas: { titulo: string; num?: boolean }[]; filas: ReactNode[][] }) {
-  if (!filas.length) return <Vacio icono="table-off" texto="Sin datos para este periodo." />;
-  return (
-    <table className="tabla">
-      <thead>
-        <tr>
-          {columnas.map((c) => (
-            <th key={c.titulo} className={c.num ? "num" : ""}>
-              {c.titulo}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {filas.map((f, i) => (
-          <tr key={i}>
-            {columnas.map((c, j) => (
-              <td key={j} className={c.num ? "num" : ""}>
-                {f[j]}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-const Leyenda = ({ series, oculta }: { series: { nombre: string; color: string }[]; oculta?: boolean }) => (
-  <div className="leyenda" hidden={oculta}>
-    {series.map((s) => (
-      <span key={s.nombre}>
-        <i style={{ background: s.color }} />
-        {s.nombre}
-      </span>
-    ))}
-  </div>
-);
-function BotonVista({ tabla, alternar }: { tabla: boolean; alternar: () => void }) {
-  return (
-    <button className="btn-vista" type="button" aria-pressed={tabla} onClick={alternar}>
-      <i className={`ti ${tabla ? "ti-chart-bar" : "ti-table"}`} aria-hidden="true" /> {tabla ? "Ver gráfica" : "Ver tabla"}
-    </button>
-  );
-}
 
 const COLORES_ESTADO: Record<string, string> = {
   "Con ganador": "#0ca30c",
@@ -728,6 +666,7 @@ export default function Reportes() {
                 <div className="tabla-wrap" id="tablaVentas" hidden={!tablas.ventas}>
                   {d && (
                     <Tabla
+                      textoVacio="Sin datos para este periodo."
                       columnas={[
                         { titulo: "Mes" },
                         { titulo: "Tratos", num: true },
@@ -796,6 +735,7 @@ export default function Reportes() {
                 <div className="tabla-wrap" id="tablaMateriales" hidden={!tablas.materiales}>
                   {d && (
                     <Tabla
+                      textoVacio="Sin datos para este periodo."
                       columnas={[
                         { titulo: "Categoría" },
                         { titulo: "Pujas", num: true },
@@ -831,6 +771,7 @@ export default function Reportes() {
                 <div className="tabla-wrap" id="tablaPrecios" hidden={!tablas.precios}>
                   {d && (
                     <Tabla
+                      textoVacio="Sin datos para este periodo."
                       columnas={[{ titulo: "Mes" }, ...seriesPrecios.map((s) => ({ titulo: s.nombre, num: true }))]}
                       filas={d.preciosPorCategoria.meses.map((mes, i) => [
                         nombreMes(mes, true),
@@ -854,6 +795,7 @@ export default function Reportes() {
               <div className="tabla-wrap" id="tablaLotes">
                 {d && (
                   <Tabla
+                    textoVacio="Sin datos para este periodo."
                     columnas={[
                       { titulo: "Lote" },
                       { titulo: "Categoría" },
@@ -899,6 +841,7 @@ export default function Reportes() {
               <div className="tabla-wrap" id="tablaTratos" role="region" aria-label="Tabla de tratos" tabIndex={0}>
                 {d && (
                   <Tabla
+                    textoVacio="Sin datos para este periodo."
                     columnas={[...columnasTratos, { titulo: "Monto", num: true }, { titulo: "Estado" }]}
                     filas={d.tratos.map((x) => [
                       fecha(x.fecha),

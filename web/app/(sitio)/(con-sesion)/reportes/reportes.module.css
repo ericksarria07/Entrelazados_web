@@ -76,7 +76,7 @@
         display: block;
         min-height: 0;
     }
-    .pagina :global(.amazon-header), .pagina :global(.sub-bar), .pagina :global(footer), .pagina :global(.toolbar), .pagina :global(.btn-vista), .pagina :global(#kan-contenedor), .pagina :global(.kan-contenedor), .pagina :global([class*="kan-"]), .pagina :global(.campana-ent), .pagina :global(.panel-notif), .pagina :global(.aviso-notif), .pagina :global(.alerta) {
+    .pagina :global(.amazon-header), .pagina :global(.sub-bar), .pagina :global(footer), .pagina :global(.toolbar), .pagina :global(.btn-vista), .pagina :global([class*="kan-"]), .pagina :global(.campana-ent), .pagina :global(.panel-notif), .pagina :global(.aviso-notif), .pagina :global(.alerta) {
         display: none !important;
     }
     .pagina :global(.dash-hero) {

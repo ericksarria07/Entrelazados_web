@@ -2,11 +2,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
+import type { Pagina } from "@/lib/cliente/cargar";
+import Paginacion from "./Paginacion";
 import { cerrarSesion } from "@/lib/cliente/sesion";
 import { olvidarCategorias } from "@/lib/cliente/categorias";
 import { avisar, avisarAlLlegar, confirmar, pedirTexto } from "@/lib/cliente/avisos";
 
-type Pagina<T> = { datos: T[]; total: number; pagina: number; paginas: number };
 type Metricas = {
   totalUsuarios?: number;
   totalProveedores?: number;
@@ -50,23 +51,6 @@ async function mensaje(res: Response) {
 
 const avisarRespuesta = async (res: Response) =>
   avisar((await mensaje(res)) || (res.ok ? "Listo." : "No se pudo completar la acción."), !res.ok);
-
-function Paginacion({ datos, ir }: { datos: Pagina<unknown> | null; ir: (p: number) => void }) {
-  if (!datos || datos.paginas <= 1) return null;
-  return (
-    <>
-      <button disabled={datos.pagina <= 1} onClick={() => ir(datos.pagina - 1)}>
-        <i className="ti ti-chevron-left" aria-hidden="true" /> Anterior
-      </button>
-      <span>
-        Página <strong>{datos.pagina}</strong> de {datos.paginas} · {datos.total} en total
-      </span>
-      <button disabled={datos.pagina >= datos.paginas} onClick={() => ir(datos.pagina + 1)}>
-        Siguiente <i className="ti ti-chevron-right" aria-hidden="true" />
-      </button>
-    </>
-  );
-}
 
 const cuentas = (n: number) => `${n} cuenta${n === 1 ? "" : "s"}`;
 
@@ -502,9 +486,7 @@ export default function PanelAdmin() {
             </tbody>
           </table>
         </div>
-        <div className="paginacion-admin" id="paginacion-usuarios">
-          <Paginacion datos={usuarios} ir={(p) => cargarUsuarios(p)} />
-        </div>
+        <Paginacion datos={usuarios} ir={(p) => cargarUsuarios(p)} id="paginacion-usuarios" />
       </section>
 
       {/* 3. MODERACIÓN DE OFERTAS Y PUBLICACIONES */}
@@ -560,9 +542,7 @@ export default function PanelAdmin() {
             </tbody>
           </table>
         </div>
-        <div className="paginacion-admin" id="paginacion-ofertas">
-          <Paginacion datos={ofertas} ir={(p) => cargarOfertas(p)} />
-        </div>
+        <Paginacion datos={ofertas} ir={(p) => cargarOfertas(p)} id="paginacion-ofertas" />
       </section>
 
       {/* 4. GESTIÓN DE CATEGORÍAS */}
