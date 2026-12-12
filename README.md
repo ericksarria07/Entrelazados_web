@@ -20,6 +20,7 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - Elimina sus publicaciones: si su subasta sigue abierta y sin pujas, se **cancela** con ella. Si ya tiene pujas, hay que esperar a que cierre (el administrador sí puede retirarla y se avisa por el chat a quienes pujaron).
 - Las **categorías** de los formularios y del buscador salen de la base de datos: una categoría nueva del administrador aparece sola.
 - Ve su actividad en el dashboard: ofertas, subastas, pujas recibidas y **subastas vendidas** y **ventas directas**.
+- **Verificación con documentos** (opcional, en *Mi perfil*): manda una foto de su cédula o RUC y una selfie sosteniéndola para pedir la insignia **Verificado**. Ve el estado (*Sin enviar*, *En revisión*, *Verificado* o *Rechazado* con el motivo) y, si se rechaza, puede mandar otra vez. Las fotos son privadas. Ver [Verificación con documentos](#verificación-con-documentos).
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
@@ -55,6 +56,7 @@ Al completar un trato, cada parte califica a la otra **una vez** (1 a 5 estrella
 - Métricas de la plataforma, lista de usuarios **con búsqueda y páginas**, suspender o reactivar cuentas, eliminar usuarios o publicaciones y crear categorías.
 - **Correos con problemas**: el panel avisa de las cuentas con un correo inválido (p. ej. `erick@gmail`, que no pueden entrar) o sin confirmar, y permite **corregir el correo** o darlo por confirmado.
 - Si retira una publicación o da de baja a un proveedor con subastas abiertas, quienes pujaron reciben un aviso en el chat (y por correo).
+- **Verificaciones**: revisa los documentos que mandan los proveedores y los aprueba o los rechaza con un motivo (sección *Verificaciones* de `/admin`). La insignia también se puede seguir dando o quitando a mano desde la lista de usuarios.
 
 ### Cierre automático de subastas
 Las subastas vencidas se cierran solas. En Vercel no hay un servidor encendido, así que el cierre es **perezoso** (al consultar subastas, tratos o el dashboard se cierran las vencidas) y además corre **cada hora** con Vercel Schedules (`web/vercel.json`; en el plan Hobby, dentro de los primeros 15 minutos de la hora), así que una subasta que nadie mira se cierra y avisa al ganador a más tardar ~1 h 15 min después de vencer; en la versión Express era un temporizador de cada minuto. Si hubo pujas, gana la más alta:
@@ -544,12 +546,15 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/chat/foto/:mensajeId` 🔒 | La foto de un mensaje: solo para las dos personas y la administración (solo Next.js) |
 | PUT | `/api/cuenta/foto` 🔒 | Poner o cambiar mi foto de perfil (multipart, campo `foto`) (solo Next.js) |
 | DELETE | `/api/cuenta/foto` 🔒 | Quitar mi foto de perfil (solo Next.js) |
+| GET/POST | `/api/cuenta/verificacion` 🔒 | Estado de mi verificación con documentos y mandar los documentos (multipart, campo `documento` dos veces: primero la cédula o el RUC, después la selfie). Solo proveedores (solo Next.js) |
 | PUT | `/api/cuenta/avisos` 🔒 | Encender o apagar el correo por mensajes sin leer `{ chatPorCorreo: boolean }` (solo Next.js) |
 | PUT | `/api/cuenta/contrasena` 🔒 | Cambiar mi contraseña `{ actual, nueva }`: cierra las demás sesiones y renueva la cookie de esta (solo Next.js) |
 | GET/POST | `/api/cuenta/dos-pasos`, `/api/cuenta/dos-pasos/{iniciar,confirmar,desactivar,codigos-respaldo,enviar-codigo}` 🔒 | Verificación en dos pasos: estado; `iniciar { metodo: "app" \| "correo" }` (con app devuelve el QR y la clave); `confirmar { codigo }` la activa y devuelve los 8 códigos de respaldo; `desactivar { contrasena, codigo }`; `codigos-respaldo { contrasena }` crea otros. Un código equivocado responde 403 (la sesión sigue) |
 | POST | `/api/login/codigo`, `/api/login/codigo/reenviar` | Segundo paso al entrar, con la cookie `dos_pasos` que deja `/api/login` cuando responde `{ dosPasos: true, metodo }`. `codigo { codigo }` acepta el de la app, el del correo o uno de respaldo y abre la sesión (con uno de respaldo dice `codigosRestantes`); `reenviar` manda otro por correo. Sin desafío válido: 401 con `reiniciar: true` |
 | POST | `/api/denuncias` 🔒 | Denunciar `{ tipo: Publicacion\|Persona\|Conversacion, ofertaId \| usuarioId, motivo, detalle? }` (solo Next.js) |
 | GET/PUT/DELETE | `/api/bloqueos/:id` 🔒 | Si bloqueé a esa persona y cuántos tratos abiertos tenemos; bloquearla; desbloquearla (solo Next.js) |
+| GET/PUT | `/api/admin/verificaciones`, `/api/admin/verificaciones/:usuarioId` 🔒 | Verificaciones con documentos (`?estado=pendientes\|revisadas&pagina=`) y revisar una `{ aprobar: true }` o `{ aprobar: false, motivo }` (solo admin) |
+| GET | `/api/admin/verificaciones/:usuarioId/foto/{identidad,selfie}` 🔒 | Un documento de la verificación, sin caché (solo admin) |
 | GET/PUT | `/api/admin/denuncias`, `/api/admin/denuncias/:id` 🔒 | Lista de denuncias (`?pagina=`) y cerrar una `{ estado: Resuelta\|Descartada, nota? }` (solo admin) |
 | GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |
 | GET | `/api/reportes?meses=3\|6\|12` 🔒 | Reporte de ventas (proveedor), compras (emprendedor) o de la plataforma (admin) |
@@ -799,6 +804,14 @@ La columna `ofertas.distancia_simulada_km` (el número que antes escribía el pr
 - **Bloquear** (`web/lib/bloqueos.ts`): `exigirSinBloqueo()` vale en los dos sentidos y la usan `/api/chat/enviar`, `solicitarCompra()` y `/api/pujas`. Los avisos automáticos de tratos y subastas no pasan por ahí, y lo ya empezado (tratos abiertos, pujas hechas) sigue. El buscador del chat no muestra a quien te bloqueó. A un administrador no se le puede bloquear.
 - **Privacidad:** al eliminar una cuenta se borran sus bloqueos y sus denuncias revisadas; las pendientes esperan a la revisión y al cerrarlas se vacía la copia. El cron de cada hora vacía la copia y el detalle 6 meses después de revisarlas. *Descargar mis datos* incluye las denuncias que hice y a quién bloqueé, nunca quién me denunció o me bloqueó.
 
+## Verificación con documentos
+
+- **Proveedor** (`web/app/(sitio)/(con-sesion)/perfil/_componentes/Verificacion.tsx`): en *Mi perfil*, la tarjeta *Verificación* pide una foto de la cédula o el RUC y una selfie con el documento. Es **opcional**: sin ella se publica, se vende y se subasta igual. Las fotos se reducen en el navegador (1600 px) y el servidor revisa que sean JPG, PNG o WebP de hasta 5 MB. Como mucho `LIMITE_VERIFICACION` (3) envíos al día.
+- **Dónde quedan** (`web/lib/verificacion.ts`, `web/lib/archivos-privados.ts`): en el Blob store **privado** (el mismo de las fotos del chat, carpeta `verificacion/`), sin dirección pública; en tu máquina y en las pruebas, en disco. En `verificaciones_antifraude` quedan el pathname de cada foto, `enviada_en`, `revisada_en`, `revisada_por` y `motivo_rechazo` (migración `0014`). Con `estado_final = 'Pendiente'` y `enviada_en` puesta, está esperando revisión.
+- **Revisión** (`/admin`, sección *Verificaciones*, `_componentes/Verificaciones.tsx`): las pendientes primero, la más vieja arriba, con las dos fotos (`/api/admin/verificaciones/:id/foto/...`, solo administradores y sin caché), el RUC y el nombre comercial que escribió. *Verificar* o *Rechazar* con un motivo obligatorio; el proveedor recibe el resultado en la campana y por correo. Los administradores reciben un aviso cuando llega una nueva.
+- **Privacidad**: las fotos se borran 30 días después de revisarlas (corrida de cada hora), al mandar otras y al eliminar la cuenta (también cuando la elimina un administrador). No entran en los respaldos semanales (`web/scripts/respaldar-fotos.mjs` salta `verificacion/`). *Descargar mis datos* trae el estado y el motivo, no las fotos. `/privacidad#verificacion` lo explica.
+- Sin `BLOB_PRIVADO_READ_WRITE_TOKEN`, en Vercel la tarjeta dice que todavía no está disponible y la API responde 503.
+
 ## Pruebas de la API en Next.js
 
 Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api.js`) se portaron a
@@ -873,7 +886,7 @@ Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Ve
 | Paso | Qué hace |
 |---|---|
 | Base | `pg_dump --format=custom` de producción con un usuario de **solo lectura** |
-| Fotos | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice |
+| Fotos | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice. Los documentos de la verificación (`verificacion/`) no se respaldan |
 | Prueba | Restaura el dump en un Postgres 18 desechable con `--exit-on-error`. Si falla, el workflow queda en rojo y GitHub avisa por correo |
 | Cifrado | Empaqueta todo y lo cifra con [age](https://age-encryption.org) con la llave pública del proyecto |
 | Guardado | Artefacto `respaldo-AAAA-MM-DD`, 90 días |

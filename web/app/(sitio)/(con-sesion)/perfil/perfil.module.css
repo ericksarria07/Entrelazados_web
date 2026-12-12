@@ -676,3 +676,117 @@
     opacity: 0.6;
     cursor: default;
 }
+
+/* Verificación con documentos (Verificacion.tsx, solo proveedores) */
+.pagina :global(.verificacion) {
+    margin-top: 32px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.pagina :global(.verificacion .section-header:focus) {
+    outline: none;
+}
+
+.pagina :global(.verificacion > p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.verificacion a) {
+    color: var(--color-principal);
+    font-weight: 700;
+}
+
+.pagina :global(.estado-verificacion) {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pagina :global(.estado-sin-enviar) {
+    background: #f1ece6;
+    color: #6b5b53;
+}
+
+.pagina :global(.estado-en-revision) {
+    background: #fdf1d3;
+    color: #7a5600;
+}
+
+.pagina :global(.estado-verificado) {
+    background: #dcf3e2;
+    color: #1d6b34;
+}
+
+.pagina :global(.estado-rechazado) {
+    background: #fbe1e1;
+    color: #9b2222;
+}
+
+.pagina :global(.verificacion-rechazo) {
+    padding: 10px 12px;
+    border-left: 4px solid var(--error);
+    background: #fdf0f0;
+    border-radius: 4px;
+}
+
+.pagina :global(.form-verificacion) {
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+}
+
+.pagina :global(.documentos) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.pagina :global(.documento) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pagina :global(.documento-vista) {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #f1ece6;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.verificacion a) {
+    color: #f0b48f;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-sin-enviar) {
+    background: #3a322d;
+    color: #e3d6cc;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-en-revision) {
+    background: #3d3214;
+    color: #f5d27a;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-verificado) {
+    background: #17351f;
+    color: #8fd19e;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-rechazado) {
+    background: #3f1d1d;
+    color: #ff9d9d;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.verificacion-rechazo) {
+    background: #2e1c1c;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.documento-vista) {
+    background: #2b2522;
+}

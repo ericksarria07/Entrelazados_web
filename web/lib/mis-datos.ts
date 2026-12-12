@@ -47,7 +47,9 @@ export async function misDatos(usuarioId: number) {
         await lista(
           `SELECT estado_final AS estado, correo_confirmado AS "correoConfirmado", cedula_ruc_subido AS "cedulaORucSubido",
                   ubicacion_confirmada AS "ubicacionConfirmada", whatsapp_verificado AS "whatsappVerificado",
-                  foto_identidad_url AS "fotoIdentidad", foto_selfie_url AS "fotoSelfie", fecha_actualizacion AS fecha
+                  foto_identidad_url IS NOT NULL AS "guardamosFotoIdentidad", foto_selfie_url IS NOT NULL AS "guardamosSelfie",
+                  enviada_en AS "documentosEnviados", revisada_en AS "documentosRevisados", motivo_rechazo AS "motivoRechazo",
+                  fecha_actualizacion AS fecha
            FROM verificaciones_antifraude WHERE usuario_id = $1`
         )
       )[0] ?? null,

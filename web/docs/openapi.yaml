@@ -1194,6 +1194,37 @@ paths:
               schema: { type: object, properties: { success: { type: boolean }, foto: { type: "null" }, message: { type: string } } }
         "401": { $ref: "#/components/responses/SinSesion" }
 
+  /api/cuenta/verificacion:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Estado de mi verificación con documentos
+      description: Solo proveedores. `estado` es `sin-enviar`, `en-revision`, `verificado` o `rechazado` (con `motivo`).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "{ estado, motivo, enviada, revisada }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es proveedor }
+    post:
+      tags: [Perfil y dashboard]
+      summary: Mandar los documentos para la insignia «Verificado»
+      description: |
+        Dos fotos JPG, PNG o WebP de hasta 5 MB en el campo `documento`: primero la cédula o el RUC, después la selfie
+        sosteniéndola. Son privadas (solo la administración las ve) y se borran 30 días después de revisarlas. 3 envíos al día.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [documento], properties: { documento: { type: array, minItems: 2, maxItems: 2, items: { type: string, format: binary } } } }
+      responses:
+        "200": { description: "Recibidos: { success, estado: en-revision, motivo, enviada, revisada, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es proveedor }
+        "409": { description: Ya está verificado o en revisión }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Sin el Blob store privado }
+
   /api/cuenta/avisos:
     put:
       tags: [Perfil y dashboard]
@@ -2034,6 +2065,55 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { $ref: "#/components/responses/SoloAdmin" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/verificaciones:
+    get:
+      tags: [Administración]
+      summary: Verificaciones con documentos
+      description: Las pendientes (la más vieja primero) o las revisadas (la última primero).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [pendientes, revisadas], default: pendientes } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ datos: [{ usuarioId, nombre, correo, ruc, nombreComercial, departamento, estado, enviada, revisada, revisor, motivo, tieneFotos }], total, pagina, paginas, pendientes }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
+  /api/admin/verificaciones/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Aprobar o rechazar una verificación
+      description: "`id` es el usuario. `{ aprobar: true }` o `{ aprobar: false, motivo }` (motivo obligatorio, 5–300 caracteres). Se avisa al proveedor."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [aprobar], properties: { aprobar: { type: boolean }, motivo: { type: string, maxLength: 300 } } }
+      responses:
+        "200": { description: "{ success, estado: verificado | rechazado, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe }
+        "409": { description: No está esperando revisión }
+
+  /api/admin/verificaciones/{id}/foto/{tipo}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - { name: tipo, in: path, required: true, schema: { type: string, enum: [identidad, selfie] } }
+    get:
+      tags: [Administración]
+      summary: Un documento de la verificación
+      description: La foto, sin caché. No tiene dirección pública.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: La imagen, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe o ya se borró }
 
   /api/admin/errores:
     get:

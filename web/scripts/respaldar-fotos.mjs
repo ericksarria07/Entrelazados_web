@@ -6,6 +6,9 @@
 // Baja todos los archivos de los dos Blob stores a <carpeta>:
 //   publico/  entrelazados-fotos  (fotos de publicaciones y de perfil), token BLOB_READ_WRITE_TOKEN
 //   privado/  entrelazados-chat   (fotos del chat), token BLOB_PRIVADO_READ_WRITE_TOKEN
+// Los documentos de la verificación (verificacion/ del store privado) NO se respaldan: son
+// cédulas y selfies que se borran 30 días después de revisarlas (lib/verificacion.ts), y un
+// respaldo de 90 días los guardaría más tiempo. Si se pierden, el proveedor los manda otra vez.
 // Cada archivo queda con su misma ruta (publico/ofertas/<uuid>.webp, privado/chat/<uuid>.webp)
 // y en <carpeta>/fotos.json va la lista con tamaño y fecha. Lo usa el workflow
 // .github/workflows/respaldo.yml; para volver a subirlas: scripts/restaurar-fotos.mjs.
@@ -32,6 +35,7 @@ const STORES = [
   { nombre: "privado", acceso: "private", token: process.env.BLOB_PRIVADO_READ_WRITE_TOKEN },
 ];
 const EN_PARALELO = 8;
+const SIN_RESPALDO = /^verificacion\//;
 
 // Una ruta del store nunca debería salir de su carpeta, pero se revisa igual
 function rutaSegura(base, pathname) {
@@ -62,7 +66,7 @@ async function respaldarStore(store) {
   let cursor;
   do {
     const pagina = await list({ token: store.token, cursor, limit: 1000 });
-    blobs.push(...pagina.blobs);
+    blobs.push(...pagina.blobs.filter((b) => !SIN_RESPALDO.test(b.pathname)));
     cursor = pagina.hasMore ? pagina.cursor : undefined;
   } while (cursor);
 

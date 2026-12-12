@@ -10,6 +10,7 @@ import { exigirAdmin } from "@/lib/sesion";
 import { avisarCancelacion, avisarPujadoresCancelacion } from "@/lib/subastas";
 import { aTodos, revocarTiempoReal } from "@/lib/tiempo-real";
 import { enteroPositivo } from "@/lib/utilidades";
+import { borrarDocumentos, documentosDe } from "@/lib/verificacion";
 
 const MOTIVO_BAJA = "porque la cuenta del proveedor fue dada de baja";
 
@@ -29,7 +30,7 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req,
     ["DELETE FROM usuarios WHERE usuario_id = $1", [usuarioId]], // perfil, roles, notificaciones, etc. en cascada
   ];
 
-  const { urlsFotos, avisos } = await enTransaccion(async (c) => {
+  const { urlsFotos, documentos, avisos } = await enTransaccion(async (c) => {
     const { rows: existe } = await c.query("SELECT usuario_id FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NULL FOR UPDATE", [usuarioId]);
     if (!existe.length) throw new ErrorHttp(404, "El usuario a eliminar no existe.");
     // Las fotos de sus ofertas se anotan antes, para borrar los archivos al final
@@ -43,11 +44,13 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req,
       [usuarioId]
     );
     const avisos = await avisarPujadoresCancelacion(c, { subastaIds: abiertas.map((s) => s.subasta_id), remitenteId: admin.id, motivo: MOTIVO_BAJA });
+    const documentos = await documentosDe(c, usuarioId);
     for (const [sql, params] of pasos) await c.query(sql, params);
-    return { urlsFotos: filasFotos.map((f) => f.foto_url), avisos };
+    return { urlsFotos: filasFotos.map((f) => f.foto_url), documentos, avisos };
   });
 
   await borrarFotos(urlsFotos);
+  await borrarDocumentos(documentos);
   await revocarTiempoReal(usuarioId);
   if (avisos.length > 0) aTodos("subastas:cambio", { motivo: "cancelada" });
   await avisarCancelacion(avisos, MOTIVO_BAJA, urlPublica(req));

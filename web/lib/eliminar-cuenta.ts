@@ -24,6 +24,7 @@ import { limite } from "@/lib/limites";
 import { esRolAdmin, type Usuario } from "@/lib/sesion";
 import { aTodos, revocarTiempoReal } from "@/lib/tiempo-real";
 import { leerFotosAntiguas } from "@/lib/utilidades";
+import { borrarDocumentos, documentosDe } from "@/lib/verificacion";
 
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
@@ -112,6 +113,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     await c.query("DELETE FROM pujas WHERE emprendedor_id = $1 AND subasta_id = ANY($2)", [yo, activas.map((s) => s.subasta_id)]);
     await c.query("DELETE FROM subastas s WHERE proveedor_id = $1 AND NOT EXISTS (SELECT 1 FROM pujas p WHERE p.subasta_id = s.subasta_id)", [yo]);
     await c.query("DELETE FROM ofertas WHERE proveedor_id = $1", [yo]); // fotos y favoritos, en cascada
+    const documentos = await documentosDe(c, yo);
     for (const tabla of ["favoritos", "alertas_busqueda", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
       await c.query(`DELETE FROM ${tabla} WHERE usuario_id = $1`, [yo]);
     }
@@ -144,6 +146,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     return {
       correo: cuenta.correo_electronico,
       fotosChat: fotosChat.map((f) => f.foto_url),
+      documentos,
       fotos: [...fotos.map((f) => f.foto_url), ...ofertas.flatMap((o) => leerFotosAntiguas(o.fotos)), ...(perfil?.foto_perfil_url ? [perfil.foto_perfil_url] : [])],
       habiaSubastas: activas.length > 0,
     };
@@ -151,6 +154,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
 
   await borrarFotos(r.fotos);
   await borrarFotosChat(r.fotosChat);
+  await borrarDocumentos(r.documentos);
   await revocarTiempoReal(yo);
   if (r.habiaSubastas) aTodos("subastas:cambio", { motivo: "cuenta-eliminada" });
   return r.correo;

@@ -13,9 +13,12 @@ import { DEPARTAMENTOS, ubicarDepartamento } from "@/lib/departamentos";
 import { estadoDosPasos } from "@/lib/dos-pasos";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import { perfilCompleto } from "@/lib/usuarios";
+import { archivosPrivadosDisponibles } from "@/lib/archivos-privados";
+import { miVerificacion } from "@/lib/verificacion";
 import CuentaYDatos from "./_componentes/CuentaYDatos";
 import EditarPerfil, { type DatosEditables } from "./_componentes/EditarPerfil";
 import FotoPerfil from "./_componentes/FotoPerfil";
+import Verificacion from "./_componentes/Verificacion";
 import estilos from "./perfil.module.css";
 
 export const metadata: Metadata = { title: "Mi Perfil" };
@@ -34,7 +37,11 @@ function Dato({ icono, etiqueta, valor, ancho }: { icono: string; etiqueta: stri
 export default async function PaginaPerfil() {
   const sesion = await datosDeSesionDesdeCookies();
   if (!sesion) redirect("/login");
-  const [data, dosPasos] = await Promise.all([perfilCompleto(sesion.id), estadoDosPasos(sesion.id).catch(() => null)]);
+  const [data, dosPasos, verificacion] = await Promise.all([
+    perfilCompleto(sesion.id),
+    estadoDosPasos(sesion.id).catch(() => null),
+    (sesion.rol || "").toLowerCase().trim() === "proveedor" ? miVerificacion(sesion.id).catch(() => null) : null,
+  ]);
   if (!data) redirect("/login");
 
   const rol = (data.TipoRol || "").toLowerCase().trim();
@@ -197,6 +204,7 @@ export default async function PaginaPerfil() {
                   </div>
                 )}
               </EditarPerfil>
+              {rol === "proveedor" && verificacion && <Verificacion inicial={verificacion} disponible={archivosPrivadosDisponibles()} />}
               <CuentaYDatos
                 puedeEliminar={!esAdmin}
                 avisosChat={data.AvisosChatCorreo !== false}
