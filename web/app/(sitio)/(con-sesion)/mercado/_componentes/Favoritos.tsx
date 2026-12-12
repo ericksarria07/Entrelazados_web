@@ -1,5 +1,5 @@
-// Pestaña "Favoritos y Alertas" (antes mercado-favoritos.js): alertas de búsqueda y
-// publicaciones guardadas, paginadas por el servidor.
+// Pestaña "Favoritos y Alertas" (antes mercado-favoritos.js): alertas de búsqueda, proveedores
+// que sigo (solo emprendedores) y publicaciones guardadas, paginadas por el servidor.
 "use client";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
@@ -7,8 +7,10 @@ import type { Categoria } from "@/lib/cliente/categorias";
 import { CORAZON, Paginacion } from "./Comunes";
 import type { Oferta, Pagina } from "./tipos";
 import { avisar } from "@/lib/cliente/avisos";
+import Link from "next/link";
 
 type Alerta = { id: number; descripcion: string };
+type Seguido = { proveedorId: number; nombre: string; departamento: string | null; publicaciones: number };
 const POR_PAGINA = 6;
 
 export async function enviarAlerta(datos: Record<string, unknown>) {
@@ -24,10 +26,13 @@ const Favoritos = forwardRef<
   {
     visible: boolean;
     categorias: Categoria[];
+    puedeSeguir: boolean;
     tarjeta: (o: Oferta) => ReactNode;
     alCargar: (lista: Oferta[]) => void;
   }
->(function Favoritos({ visible, categorias, tarjeta, alCargar }, ref) {
+>(function Favoritos({ visible, categorias, puedeSeguir, tarjeta, alCargar }, ref) {
+  const [seguidos, setSeguidos] = useState<Seguido[] | null>(null);
+  const [errorSeguidos, setErrorSeguidos] = useState(false);
   const [alertas, setAlertas] = useState<Alerta[] | null>(null);
   const [errorAlertas, setErrorAlertas] = useState(false);
   const [favoritos, setFavoritos] = useState<Pagina<Oferta> | null>(null);
@@ -64,6 +69,30 @@ const Favoritos = forwardRef<
     const t = setTimeout(cargarAlertas, 0);
     return () => clearTimeout(t);
   }, [visible, cargarAlertas]);
+
+  const cargarSeguidos = useCallback(async () => {
+    try {
+      const res = await api("/api/seguimientos");
+      if (!res.ok) throw new Error("sin datos");
+      setSeguidos((await res.json()) as Seguido[]);
+      setErrorSeguidos(false);
+    } catch {
+      setErrorSeguidos(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!visible || !puedeSeguir) return;
+    const t = setTimeout(cargarSeguidos, 0);
+    return () => clearTimeout(t);
+  }, [visible, puedeSeguir, cargarSeguidos]);
+
+  async function dejarDeSeguir(s: Seguido) {
+    const res = await api(`/api/seguimientos/${Number(s.proveedorId)}`, { method: "DELETE" });
+    const r = (await res.json().catch(() => ({}))) as { message?: string };
+    avisar(r.message || (res.ok ? "Dejaste de seguir a este proveedor." : "No se pudo dejar de seguirlo."), !res.ok);
+    cargarSeguidos();
+  }
 
   useEffect(() => {
     if (!visible) return;
@@ -201,6 +230,41 @@ const Favoritos = forwardRef<
           )}
         </div>
       </div>
+
+      {puedeSeguir && (
+        <div className="filter-bar">
+          <div className="titulo-bloque">
+            <i className="ti ti-user-heart" style={{ color: "var(--color-principal)" }} aria-hidden="true" /> Proveedores que sigo
+          </div>
+          <p className="nota-bloque">Te avisamos en la campana cuando publican algo, y por correo como mucho una vez al día. Síguelos desde su perfil.</p>
+          <div className="lista-alertas" id="lista-seguidos" aria-live="polite">
+            {errorSeguidos ? (
+              <span className="nota-bloque" style={{ margin: 0 }}>
+                No se pudieron cargar los proveedores que sigues.
+              </span>
+            ) : seguidos && !seguidos.length ? (
+              <span className="nota-bloque" style={{ margin: 0 }}>
+                Todavía no sigues a ningún proveedor.
+              </span>
+            ) : (
+              seguidos?.map((s) => (
+                <span className="chip-alerta" key={s.proveedorId} data-seguido={s.proveedorId}>
+                  <i className="ti ti-truck" aria-hidden="true" /> <Link href={`/perfil-publico?id=${Number(s.proveedorId)}`}>{s.nombre}</Link>
+                  {s.departamento && ` · ${s.departamento}`}
+                  <button
+                    type="button"
+                    onClick={() => dejarDeSeguir(s)}
+                    aria-label={`Dejar de seguir a ${s.nombre}`}
+                    title="Dejar de seguir"
+                  >
+                    &times;
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="filter-bar" style={{ marginBottom: 14 }}>
         <div className="titulo-bloque">

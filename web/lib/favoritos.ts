@@ -10,6 +10,9 @@
 // Cuando un proveedor publica algo que cumple, la persona recibe una notificación
 // en la campana y un correo ("AlertaBusqueda").
 //
+// SEGUIDORES: quien sigue al proveedor (lib/seguimientos.ts) recibe un aviso cuando publica
+// ("ProveedorSeguidoPublico"): en la campana siempre, y por correo como mucho uno al día.
+//
 // Los avisos salen DESPUÉS de responder (after) y nunca hacen fallar la publicación.
 // ==========================================================================
 import { disponibilidad } from "@/lib/compras-reglas";
@@ -156,10 +159,17 @@ export async function borrarAlerta(usuarioId: number, alertaId: unknown) {
 }
 
 // ---------------------------------------------------------------- AVISOS
-// Se publicó algo nuevo: avisar (después de responder) a quienes tienen una alerta que
-// lo cumple. Una sola notificación por persona aunque cumpla varias de sus alertas.
+// Se publicó algo nuevo: avisar (después de responder) a quienes siguen al proveedor y a quienes
+// tienen una alerta que lo cumple. Una sola notificación por persona: quien sigue al proveedor recibe
+// solo ese aviso, aunque también cumpla alguna de sus alertas.
 export function avisarNuevaPublicacion(oferta: OfertaParaAvisos, urlBase: string | null) {
   after(async () => {
+    let seguidores = new Set<number>();
+    try {
+      seguidores = await avisarSeguidores(oferta, urlBase);
+    } catch (err) {
+      console.error("⚠️ No se pudo avisar a los seguidores:", (err as Error).message);
+    }
     try {
       const { rows: alertas } = await obtenerPool().query(
         `SELECT a.alerta_id AS "AlertaID", a.usuario_id AS "UsuarioID", a.palabra_clave AS "PalabraClave",
@@ -174,7 +184,7 @@ export function avisarNuevaPublicacion(oferta: OfertaParaAvisos, urlBase: string
       );
       const porUsuario = new Map<number, Alerta>();
       for (const a of alertas) {
-        if (!porUsuario.has(a.UsuarioID) && cumpleAlerta(a, oferta)) porUsuario.set(a.UsuarioID, a);
+        if (!seguidores.has(a.UsuarioID) && !porUsuario.has(a.UsuarioID) && cumpleAlerta(a, oferta)) porUsuario.set(a.UsuarioID, a);
       }
       if (porUsuario.size === 0) return;
       const titulo = `Nueva publicación: ${oferta.titulo}`.slice(0, 120);
@@ -200,6 +210,47 @@ export function avisarNuevaPublicacion(oferta: OfertaParaAvisos, urlBase: string
       console.error("⚠️ No se pudieron revisar las alertas de búsqueda:", (err as Error).message);
     }
   });
+}
+
+// Seguidores del proveedor (activos y sin bloqueos de por medio): campana siempre; correo, como mucho
+// uno al día por proveedor (si ya recibieron otro aviso suyo en las últimas 24 horas, solo la campana).
+// Devuelve a quiénes se avisó.
+async function avisarSeguidores(oferta: OfertaParaAvisos, urlBase: string | null): Promise<Set<number>> {
+  const { rows } = await obtenerPool().query<{ seguidor_id: number; correo_hoy: boolean; proveedor: string }>(
+    `SELECT s.seguidor_id, COALESCE(pr.nombre_razon_social, 'Un proveedor') AS proveedor,
+            EXISTS (SELECT 1 FROM notificaciones n JOIN ofertas o ON o.oferta_id = n.referencia_id
+                    WHERE n.usuario_id = s.seguidor_id AND n.tipo = 'ProveedorSeguidoPublico' AND o.proveedor_id = s.proveedor_id
+                      AND n.referencia_id <> $2 AND n.fecha_creacion > now() - interval '24 hours') AS correo_hoy
+     FROM seguimientos s
+     JOIN usuarios u ON u.usuario_id = s.seguidor_id AND u.estado_cuenta = 'Activo'
+     LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = s.proveedor_id
+     WHERE s.proveedor_id = $1
+       AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE (b.bloqueador_id = s.seguidor_id AND b.bloqueado_id = s.proveedor_id)
+                                                OR (b.bloqueador_id = s.proveedor_id AND b.bloqueado_id = s.seguidor_id))`,
+    [oferta.proveedorId, oferta.ofertaId]
+  );
+  if (rows.length === 0) return new Set();
+  const precio = cordobas(oferta.precio);
+  await enviarNotificaciones(
+    rows.map((f) => ({
+      usuarioId: f.seguidor_id,
+      tipo: "ProveedorSeguidoPublico",
+      referenciaId: oferta.ofertaId,
+      titulo: `${f.proveedor} publicó: ${oferta.titulo}`.slice(0, 120),
+      mensaje: `Un proveedor que sigues publicó algo nuevo. Precio: ${precio}.`,
+      enlace: `/publicacion/${oferta.ofertaId}`,
+      correo: f.correo_hoy
+        ? undefined
+        : {
+            asunto: `${f.proveedor} publicó «${oferta.titulo}» en EntreLazados`,
+            titulo: "Un proveedor que sigues publicó algo nuevo",
+            parrafos: [`${f.proveedor} publicó «${oferta.titulo}» por ${precio}.`, "Te avisamos porque lo sigues. Puedes dejar de seguirlo en Favoritos y Alertas."],
+            textoBoton: "Ver la publicación",
+          },
+    })),
+    urlBase
+  );
+  return new Set(rows.map((f) => f.seguidor_id));
 }
 
 // Una publicación bajó de precio: avisar (después de responder) a quienes la guardaron

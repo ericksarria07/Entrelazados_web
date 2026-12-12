@@ -95,6 +95,12 @@ export async function misDatos(usuarioId: number) {
       `SELECT a.palabra_clave AS "palabraClave", c.nombre_categoria AS categoria, a.precio_maximo AS "precioMaximo", a.fecha_creacion AS fecha
        FROM alertas_busqueda a LEFT JOIN categorias_materiales c ON c.categoria_id = a.categoria_id WHERE a.usuario_id = $1 ORDER BY a.alerta_id`
     ),
+    proveedoresQueSigo: await lista(
+      `SELECT COALESCE(pr.nombre_razon_social, 'Proveedor') AS proveedor, s.creado_en AS desde
+       FROM seguimientos s LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = s.proveedor_id WHERE s.seguidor_id = $1 ORDER BY s.creado_en`
+    ),
+    // De quienes la siguen solo se dice cuántos son, igual que en su perfil
+    seguidores: Number((await pool.query("SELECT count(*)::int AS n FROM seguimientos WHERE proveedor_id = $1", [usuarioId])).rows[0].n),
     // Solo lo que hizo la persona: nunca quién la denunció o la bloqueó
     denuncias: await lista(
       `SELECT tipo, ${nombre("denunciado_id")} AS "otraPersona", motivo, detalle, estado, creada_en AS fecha

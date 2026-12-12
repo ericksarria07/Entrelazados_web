@@ -882,6 +882,7 @@ export default function Mercado() {
           ref={favoritosRef}
           visible={pestana === "favorites"}
           categorias={categorias ?? []}
+          puedeSeguir={miRol === "emprendedor"}
           tarjeta={tarjeta}
           alCargar={(lista) => {
             setFavoritosIds((s) => new Set([...s, ...lista.map((o) => Number(o.OfertaID))]));

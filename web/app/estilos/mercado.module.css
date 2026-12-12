@@ -1273,3 +1273,10 @@
 :global(html[data-tema="oscuro"]) .pagina :global(.compra-aplicado) {
     color: #8fd19e;
 }
+
+/* Proveedores que sigo: el nombre lleva a su perfil */
+.pagina :global(.chip-alerta a) {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}

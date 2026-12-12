@@ -120,6 +120,13 @@
       "when": 1797099500406,
       "tag": "0016_precio_volumen",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797110976555,
+      "tag": "0017_seguir_proveedor",
+      "breakpoints": true
     }
   ]
 }
