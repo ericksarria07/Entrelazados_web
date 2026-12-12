@@ -110,7 +110,9 @@ test.describe.serial("Avisos propios", () => {
     await p.goto("/mercado");
     await expect(p.locator("#contenedor-ofertas")).toBeVisible();
     await p.context().clearCookies();
-    await p.locator(".tab", { hasText: "Favoritos" }).click();
+    // El clic no espera la navegación: la manda el sitio solo al recibir el 401 (lib/cliente/api.ts)
+    // y en el CI el click() de Playwright a veces se quedaba esperándola aunque ya estaba en /login
+    await p.locator(".tab", { hasText: "Favoritos" }).evaluate((b: HTMLElement) => b.click());
     await expect(p).toHaveURL(/\/login/);
     await expect(p.locator("#avisos [role=alert]")).toContainText("Tu sesión expiró");
     await p.context().close();
