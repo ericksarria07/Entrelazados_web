@@ -2,12 +2,14 @@
 // servidor no esperaba, agrupados (el mismo error suma veces). Marcar uno como resuelto lo saca de
 // la lista; si vuelve a pasar, aparece otra vez y llega un aviso nuevo por correo.
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api, mensajeDeError } from "@/lib/cliente/api";
+import { useCargar, type Pagina } from "@/lib/cliente/cargar";
 import { avisar } from "@/lib/cliente/avisos";
 import type { ErrorServidor } from "@/lib/errores-admin";
+import Paginacion from "./Paginacion";
 
-type Respuesta = { datos: ErrorServidor[]; total: number; pagina: number; paginas: number; abiertos: number };
+type Respuesta = Pagina<ErrorServidor> & { abiertos: number };
 type Estado = "abiertos" | "resueltos";
 
 const fecha = (f: string) => new Date(f).toLocaleString("es-NI", { dateStyle: "medium", timeStyle: "short" });
@@ -15,25 +17,7 @@ const fecha = (f: string) => new Date(f).toLocaleString("es-NI", { dateStyle: "m
 export default function Errores() {
   const [estado, setEstado] = useState<Estado>("abiertos");
   const [pagina, setPagina] = useState(1);
-  const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [error, setError] = useState(false);
-  const [version, setVersion] = useState(0);
-  const recargar = useCallback(() => setVersion((v) => v + 1), []);
-
-  useEffect(() => {
-    let vivo = true;
-    api(`/api/admin/errores?estado=${estado}&pagina=${pagina}`)
-      .then((r) => (r.ok ? (r.json() as Promise<Respuesta>) : Promise.reject()))
-      .then((d) => {
-        if (!vivo) return;
-        setDatos(d);
-        setError(false);
-      })
-      .catch(() => vivo && setError(true));
-    return () => {
-      vivo = false;
-    };
-  }, [estado, pagina, version]);
+  const { datos, error, recargar } = useCargar<Respuesta>(`/api/admin/errores?estado=${estado}&pagina=${pagina}`);
 
   async function resolver(e: ErrorServidor) {
     const res = await api(`/api/admin/errores/${e.id}/resuelto`, { method: "PUT" });
@@ -105,19 +89,7 @@ export default function Errores() {
           </li>
         ))}
       </ul>
-      {datos && datos.paginas > 1 && (
-        <div className="paginacion-admin">
-          <button type="button" disabled={datos.pagina <= 1} onClick={() => setPagina(datos.pagina - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {datos.pagina} de {datos.paginas}
-          </span>
-          <button type="button" disabled={datos.pagina >= datos.paginas} onClick={() => setPagina(datos.pagina + 1)}>
-            Siguiente
-          </button>
-        </div>
-      )}
+      <Paginacion datos={datos} ir={setPagina} />
     </section>
   );
 }

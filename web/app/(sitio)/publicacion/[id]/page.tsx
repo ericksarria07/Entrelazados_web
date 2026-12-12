@@ -7,12 +7,12 @@ import { connection } from "next/server";
 import FotoOferta from "@/componentes/FotoOferta";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import Denunciar from "@/componentes/sitio/Denunciar";
-import GlobitoChat from "@/componentes/sitio/GlobitoChat";
 import PiePagina from "@/componentes/sitio/PiePagina";
+import BarraPublica from "@/app/(sitio)/_componentes/BarraPublica";
 import comun from "@/app/estilos/comun.module.css";
 import mercado from "@/app/estilos/mercado.module.css";
 import perfil from "@/app/(sitio)/perfil-publico/perfil-publico.module.css";
-import { estrellasFijas, plural } from "@/app/(sitio)/perfil-publico/_componentes/formato";
+import { estrellasFijas, plural } from "@/lib/cliente/formatos";
 import { ErrorHttp } from "@/lib/http";
 import { OPEN_GRAPH_BASE } from "@/lib/metadatos";
 import { type Publicacion, publicacionPublica } from "@/lib/publicacion";
@@ -201,25 +201,7 @@ export default async function PaginaPublicacion({ params }: Props) {
         <div style={{ flex: 1 }} />
       </Cabecera>
 
-      <nav className="sub-bar" aria-label="Secciones">
-        <Link href={conSesion ? "/inicio" : "/"}>
-          <i className="ti ti-home" aria-hidden="true" /> Inicio
-        </Link>
-        <Link href="/mercado">
-          <i className="ti ti-building-store" aria-hidden="true" /> Mercado
-        </Link>
-        {conSesion && (
-          <>
-            <Link href="/chat">
-              <i className="ti ti-message-circle" aria-hidden="true" /> Chats
-              <GlobitoChat />
-            </Link>
-            <Link href="/dashboard">
-              <i className="ti ti-chart-bar" aria-hidden="true" /> Dashboard
-            </Link>
-          </>
-        )}
-      </nav>
+      <BarraPublica conSesion={conSesion} />
 
       <span id="contenido-principal" tabIndex={-1} />
       <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} />}</main>

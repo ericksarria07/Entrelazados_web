@@ -7,9 +7,9 @@
 import "leaflet/dist/leaflet.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type * as L from "leaflet";
-import { api } from "@/lib/cliente/api";
+import { useCargar } from "@/lib/cliente/cargar";
 import { EnlacePerfil } from "./Comunes";
 import { plural } from "./tipos";
 
@@ -52,8 +52,10 @@ export default function Mapa({
   const capa = useRef<L.LayerGroup | null>(null);
   const leaflet = useRef<typeof L | null>(null);
   const marcadores = useRef(new Map<string, L.CircleMarker>());
-  const [datos, setDatos] = useState<Datos | null>(null);
-  const [error, setError] = useState(false);
+  // Datos (al abrir la pestaña y al cambiar la categoría)
+  const { datos, error } = useCargar<Datos>(
+    visible ? `/api/mapa/proveedores${categoria ? "?categoria=" + encodeURIComponent(categoria) : ""}` : null
+  );
   const ver = useRef(verPublicacionesDe);
   useEffect(() => {
     ver.current = verPublicacionesDe;
@@ -94,25 +96,6 @@ export default function Mapa({
     []
   );
 
-  // Datos (al abrir la pestaña y al cambiar la categoría)
-  useEffect(() => {
-    if (!visible) return;
-    let vivo = true;
-    api(`/api/mapa/proveedores${categoria ? "?categoria=" + encodeURIComponent(categoria) : ""}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("sin datos");
-        return r.json() as Promise<Datos>;
-      })
-      .then((d) => {
-        if (!vivo) return;
-        setDatos(d);
-        setError(false);
-      })
-      .catch(() => vivo && setError(true));
-    return () => {
-      vivo = false;
-    };
-  }, [visible, categoria]);
 
   // Ventana de un departamento, con elementos del DOM (sin innerHTML)
   function popup(d: Departamento): HTMLElement {

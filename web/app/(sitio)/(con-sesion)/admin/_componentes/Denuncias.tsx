@@ -3,12 +3,14 @@
 // cuenta o retirar la publicación usa las mismas rutas que el resto del panel.
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api, conJSON, mensajeDeError } from "@/lib/cliente/api";
+import { useCargar, type Pagina } from "@/lib/cliente/cargar";
 import { avisar, confirmar, pedirTexto } from "@/lib/cliente/avisos";
 import { type CopiaDenuncia, type DenunciaAdmin, LARGO_NOTA, MOTIVOS } from "@/lib/denuncias-reglas";
+import Paginacion from "./Paginacion";
 
-type Respuesta = { datos: DenunciaAdmin[]; total: number; pagina: number; paginas: number; pendientes: number };
+type Respuesta = Pagina<DenunciaAdmin> & { pendientes: number };
 
 const QUE = { Publicacion: "Publicación", Persona: "Perfil", Conversacion: "Conversación" } as const;
 const fecha = (f: string) => new Date(f).toLocaleString("es-NI", { dateStyle: "medium", timeStyle: "short" });
@@ -50,25 +52,7 @@ function Copia({ copia, nombre }: { copia: CopiaDenuncia | null; nombre: string 
 
 export default function Denuncias() {
   const [pagina, setPagina] = useState(1);
-  const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [error, setError] = useState(false);
-  const [version, setVersion] = useState(0);
-  const recargar = useCallback(() => setVersion((v) => v + 1), []);
-
-  useEffect(() => {
-    let vivo = true;
-    api(`/api/admin/denuncias?pagina=${pagina}`)
-      .then((r) => (r.ok ? (r.json() as Promise<Respuesta>) : Promise.reject()))
-      .then((d) => {
-        if (!vivo) return;
-        setDatos(d);
-        setError(false);
-      })
-      .catch(() => vivo && setError(true));
-    return () => {
-      vivo = false;
-    };
-  }, [pagina, version]);
+  const { datos, error, recargar } = useCargar<Respuesta>(`/api/admin/denuncias?pagina=${pagina}`);
 
   async function cerrar(d: DenunciaAdmin, estado: "Resuelta" | "Descartada") {
     const nota = await pedirTexto({
@@ -184,19 +168,7 @@ export default function Denuncias() {
           );
         })}
       </ul>
-      {datos && datos.paginas > 1 && (
-        <div className="paginacion-admin">
-          <button type="button" disabled={datos.pagina <= 1} onClick={() => setPagina(datos.pagina - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {datos.pagina} de {datos.paginas}
-          </span>
-          <button type="button" disabled={datos.pagina >= datos.paginas} onClick={() => setPagina(datos.pagina + 1)}>
-            Siguiente
-          </button>
-        </div>
-      )}
+      <Paginacion datos={datos} ir={setPagina} />
     </section>
   );
 }

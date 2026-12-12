@@ -98,8 +98,7 @@ html[data-tema="oscuro"] .chat-header,
 html[data-tema="oscuro"] .chat-input-bar,
 html[data-tema="oscuro"] .panel-notif,
 html[data-tema="oscuro"] .kan-body,
-html[data-tema="oscuro"] .kan-footer,
-html[data-tema="oscuro"] .kan-window {
+html[data-tema="oscuro"] .kan-footer {
     background-color: #211915 !important;
     color: #f1e8e3;
     border-color: #4a3a31 !important;

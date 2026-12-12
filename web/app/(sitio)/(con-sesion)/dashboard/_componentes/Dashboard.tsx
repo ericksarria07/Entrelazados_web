@@ -10,10 +10,11 @@ import { useUsuario } from "@/componentes/sitio/ProveedorSitio";
 import { api } from "@/lib/cliente/api";
 import { agregarHoja, descargarLibro, fechaExcel, FORMATO, hoyTexto, libroNuevo } from "@/lib/cliente/excel";
 import { colorVar, dibujar, tooltipBase, type TipoChart } from "@/lib/cliente/graficas";
-import { dinero, dineroCorto, entero, haceCuanto, nombreLote, nombreMes, porcentaje, tiempoRestante } from "./formatos";
+import { dinero, dineroCorto, entero, haceCuanto, nombreLote, nombreMes, porcentaje, tiempoRestante } from "@/lib/cliente/formatos";
 import MisTratos from "./MisTratos";
 import PublicarMaterial from "./PublicarMaterial";
 import { avisar } from "@/lib/cliente/avisos";
+import { BotonVista, Leyenda, Tabla, Vacio } from "../../_componentes/PiezasPanel";
 
 type MiActividad = Record<string, number> & { rol: string };
 type Datos = {
@@ -37,59 +38,6 @@ type Datos = {
   }[];
   pujasRecientes: { lote: string; fecha: string; monto: number; esMia: boolean; postor?: string }[];
 };
-
-function Vacio({ icono, texto }: { icono: string; texto: string }) {
-  return (
-    <div className="vacio">
-      <i className={`ti ti-${icono}`} aria-hidden="true" />
-      <span>{texto}</span>
-    </div>
-  );
-}
-function Tabla({ columnas, filas }: { columnas: { titulo: string; num?: boolean }[]; filas: ReactNode[][] }) {
-  if (!filas.length) return <Vacio icono="table-off" texto="Sin datos para mostrar." />;
-  return (
-    <table className="tabla">
-      <thead>
-        <tr>
-          {columnas.map((c) => (
-            <th key={c.titulo} className={c.num ? "num" : ""}>
-              {c.titulo}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {filas.map((f, i) => (
-          <tr key={i}>
-            {columnas.map((c, j) => (
-              <td key={j} className={c.num ? "num" : ""}>
-                {f[j]}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-const Leyenda = ({ series, oculta }: { series: { nombre: string; color: string }[]; oculta?: boolean }) => (
-  <div className="leyenda" hidden={oculta}>
-    {series.map((s) => (
-      <span key={s.nombre}>
-        <i style={{ background: s.color }} />
-        {s.nombre}
-      </span>
-    ))}
-  </div>
-);
-function BotonVista({ tabla, alternar }: { tabla: boolean; alternar: () => void }) {
-  return (
-    <button className="btn-vista" type="button" aria-pressed={tabla} onClick={alternar}>
-      <i className={`ti ${tabla ? "ti-chart-bar" : "ti-table"}`} aria-hidden="true" /> {tabla ? "Ver gráfica" : "Ver tabla"}
-    </button>
-  );
-}
 
 // "★ 4.5 (3)": promedio de las calificaciones que me dieron en tratos completados
 const textoCalificacion = (m: MiActividad) =>

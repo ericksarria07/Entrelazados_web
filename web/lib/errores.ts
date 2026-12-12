@@ -92,6 +92,3 @@ export async function limpiarErroresViejos(): Promise<number> {
   const { rowCount } = await obtenerPool().query(`DELETE FROM errores_servidor WHERE resuelto_en < now() - interval '90 days'`);
   return rowCount ?? 0;
 }
-
-export const contarErroresAbiertos = async () =>
-  Number((await obtenerPool().query<{ n: string }>(`SELECT count(*) AS n FROM errores_servidor WHERE resuelto_en IS NULL`)).rows[0].n);
