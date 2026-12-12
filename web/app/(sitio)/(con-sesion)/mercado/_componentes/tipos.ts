@@ -21,6 +21,7 @@ export type Oferta = {
   SolicitudAbierta?: boolean; // quien mira ya pidió comprarla
   Fotos?: string[];
   CantidadDisponible?: number | null; // null = el proveedor no la indicó
+  EscalonesPrecio?: { desde: number; precio: number }[]; // precio por volumen, ordenado por cantidad
   Agotada?: boolean; // marcada como agotada o sin cantidad
 };
 export type Subasta = {

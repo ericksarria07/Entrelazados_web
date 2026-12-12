@@ -113,6 +113,13 @@
       "when": 1797095841398,
       "tag": "0015_subastas_control",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797099500406,
+      "tag": "0016_precio_volumen",
+      "breakpoints": true
     }
   ]
 }

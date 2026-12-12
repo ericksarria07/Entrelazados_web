@@ -12,6 +12,7 @@ import { ErrorHttp, conRespaldo, json, leerFormulario, ruta } from "@/lib/http";
 import { disponibilidad, leerDisponible } from "@/lib/compras-reglas";
 import { insertarSubasta, quiereSubasta, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
 import { limite } from "@/lib/limites";
+import { escalonesGuardados, leerEscalones } from "@/lib/volumen-reglas";
 import { type Usuario, exigirRoles, exigirSesion, traeSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
 import {
@@ -71,7 +72,7 @@ export const GET = conRespaldo([], async (req) => {
             o.categoria_id AS "CategoriaID", c.nombre_categoria AS "NombreCategoria", o.fecha_publicacion AS "FechaPublicacion",
             COALESCE(pr.nombre_razon_social, 'Proveedor') AS "NombreProveedor",
             cal.promedio AS "CalificacionProveedor", COALESCE(cal.total, 0) AS "TotalCalificaciones",
-            o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada"
+            o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada", o.escalones_precio AS "EscalonesPrecio"
      FROM ofertas o
      JOIN categorias_materiales c ON o.categoria_id = c.categoria_id
      LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = o.proveedor_id
@@ -93,6 +94,7 @@ export const GET = conRespaldo([], async (req) => {
     CalificacionProveedor: redondearCalificacion(oferta.CalificacionProveedor),
     TotalCalificaciones: Number(oferta.TotalCalificaciones),
     ...disponibilidad(oferta),
+    EscalonesPrecio: escalonesGuardados(oferta.EscalonesPrecio),
     Distancia: distancias?.get(oferta.ProveedorID) ?? null,
     ...compras(oferta.OfertaID),
   }));
@@ -120,6 +122,8 @@ export const POST = ruta(async (req) => {
   if ("error" in datos) throw new ErrorHttp(400, datos.error);
   const cantidad = leerDisponible(campos.cantidadDisponible);
   if ("error" in cantidad) throw new ErrorHttp(400, cantidad.error);
+  const volumen = leerEscalones(campos.escalones, datos.precio);
+  if ("error" in volumen) throw new ErrorHttp(400, volumen.error, { campo: "escalones" });
   const conSubasta = quiereSubasta(campos.subasta);
   const fotos = await leerArchivos(archivos);
   const errorFotos = validarFotos(fotos);
@@ -133,9 +137,11 @@ export const POST = ruta(async (req) => {
       const {
         rows: [oferta],
       } = await c.query(
-        `INSERT INTO ofertas (proveedor_id, titulo_material, descripcion, categoria_id, precio, unidad_medida, distancia_simulada_km, cantidad_disponible)
-         VALUES ($1, $2, $3, $4, $5, $6, 0, $7) RETURNING oferta_id`,
-        [proveedorId, datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, cantidad.disponible ?? null]
+        `INSERT INTO ofertas (proveedor_id, titulo_material, descripcion, categoria_id, precio, unidad_medida, distancia_simulada_km,
+                             cantidad_disponible, escalones_precio)
+         VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8::jsonb) RETURNING oferta_id`,
+        [proveedorId, datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, cantidad.disponible ?? null,
+         JSON.stringify(volumen.escalones ?? [])]
       );
       if (urls.length > 0) {
         await c.query(

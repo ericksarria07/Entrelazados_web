@@ -9,6 +9,7 @@ import { ErrorHttp, json, leerFormulario, ruta } from "@/lib/http";
 import { leerDisponible } from "@/lib/compras-reglas";
 import { eliminarOferta, mensajeOfertaBorrada, traducirErrorCategoria, urlsDeFotos, validarOferta } from "@/lib/ofertas";
 import { limite } from "@/lib/limites";
+import { escalonesGuardados, leerEscalones } from "@/lib/volumen-reglas";
 import { exigirRoles, exigirSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
 import { enteroPositivo, leerFotosAntiguas } from "@/lib/utilidades";
@@ -54,6 +55,8 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
   const errorFotos = validarFotos(fotos);
   if (errorFotos) throw new ErrorHttp(400, errorFotos);
   const quitar = leerFotosQuitar(campos.fotosQuitar);
+  const volumen = leerEscalones(campos.escalones, datos.precio);
+  if ("error" in volumen) throw new ErrorHttp(400, volumen.error, { campo: "escalones" });
 
   let urlsNuevas: string[] = [];
   let resultado;
@@ -62,11 +65,20 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       const {
         rows: [oferta],
       } = await c.query(
-        `SELECT oferta_id, proveedor_id, precio, fotos FROM ofertas
+        `SELECT oferta_id, proveedor_id, precio, fotos, escalones_precio FROM ofertas
          WHERE oferta_id = $1 ${usuario.esAdmin ? "" : "AND proveedor_id = $2"} FOR UPDATE`,
         usuario.esAdmin ? [ofertaId] : [ofertaId, usuario.id]
       );
       if (!oferta) throw noEsTuya;
+      // Sin el campo se dejan los escalones que tenía, pero deben seguir siendo más baratos que el precio nuevo
+      let escalones = volumen.escalones;
+      if (escalones === undefined) {
+        const guardados = leerEscalones(escalonesGuardados(oferta.escalones_precio), datos.precio);
+        if ("error" in guardados) {
+          throw new ErrorHttp(400, "Con ese precio, los precios por cantidad ya no serían más baratos. Cámbialos también.", { campo: "escalones" });
+        }
+        escalones = guardados.escalones ?? [];
+      }
 
       const { rows: filasFotos } = await c.query<{ foto_id: number; foto_url: string }>(
         "SELECT foto_id, foto_url FROM fotos_ofertas WHERE oferta_id = $1",
@@ -84,9 +96,11 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       urlsNuevas = await guardarFotos(fotos);
       await c.query(
         `UPDATE ofertas SET titulo_material = $1, descripcion = $2, categoria_id = $3, precio = $4,
-                            unidad_medida = $5, cantidad_disponible = CASE WHEN $7 THEN $8::numeric ELSE cantidad_disponible END
+                            unidad_medida = $5, cantidad_disponible = CASE WHEN $7 THEN $8::numeric ELSE cantidad_disponible END,
+                            escalones_precio = $9::jsonb
          WHERE oferta_id = $6`,
-        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, ofertaId, cantidad.disponible !== undefined, cantidad.disponible ?? null]
+        [datos.titulo, datos.descripcion, datos.categoriaId, datos.precio, datos.unidad, ofertaId, cantidad.disponible !== undefined, cantidad.disponible ?? null,
+         JSON.stringify(escalones)]
       );
       if (antiguasQuedan.length !== antiguas.length) {
         await c.query("UPDATE ofertas SET fotos = $1 WHERE oferta_id = $2", [JSON.stringify(antiguasQuedan), ofertaId]);

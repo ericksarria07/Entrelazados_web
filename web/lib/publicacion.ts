@@ -9,6 +9,7 @@ import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
 import { urlsDeFotos } from "@/lib/ofertas";
 import { enteroPositivo, leerFotosAntiguas, redondearCalificacion } from "@/lib/utilidades";
+import { escalonesGuardados } from "@/lib/volumen-reglas";
 
 export type Publicacion = Awaited<ReturnType<typeof publicacionPublica>>;
 
@@ -20,7 +21,7 @@ export async function publicacionPublica(idTexto: unknown, usuarioId: number | n
   } = await obtenerPool().query(
     `SELECT o.oferta_id, o.proveedor_id, o.titulo_material, o.descripcion, o.precio, o.unidad_medida,
             o.fecha_publicacion, o.fotos, o.categoria_id, c.nombre_categoria,
-            o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada",
+            o.cantidad_disponible AS "CantidadDisponible", o.agotada AS "Agotada", o.escalones_precio,
             COALESCE(pr.nombre_razon_social, 'Proveedor') AS nombre_proveedor, pr.foto_perfil_url, d.nombre_departamento,
             EXISTS (SELECT 1 FROM verificaciones_antifraude v
                     WHERE v.usuario_id = o.proveedor_id AND v.estado_final = 'Verificado') AS verificado,
@@ -45,6 +46,7 @@ export async function publicacionPublica(idTexto: unknown, usuarioId: number | n
     descripcion: (o.descripcion as string | null) ?? null,
     precio: Number(o.precio),
     unidad: o.unidad_medida as string,
+    escalones: escalonesGuardados(o.escalones_precio),
     publicada: o.fecha_publicacion as Date,
     categoriaId: Number(o.categoria_id),
     categoria: o.nombre_categoria as string,

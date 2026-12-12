@@ -552,7 +552,8 @@ paths:
               required: [cantidad]
               properties:
                 cantidad: { type: number, description: "Mayor que 0, hasta 100000 y con 2 decimales como máximo", example: 3 }
-                precioVisto: { type: number, description: "Precio que veía quien compra; si ya cambió, responde 409" }
+                precioVisto: { type: number, description: "Precio normal que veía quien compra; si ya cambió, responde 409" }
+                precioUnitarioVisto: { type: number, description: "Precio por unidad que se aplicaba a esa cantidad (precio por volumen); si ya cambió, responde 409" }
       responses:
         "201":
           description: Solicitud enviada
@@ -570,7 +571,7 @@ paths:
         "403": { $ref: "#/components/responses/SinPermiso" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
         "409":
-          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido, cambió el precio (trae `precio`), está agotada (trae `agotada`) o pide más de lo que queda (trae `disponible`)
+          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido, cambió el precio (trae `precio` y `escalones`), está agotada (trae `agotada`) o pide más de lo que queda (trae `disponible`)
           content:
             application/json:
               schema: { type: object, properties: { message: { type: string }, precio: { type: number }, agotada: { type: boolean }, disponible: { type: number } } }
@@ -2468,6 +2469,12 @@ components:
         categoriaId: { type: integer, example: 1 }
         subasta: { type: boolean, default: true, description: Abrir también su subasta de 7 días (solo al publicar) }
         cantidadDisponible: { type: string, description: "Opcional, de 0 a 100000 con 2 decimales. Vacía = sin indicar; al editar, si no se envía, queda como estaba", example: "40" }
+        escalones:
+          type: string
+          description: |
+            Precio por volumen, como texto JSON: hasta 3 `{ desde, precio }`. Cada uno desde más de 1 unidad, más barato que
+            `precio` y que el de una cantidad menor. "[]" los quita; al editar, si no se envía, quedan como estaban. Si no es válido: 400 con `campo: "escalones"`
+          example: '[{"desde":50,"precio":400}]'
         fotos:
           type: array
           maxItems: 5
@@ -2506,6 +2513,10 @@ components:
         SolicitudAbierta: { type: boolean, description: Quien mira ya solicitó comprarla }
         CantidadDisponible: { type: [number, "null"], description: "Lo que le queda para vender; null si no lo indicó. Baja al aceptar una compra directa y vuelve si se cancela" }
         Agotada: { type: boolean, description: Marcada como agotada o con cantidad 0. No recibe solicitudes de compra }
+        EscalonesPrecio:
+          type: array
+          description: Precio por volumen, ordenado por cantidad. Desde `desde` unidades, cada una cuesta `precio`
+          items: { type: object, properties: { desde: { type: number }, precio: { type: number } } }
 
     Subasta:
       type: object

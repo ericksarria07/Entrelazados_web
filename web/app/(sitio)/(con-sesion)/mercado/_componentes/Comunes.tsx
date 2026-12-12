@@ -6,6 +6,7 @@ import type { Oferta, Pagina } from "./tipos";
 import Denunciar from "@/componentes/sitio/Denunciar";
 import FotoOferta from "@/componentes/FotoOferta";
 import { textoDistancia } from "@/lib/distancias-reglas";
+import { textoEscalon } from "@/lib/volumen-reglas";
 
 export function Paginacion({ datos, ir }: { datos: Pagina<unknown> | null; ir: (p: number) => void }) {
   if (!datos || datos.total === 0 || datos.paginas <= 1) return null;
@@ -124,6 +125,13 @@ export function TarjetaOferta({
         <div style={{ textAlign: "right" }}>
           <div className="listing-price">C$ {parseFloat(String(oferta.Precio)).toFixed(2)}</div>
           <div className="listing-punit">{oferta.UnidadMedida}</div>
+          {(oferta.EscalonesPrecio ?? []).length > 0 && (
+            <ul className="listing-volumen" aria-label="Precio por cantidad" data-volumen={id}>
+              {oferta.EscalonesPrecio!.map((e) => (
+                <li key={e.desde}>{textoEscalon(e)}</li>
+              ))}
+            </ul>
+          )}
           {oferta.CantidadDisponible != null && oferta.CantidadDisponible > 0 && (
             <div className="listing-quedan">
               Quedan {oferta.CantidadDisponible.toLocaleString("es-NI", { maximumFractionDigits: 2 })}

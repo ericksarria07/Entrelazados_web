@@ -12,6 +12,7 @@ import { enviarNotificaciones } from "@/lib/notificaciones";
 import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
 import { aUsuario } from "@/lib/tiempo-real";
 import { cordobas, enteroPositivo } from "@/lib/utilidades";
+import { escalonesGuardados, precioPorCantidad, textoEscalon } from "@/lib/volumen-reglas";
 
 // Para el botón de cada tarjeta: ConPujas (su subasta ya tiene pujas, no se vende directo) y
 // SolicitudAbierta (quien mira ya la pidió). Devuelve una función ofertaId → esos dos datos.
@@ -32,10 +33,17 @@ export async function situacionDeCompra(ofertaIds: number[], usuarioId: number |
   return (ofertaId: number) => ({ ConPujas: conPujas.has(ofertaId), SolicitudAbierta: solicitadas.has(ofertaId) });
 }
 
-// Lanza ErrorHttp (400, 403, 404 o 409). precioVisto: el precio que mostraba la página; si el
-// proveedor lo cambió mientras tanto, no se crea nada y se responde el precio nuevo.
+// Lanza ErrorHttp (400, 403, 404 o 409). precioVisto: el precio normal que mostraba la página, y
+// precioUnitarioVisto: el que se aplicaba a esa cantidad (precio por volumen). Si el proveedor cambió
+// alguno mientras tanto, no se crea nada y se responden el precio y los escalones nuevos.
 export async function solicitarCompra(
-  { ofertaId: idOferta, compradorId, cantidad: pedida, precioVisto }: { ofertaId: unknown; compradorId: number; cantidad: unknown; precioVisto?: unknown },
+  {
+    ofertaId: idOferta,
+    compradorId,
+    cantidad: pedida,
+    precioVisto,
+    precioUnitarioVisto,
+  }: { ofertaId: unknown; compradorId: number; cantidad: unknown; precioVisto?: unknown; precioUnitarioVisto?: unknown },
   urlBase: string | null
 ) {
   const ofertaId = enteroPositivo(idOferta);
@@ -51,7 +59,7 @@ export async function solicitarCompra(
     const {
       rows: [oferta],
     } = await c.query(
-      `SELECT o.proveedor_id, o.titulo_material, o.precio, o.unidad_medida, o.cantidad_disponible, o.agotada, u.estado_cuenta
+      `SELECT o.proveedor_id, o.titulo_material, o.precio, o.unidad_medida, o.cantidad_disponible, o.agotada, o.escalones_precio, u.estado_cuenta
        FROM ofertas o JOIN usuarios u ON u.usuario_id = o.proveedor_id
        WHERE o.oferta_id = $1 FOR UPDATE OF o`,
       [ofertaId]
@@ -86,9 +94,16 @@ export async function solicitarCompra(
       if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Puedes participar en Subastas Activas.");
     }
 
-    const precio = Number(oferta.precio);
-    if (precioVisto !== undefined && precioVisto !== null && Number(precioVisto) !== precio) {
-      throw new ErrorHttp(409, `El proveedor cambió el precio: ahora es ${cordobas(precio)}. Revisa el total y vuelve a enviarla.`, { precio });
+    const precioNormal = Number(oferta.precio);
+    const escalones = escalonesGuardados(oferta.escalones_precio);
+    const { precio, escalon } = precioPorCantidad(precioNormal, escalones, cantidad);
+    const vio = (v: unknown) => v !== undefined && v !== null;
+    if ((vio(precioVisto) && Number(precioVisto) !== precioNormal) || (vio(precioUnitarioVisto) && Number(precioUnitarioVisto) !== precio)) {
+      throw new ErrorHttp(
+        409,
+        `El proveedor cambió el precio: para esa cantidad ahora es ${cordobas(precio)} por unidad. Revisa el total y vuelve a enviarla.`,
+        { precio: precioNormal, escalones }
+      );
     }
     const total = totalCompra(precio, cantidad);
     if (total > PRECIO_MAXIMO) throw new ErrorHttp(400, "El total es demasiado alto. Pide una cantidad menor.");
@@ -108,6 +123,7 @@ export async function solicitarCompra(
       compradorId,
       oferta.proveedor_id,
       `🛒 [Aviso automático de EntreLazados] Quiero comprar «${titulo}». Cantidad: ${textoCantidad(cantidad, unidad)}. ` +
+        (escalon ? `Precio por cantidad: ${cordobas(precio)} c/u (${textoEscalon(escalon).split(":")[0].toLowerCase()}). ` : "") +
         `Total: ${cordobas(total)}. Puedes aceptar o rechazar la solicitud en tu dashboard.`,
     ]);
     const {

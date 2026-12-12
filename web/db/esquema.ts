@@ -209,11 +209,15 @@ export const ofertas = pgTable(
     cantidadDisponible: numeric({ precision: 10, scale: 2 }),
     // El proveedor la marcó como agotada: no recibe solicitudes de compra nuevas
     agotada: boolean().notNull().default(false),
+    // Precio por volumen: hasta 3 escalones [{ desde, precio }], ordenados por cantidad y cada uno
+    // más barato que el anterior (lib/volumen-reglas.ts). [] = solo el precio normal
+    escalonesPrecio: jsonb().notNull().default(sql`'[]'::jsonb`),
   },
   (t) => [
     index("idx_ofertas_proveedor").on(t.proveedorId),
     index("idx_ofertas_categoria").on(t.categoriaId),
     check("ofertas_cantidad_disponible_check", sql`${t.cantidadDisponible} >= 0`),
+    check("ofertas_escalones_precio_check", sql`jsonb_typeof(${t.escalonesPrecio}) = 'array'`),
   ]
 );
 

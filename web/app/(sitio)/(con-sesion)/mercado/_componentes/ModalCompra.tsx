@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
 import { useFocoModal } from "@/lib/cliente/foco";
 import { CANTIDAD_MAXIMA, leerCantidad, totalCompra } from "@/lib/compras-reglas";
+import { type Escalon, precioPorCantidad, textoEscalon } from "@/lib/volumen-reglas";
 import type { Oferta } from "./tipos";
 
 const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -13,6 +14,7 @@ const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractio
 export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Oferta; alCerrar: () => void; alEnviar: () => void }) {
   const [texto, setTexto] = useState("1");
   const [precio, setPrecio] = useState(Number(oferta.Precio));
+  const [escalones, setEscalones] = useState<Escalon[]>(oferta.EscalonesPrecio ?? []);
   const [disponible, setDisponible] = useState(oferta.CantidadDisponible ?? null);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -26,6 +28,8 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
   }, [enviada]);
 
   const cantidad = leerCantidad(texto);
+  // Precio por volumen: el escalón más alto que alcanza la cantidad, o el precio normal
+  const aplicado = precioPorCantidad(precio, escalones, cantidad ?? 0);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -36,14 +40,15 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
     setEnviando(true);
     setError("");
     try {
-      const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", { cantidad, precioVisto: precio }));
-      const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number; disponible?: number };
+      const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", { cantidad, precioVisto: precio, precioUnitarioVisto: aplicado.precio }));
+      const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number; escalones?: Escalon[]; disponible?: number };
       if (res.ok) {
         setEnviada(true);
         alEnviar();
         return;
       }
       if (r.precio) setPrecio(r.precio); // el proveedor lo cambió: se muestra el total nuevo
+      if (Array.isArray(r.escalones)) setEscalones(r.escalones);
       if (typeof r.disponible === "number") setDisponible(r.disponible);
       setError(r.message || "No se pudo enviar la solicitud.");
     } catch {
@@ -91,6 +96,12 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
               <strong>{oferta.TituloMaterial}</strong>
               <br />
               {dinero(precio)} · {oferta.UnidadMedida}
+              {escalones.map((e) => (
+                <span key={e.desde} className="compra-escalon">
+                  <br />
+                  {textoEscalon(e)}
+                </span>
+              ))}
               {disponible !== null && (
                 <>
                   <br />
@@ -121,9 +132,14 @@ export default function ModalCompra({ oferta, alCerrar, alEnviar }: { oferta: Of
             <p className="compra-total">
               <span>Total</span>
               <strong id="compraTotal" aria-live="polite">
-                {cantidad ? dinero(totalCompra(precio, cantidad)) : "—"}
+                {cantidad ? dinero(totalCompra(aplicado.precio, cantidad)) : "—"}
               </strong>
             </p>
+            {cantidad && aplicado.escalon && (
+              <p className="compra-aplicado" id="compraPrecioAplicado" aria-live="polite">
+                <i className="ti ti-discount" aria-hidden="true" /> Precio por cantidad: {dinero(aplicado.precio)} c/u (en vez de {dinero(precio)})
+              </p>
+            )}
             <p id="compraError" className="compra-error" role="alert">
               {error}
             </p>

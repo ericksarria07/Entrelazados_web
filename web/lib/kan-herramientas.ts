@@ -20,6 +20,7 @@ import { tiempoRestante } from "@/lib/kan-respuestas";
 import { estadisticas, normalizarUnidad } from "@/lib/reglas-precio";
 import { condicionBusqueda } from "@/lib/busqueda-reglas";
 import { patronLike } from "@/lib/utilidades";
+import { escalonesGuardados } from "@/lib/volumen-reglas";
 
 const MAXIMO_FILAS = 8;
 const precio = (n: unknown) => Math.round(Number(n) * 100) / 100;
@@ -50,7 +51,7 @@ export function herramientasDeKan(usuario: Pick<Usuario, "id" | "rol">) {
   return {
     buscarOfertas: tool({
       description:
-        "Busca publicaciones de materiales en venta en el mercado de EntreLazados. Úsala cuando pregunten qué hay, precios o quién vende algo.",
+        "Busca publicaciones de materiales en venta en el mercado de EntreLazados. Úsala cuando pregunten qué hay, precios o quién vende algo. preciosPorCantidad son descuentos por volumen: desde esa cantidad, cada unidad cuesta ese precio.",
       inputSchema: z.object({
         texto: z.string().max(100).optional().describe("Palabras a buscar, en cualquier orden, en el título, la descripción o la categoría, por ejemplo 'cuero vacuno'"),
         categoria: z.string().max(50).optional().describe("Nombre de la categoría, tal como aparece en la lista de categorías"),
@@ -65,7 +66,7 @@ export function herramientasDeKan(usuario: Pick<Usuario, "id" | "rol">) {
           if (categoria?.trim()) condiciones.push(`unaccent(c.nombre_categoria) ILIKE unaccent(${p(patronLike(categoria))})`);
           const where = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
           const { rows } = await obtenerPool().query(
-            `SELECT o.titulo_material, o.precio, o.unidad_medida, c.nombre_categoria,
+            `SELECT o.titulo_material, o.precio, o.unidad_medida, o.escalones_precio, c.nombre_categoria,
                     COALESCE(pr.nombre_razon_social, 'Proveedor') AS proveedor
              FROM ofertas o
              JOIN categorias_materiales c ON c.categoria_id = o.categoria_id
@@ -82,6 +83,8 @@ export function herramientasDeKan(usuario: Pick<Usuario, "id" | "rol">) {
               categoria: o.nombre_categoria,
               precio: precio(o.precio),
               unidad: o.unidad_medida,
+              // Más barato al comprar más: [{ desde: cantidad, precio: por unidad }]
+              preciosPorCantidad: escalonesGuardados(o.escalones_precio),
               proveedor: o.proveedor,
             })),
           };
