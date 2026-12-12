@@ -32,6 +32,7 @@ export const TIPOS: Record<string, string> = {
   AlertaBusqueda: "Se publicó algo que buscabas",
   FavoritoRebajado: "Un favorito bajó de precio",
   ProveedorSeguidoPublico: "Un proveedor que sigues publicó",
+  PropuestaPrecio: "Te respondieron sobre el precio",
   DenunciaRecibida: "Hay una denuncia nueva",
   DenunciaRevisada: "Revisamos tu denuncia",
   VerificacionSolicitada: "Un proveedor pidió la verificación",

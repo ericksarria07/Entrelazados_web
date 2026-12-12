@@ -127,6 +127,13 @@
       "when": 1797110976555,
       "tag": "0017_seguir_proveedor",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797116244224,
+      "tag": "0018_negociar_precio",
+      "breakpoints": true
     }
   ]
 }

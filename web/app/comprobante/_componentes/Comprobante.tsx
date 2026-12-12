@@ -32,7 +32,7 @@ type DatosComprobante = {
   proveedor: Parte;
   comprador: Parte;
   subasta?: { id: number; categoria?: string; pujas: number; cierre: string; precioBase: number } | null;
-  compra?: { cantidad: number; unidad: string | null; precioUnitario: number } | null;
+  compra?: { cantidad: number; unidad: string | null; precioUnitario: number; precioLista?: number | null } | null;
 };
 type Estado = { tipo: "cargando" } | { tipo: "mensaje"; icono: string; texto: string } | { tipo: "listo"; c: DatosComprobante };
 
@@ -134,7 +134,8 @@ function Hoja({ c }: { c: DatosComprobante }) {
                 {s
                   ? `Subasta #${Number(s.id)}${s.categoria ? " · " + s.categoria : ""} · ${Number(s.pujas)} puja${s.pujas === 1 ? "" : "s"} · cerró el ${fecha(s.cierre, true)}`
                   : c.compra
-                    ? `Compra directa · Cantidad: ${textoCantidad(c.compra.cantidad, c.compra.unidad)}`
+                    ? `Compra directa · Cantidad: ${textoCantidad(c.compra.cantidad, c.compra.unidad)}` +
+                      (c.compra.precioLista ? ` · Precio negociado (el de la publicación era ${dinero(c.compra.precioLista)})` : "")
                     : `Origen: ${c.origen}`}
               </small>
             </td>
