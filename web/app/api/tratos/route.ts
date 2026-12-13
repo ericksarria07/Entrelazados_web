@@ -4,6 +4,7 @@
 // ?origen=Subasta u Oferta deja solo los de ese tipo.
 // volverAPedir (solo en las compras directas completadas, para quien compró): 'si', o por qué no se puede
 // pedir otra vez: 'abierta' (ya hay otra solicitud), 'agotada', 'en-subasta' (su subasta tiene pujas) o 'no-disponible'.
+// propuesta (compras directas pendientes): { precio, deMi, rondas } si hay una propuesta de precio esperando respuesta.
 import { urlPublica } from "@/lib/config";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { obtenerPool } from "@/lib/db";
@@ -25,6 +26,8 @@ export const GET = ruta(async (req) => {
     `SELECT t.trato_id AS id, t.tipo_origen AS origen, t.origen_id AS "origenId",
             t.descripcion_resumen AS descripcion, t.monto_total AS monto,
             t.cantidad, t.unidad_medida AS unidad, t.estado_trato AS estado, t.fecha_cierre AS fecha,
+            t.precio_unitario AS "precioUnitario", t.precio_lista AS "precioLista",
+            t.precio_propuesto AS "precioPropuesto", (t.propuesto_por = $1) AS "propuestaMia", t.rondas,
             (t.proveedor_id = $1) AS "soyProveedor",
             CASE WHEN t.proveedor_id = $1 THEN t.emprendedor_id ELSE t.proveedor_id END AS "contraparteId",
             COALESCE(p.nombre_razon_social, 'Usuario') AS contraparte,
@@ -50,7 +53,16 @@ export const GET = ruta(async (req) => {
      LIMIT $2 OFFSET $3`,
     [yo, pag ? pag.porPagina : 50, pag ? pag.offset : 0]
   );
-  const lista = rows.map((t) => ({ ...t, monto: Number(t.monto), cantidad: t.cantidad === null ? null : Number(t.cantidad), soyProveedor: !!t.soyProveedor }));
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  const lista = rows.map(({ precioPropuesto, propuestaMia, rondas, ...t }) => ({
+    ...t,
+    monto: Number(t.monto),
+    cantidad: num(t.cantidad),
+    precioUnitario: num(t.precioUnitario),
+    precioLista: num(t.precioLista),
+    soyProveedor: !!t.soyProveedor,
+    propuesta: precioPropuesto === null ? null : { precio: Number(precioPropuesto), deMi: !!propuestaMia, rondas: Number(rondas) },
+  }));
   if (!pag) return json(lista);
   const {
     rows: [{ total }],

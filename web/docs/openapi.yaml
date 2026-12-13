@@ -554,6 +554,7 @@ paths:
                 cantidad: { type: number, description: "Mayor que 0, hasta 100000 y con 2 decimales como máximo", example: 3 }
                 precioVisto: { type: number, description: "Precio normal que veía quien compra; si ya cambió, responde 409" }
                 precioUnitarioVisto: { type: number, description: "Precio por unidad que se aplicaba a esa cantidad (precio por volumen); si ya cambió, responde 409" }
+                precioPropuesto: { type: [number, "null"], description: "Opcional: el comprador propone otro precio por unidad, menor que el de la publicación (ronda 1 de 3). Se responde con PUT /api/tratos/{id}/propuesta" }
       responses:
         "201":
           description: Solicitud enviada
@@ -951,7 +952,44 @@ paths:
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "404": { description: No existe o no participas }
-        "409": { description: "Ya está en ese estado, ya terminó o el proveedor no ha aceptado la solicitud" }
+        "409": { description: "Ya está en ese estado, ya terminó, el proveedor no ha aceptado la solicitud o hay una propuesta de precio sin responder" }
+
+  /api/tratos/{id}/propuesta:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Tratos]
+      summary: Responder una propuesta de precio
+      description: "Solo en compras directas pendientes, y solo quien no hizo la última propuesta. `aceptar` deja el trato en proceso con ese precio (recalcula el total y descuenta la cantidad disponible); `rechazar` borra la propuesta y queda el precio de la publicación; `contraofertar` propone otro precio, menor que el de la publicación. Como mucho 3 propuestas en total: con 3 solo se acepta o se rechaza. La otra parte recibe un aviso en el chat y la campana."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion: { type: string, enum: [aceptar, rechazar, contraofertar] }
+                precio: { type: number, description: Solo al contraofertar }
+      responses:
+        "200":
+          description: Respondida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  accion: { type: string }
+                  estado: { type: string, enum: [Pendiente, EnProceso] }
+                  precio: { type: [number, "null"] }
+                  total: { type: [number, "null"], description: Solo al aceptar }
+                  rondas: { type: integer, description: Solo al rechazar o contraofertar }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas }
+        "409": { description: "No hay propuesta, la propuesta es tuya, el trato ya no está pendiente o ya van 3 propuestas" }
 
   /api/tratos/{id}/calificacion:
     parameters:
@@ -1036,6 +1074,7 @@ paths:
                       cantidad: { type: number }
                       unidad: { type: string }
                       precioUnitario: { type: number }
+                      precioLista: { type: [number, "null"], description: "Solo si se negoció otro precio: el de la publicación" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "404": { description: No existe o no participas en él }
         "409": { description: El proveedor todavía no acepta la solicitud de compra }
@@ -2609,6 +2648,15 @@ components:
           type: [string, "null"]
           enum: [si, abierta, agotada, en-subasta, no-disponible, null]
           description: "Solo en las compras directas completadas, para quien compró: si se puede pedir otra vez (`si`) o por qué no"
+        precioUnitario: { type: [number, "null"], description: "Compras directas: el precio por unidad (el acordado, si se negoció)" }
+        precioLista: { type: [number, "null"], description: "Compras directas: el precio por unidad de la publicación al pedirla" }
+        propuesta:
+          type: [object, "null"]
+          description: "Compras directas pendientes con una propuesta de precio esperando respuesta"
+          properties:
+            precio: { type: number }
+            deMi: { type: boolean, description: "true si la hice yo (le toca responder a la otra parte)" }
+            rondas: { type: integer, description: "Cuántas propuestas van (máximo 3)" }
 
     ParteTrato:
       type: object

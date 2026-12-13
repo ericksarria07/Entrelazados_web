@@ -17,13 +17,16 @@
 // vez (1 a 5 estrellas y un comentario opcional).
 // ==========================================================================
 import { after } from "next/server";
-import { textoCantidad } from "@/lib/compras-reglas";
+import { textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { correoConfigurado, enviarAviso } from "@/lib/correo";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
 import { nombreLote } from "@/lib/lotes";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { aUsuario } from "@/lib/tiempo-real";
+import { impedimentoPropuesta } from "@/lib/negociacion-reglas";
+import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
+import { cordobas } from "@/lib/utilidades";
 
 // La máquina de estados y el nombre del lote viven en tratos-estados.ts (pruebas unitarias)
 import { ESTADOS_ORIGEN, type Estado, impedimentoCompra, loteDelTrato } from "@/lib/tratos-estados";
@@ -77,18 +80,29 @@ type FilaTrato = {
   descripcion_resumen: string;
   estado_trato: string;
   cantidad?: string | null;
+  precio_propuesto?: string | null;
+  propuesto_por?: number | null;
+  rondas?: number;
 };
 
+// Se aceptó una propuesta de precio (lib/negociacion.ts): el precio por unidad y el total acordados
+type Acuerdo = { precio: number; total: number };
+
 // Cambia el estado de un trato en el que participa usuarioId. Lanza ErrorHttp (400, 404 o 409).
+// Con aceptarPropuesta (solo hacia EnProceso), quien responde acepta la última propuesta de precio
+// de la otra parte: puede ser el comprador, aunque una solicitud normal solo la acepta el proveedor.
 export async function cambiarEstado(
   { tratoId, usuarioId, estado, motivo }: { tratoId: number; usuarioId: number; estado: unknown; motivo: unknown },
-  urlBase: string | null
+  urlBase: string | null,
+  { aceptarPropuesta = false }: { aceptarPropuesta?: boolean } = {}
 ) {
   if (!esEstado(estado)) throw new ErrorHttp(400, "Estado no válido. Usa EnProceso, Completado o Cancelado.");
   if (!Number.isInteger(tratoId) || tratoId <= 0) throw new ErrorHttp(404, NO_EXISTE);
   const motivoLimpio = estado === "Cancelado" && typeof motivo === "string" ? motivo.trim().slice(0, LARGO_MAXIMO_MOTIVO) : "";
 
-  const { trato, contraparteId } = await enTransaccion(async (c) => {
+  if (aceptarPropuesta && estado !== "EnProceso") throw new ErrorHttp(400, "Aceptar una propuesta deja el trato en proceso.");
+
+  const { trato, contraparteId, acuerdo } = await enTransaccion(async (c) => {
     // En una compra directa se bloquea primero la publicación, en el mismo orden que al pedir la
     // compra y al eliminar la cuenta: aceptar o cancelar cambia su cantidad disponible
     const {
@@ -110,7 +124,8 @@ export async function cambiarEstado(
     const {
       rows: [trato],
     } = await c.query<FilaTrato>(
-      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato, cantidad
+      `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato, cantidad,
+              precio_propuesto, propuesto_por, rondas
        FROM tratos_cerrados
        WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)
        FOR UPDATE`,
@@ -122,8 +137,32 @@ export async function cambiarEstado(
     if (!ESTADOS_ORIGEN[estado].includes(trato.estado_trato)) {
       throw new ErrorHttp(409, `Este trato ya está ${ETIQUETAS[trato.estado_trato] || trato.estado_trato} y no se puede cambiar.`);
     }
-    const impedimento = trato.tipo_origen === "Oferta" && impedimentoCompra(trato.estado_trato, estado, trato.proveedor_id === usuarioId);
-    if (impedimento) throw new ErrorHttp(409, impedimento);
+    const hayPropuesta = trato.precio_propuesto !== null && trato.precio_propuesto !== undefined;
+    let acuerdo: Acuerdo | null = null;
+    if (aceptarPropuesta) {
+      const impedimento = impedimentoPropuesta(
+        {
+          estado: trato.estado_trato,
+          tipoOrigen: trato.tipo_origen,
+          precioPropuesto: hayPropuesta ? Number(trato.precio_propuesto) : null,
+          propuestoPor: trato.propuesto_por ?? null,
+          rondas: trato.rondas ?? 0,
+        },
+        "aceptar",
+        usuarioId
+      );
+      if (impedimento) throw new ErrorHttp(409, impedimento);
+      const precio = Number(trato.precio_propuesto);
+      acuerdo = { precio, total: totalCompra(precio, Number(trato.cantidad)) };
+      if (acuerdo.total > PRECIO_MAXIMO || acuerdo.total <= 0) throw new ErrorHttp(400, "Con ese precio el total no es válido.");
+    } else {
+      const impedimento = trato.tipo_origen === "Oferta" && impedimentoCompra(trato.estado_trato, estado, trato.proveedor_id === usuarioId);
+      if (impedimento) throw new ErrorHttp(409, impedimento);
+      // Con una propuesta de precio esperando respuesta, aceptar la solicitud sería aceptar a ciegas un precio
+      if (estado === "EnProceso" && trato.tipo_origen === "Oferta" && trato.estado_trato === "Pendiente" && hayPropuesta) {
+        throw new ErrorHttp(409, "Primero responde la propuesta de precio: acéptala, recházala o contraoferta.");
+      }
+    }
     // Cantidad disponible: baja al aceptar la solicitud y vuelve si se cancela después de aceptarla
     if (oferta && oferta.cantidad_disponible !== null && trato.cantidad) {
       const disponible = Number(oferta.cantidad_disponible);
@@ -141,23 +180,34 @@ export async function cambiarEstado(
       }
     }
     await c.query("UPDATE tratos_cerrados SET estado_trato = $1 WHERE trato_id = $2", [estado, tratoId]);
+    if (acuerdo) {
+      await c.query(
+        `UPDATE tratos_cerrados SET precio_unitario = $1, monto_total = $2, precio_propuesto = NULL, propuesto_por = NULL WHERE trato_id = $3`,
+        [acuerdo.precio, acuerdo.total, tratoId]
+      );
+    } else if (estado === "Cancelado" && hayPropuesta) {
+      await c.query("UPDATE tratos_cerrados SET precio_propuesto = NULL, propuesto_por = NULL WHERE trato_id = $1", [tratoId]);
+    }
     const contraparteId = trato.proveedor_id === usuarioId ? trato.emprendedor_id : trato.proveedor_id;
     const lote = loteDelTrato(trato.descripcion_resumen);
     const solicitud = respuestaASolicitud(trato, usuarioId, estado);
     await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       usuarioId,
       contraparteId,
-      solicitud
-        ? `${solicitud.chat} «${lote}».` + (motivoLimpio ? ` Motivo: ${motivoLimpio}` : "")
-        : textoDelChat(estado, lote, motivoLimpio),
+      acuerdo
+        ? `🤝 [Aviso automático de EntreLazados] Acepto el precio de ${cordobas(acuerdo.precio)} c/u por «${lote}» (total ${cordobas(acuerdo.total)}). ` +
+            "El trato queda en proceso: acordemos el pago y la entrega."
+        : solicitud
+          ? `${solicitud.chat} «${lote}».` + (motivoLimpio ? ` Motivo: ${motivoLimpio}` : "")
+          : textoDelChat(estado, lote, motivoLimpio),
     ]);
-    return { trato, contraparteId };
+    return { trato, contraparteId, acuerdo };
   });
 
   // El correo va después de responder: si falla, el cambio igual queda hecho
   if (correoConfigurado()) {
     after(() =>
-      avisarPorCorreo({ trato, usuarioId, contraparteId, estado, motivo: motivoLimpio }, urlBase).catch((err) =>
+      avisarPorCorreo({ trato, usuarioId, contraparteId, estado, motivo: motivoLimpio, acuerdo }, urlBase).catch((err) =>
         console.error("⚠️ Aviso de trato no enviado:", err.message)
       )
     );
@@ -172,8 +222,14 @@ export async function cambiarEstado(
         usuarioId: contraparteId,
         tipo: "TratoActualizado",
         referenciaId: tratoId,
-        titulo: solicitud ? `Solicitud ${solicitud.etiqueta}: «${lote}»` : `Trato «${lote}»: ${ETIQUETAS[estado]}`,
-        mensaje: solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : {
+        titulo: acuerdo
+          ? `Precio aceptado: «${lote}»`
+          : solicitud
+            ? `Solicitud ${solicitud.etiqueta}: «${lote}»`
+            : `Trato «${lote}»: ${ETIQUETAS[estado]}`,
+        mensaje: acuerdo
+          ? `La otra parte aceptó ${cordobas(acuerdo.precio)} c/u (total ${cordobas(acuerdo.total)}). El trato queda en proceso.`
+          : solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : {
           EnProceso: "La otra parte marcó el trato como en proceso: ya acordaron el pago y la entrega.",
           Completado: "La otra parte marcó el trato como completado. Ya puedes calificarla.",
           Cancelado: "La otra parte canceló el trato." + conMotivo,
@@ -183,11 +239,18 @@ export async function cambiarEstado(
     ],
     urlBase
   );
-  return { tratoId, estadoAnterior: trato.estado_trato, estado, contraparteId, solicitud: solicitud?.etiqueta ?? null };
+  return { tratoId, estadoAnterior: trato.estado_trato, estado, contraparteId, solicitud: solicitud?.etiqueta ?? null, acuerdo };
 }
 
 async function avisarPorCorreo(
-  { trato, usuarioId, contraparteId, estado, motivo }: { trato: FilaTrato; usuarioId: number; contraparteId: number; estado: Estado; motivo: string },
+  {
+    trato,
+    usuarioId,
+    contraparteId,
+    estado,
+    motivo,
+    acuerdo,
+  }: { trato: FilaTrato; usuarioId: number; contraparteId: number; estado: Estado; motivo: string; acuerdo: Acuerdo | null },
   urlBase: string | null
 ) {
   const { rows } = await obtenerPool().query<{ usuario_id: number; correo_electronico: string; nombre: string }>(
@@ -202,8 +265,13 @@ async function avisarPorCorreo(
   const lote = loteDelTrato(trato.descripcion_resumen);
   const nombre = quien?.nombre || (trato.proveedor_id === usuarioId ? "El proveedor" : "El comprador");
   const solicitud = respuestaASolicitud(trato, usuarioId, estado);
-  const etiqueta = solicitud ? `Solicitud ${solicitud.etiqueta}` : `Trato ${ETIQUETAS[estado]}`;
-  const parrafos = solicitud ? [`Sobre «${lote}»: ${nombre} ${solicitud.frase}`, ...(motivo ? [`Motivo: ${motivo}`] : [])] : {
+  const etiqueta = acuerdo ? "Precio aceptado" : solicitud ? `Solicitud ${solicitud.etiqueta}` : `Trato ${ETIQUETAS[estado]}`;
+  const parrafos = acuerdo
+    ? [
+        `${nombre} aceptó ${cordobas(acuerdo.precio)} por unidad para «${lote}» (total ${cordobas(acuerdo.total)}).`,
+        "El trato queda en proceso: acuerden el pago y la entrega por el chat.",
+      ]
+    : solicitud ? [`Sobre «${lote}»: ${nombre} ${solicitud.frase}`, ...(motivo ? [`Motivo: ${motivo}`] : [])] : {
     EnProceso: [`${nombre} marcó el trato «${lote}» como en proceso: ya acordaron el pago y la entrega.`],
     Completado: [`${nombre} marcó el trato «${lote}» como completado.`, "Si todavía falta algo por entregar o pagar, escríbele por el chat."],
     Cancelado: [
@@ -289,7 +357,7 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
     rows: [t],
   } = await pool.query(
     `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total, estado_trato, fecha_cierre,
-            cantidad, unidad_medida, precio_unitario
+            cantidad, unidad_medida, precio_unitario, precio_lista
      FROM tratos_cerrados WHERE trato_id = $1`,
     [tratoId]
   );
@@ -366,7 +434,13 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
     comprador: parte(t.emprendedor_id, "Emprendedor"),
     subasta,
     compra: esCompra
-      ? { cantidad: Number(t.cantidad), unidad: t.unidad_medida as string, precioUnitario: Number(t.precio_unitario) }
+      ? {
+          cantidad: Number(t.cantidad),
+          unidad: t.unidad_medida as string,
+          precioUnitario: Number(t.precio_unitario),
+          // Solo si se negoció otro precio: el que tenía la publicación al pedirla
+          precioLista: t.precio_lista !== null && Number(t.precio_lista) !== Number(t.precio_unitario) ? Number(t.precio_lista) : null,
+        }
       : null,
   };
 }

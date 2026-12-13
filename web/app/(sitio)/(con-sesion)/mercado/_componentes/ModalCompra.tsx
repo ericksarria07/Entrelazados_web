@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
 import { useFocoModal } from "@/lib/cliente/foco";
 import { CANTIDAD_MAXIMA, leerCantidad, totalCompra } from "@/lib/compras-reglas";
+import { leerPrecioPropuesto } from "@/lib/negociacion-reglas";
 import { type Escalon, precioPorCantidad, textoEscalon } from "@/lib/volumen-reglas";
 import type { Oferta } from "./tipos";
 
@@ -27,6 +28,8 @@ export default function ModalCompra({
   const [escalones, setEscalones] = useState<Escalon[]>(oferta.EscalonesPrecio ?? []);
   const [disponible, setDisponible] = useState(oferta.CantidadDisponible ?? null);
   const [error, setError] = useState("");
+  // Negociar: el comprador puede proponer otro precio por unidad (null = no quiere proponer)
+  const [propuesta, setPropuesta] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -40,6 +43,7 @@ export default function ModalCompra({
   const cantidad = leerCantidad(texto);
   // Precio por volumen: el escalón más alto que alcanza la cantidad, o el precio normal
   const aplicado = precioPorCantidad(precio, escalones, cantidad ?? 0);
+  const propuestaLeida = propuesta !== null && propuesta.trim() !== "" ? leerPrecioPropuesto(propuesta, aplicado.precio) : null;
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -47,10 +51,20 @@ export default function ModalCompra({
       setError(`Escribe una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
       return;
     }
+    if (propuestaLeida && "error" in propuestaLeida) {
+      setError(propuestaLeida.error);
+      document.getElementById("compraPropuesta")?.focus();
+      return;
+    }
     setEnviando(true);
     setError("");
     try {
-      const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", { cantidad, precioVisto: precio, precioUnitarioVisto: aplicado.precio }));
+      const res = await api(`/api/ofertas/${Number(oferta.OfertaID)}/compra`, conJSON("POST", {
+          cantidad,
+          precioVisto: precio,
+          precioUnitarioVisto: aplicado.precio,
+          precioPropuesto: propuestaLeida && "precio" in propuestaLeida ? propuestaLeida.precio : null,
+        }));
       const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number; escalones?: Escalon[]; disponible?: number };
       if (res.ok) {
         setEnviada(true);
@@ -149,6 +163,41 @@ export default function ModalCompra({
               <p className="compra-aplicado" id="compraPrecioAplicado" aria-live="polite">
                 <i className="ti ti-discount" aria-hidden="true" /> Precio por cantidad: {dinero(aplicado.precio)} c/u (en vez de {dinero(precio)})
               </p>
+            )}
+            {propuesta === null ? (
+              <button type="button" className="btn-sm" id="btnProponerPrecio" onClick={() => setPropuesta("")}>
+                <i className="ti ti-arrows-exchange" aria-hidden="true" /> Proponer otro precio por unidad
+              </button>
+            ) : (
+              <div className="form-group compra-propuesta">
+                <label className="form-label" htmlFor="compraPropuesta">
+                  Tu precio por unidad (C$)
+                </label>
+                <input
+                  className="form-input"
+                  type="text"
+                  inputMode="decimal"
+                  id="compraPropuesta"
+                  autoComplete="off"
+                  maxLength={12}
+                  placeholder={`Menos de ${dinero(aplicado.precio)}`}
+                  value={propuesta}
+                  aria-describedby="compraPropuestaAyuda"
+                  onChange={(e) => {
+                    setPropuesta(e.target.value);
+                    setError("");
+                  }}
+                />
+                <p className="ayuda-form" id="compraPropuestaAyuda" aria-live="polite">
+                  {cantidad && propuestaLeida && "precio" in propuestaLeida
+                    ? `Total con tu precio: ${dinero(totalCompra(propuestaLeida.precio, cantidad))}. `
+                    : ""}
+                  El proveedor puede aceptarlo, rechazarlo o proponerte otro (hasta 3 propuestas en total).
+                </p>
+                <button type="button" className="btn-sm" id="btnQuitarPropuesta" onClick={() => setPropuesta(null)}>
+                  No proponer precio
+                </button>
+              </div>
             )}
             <p id="compraError" className="compra-error" role="alert">
               {error}

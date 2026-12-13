@@ -385,6 +385,14 @@
     margin-top: 2px;
 }
 
+/* Negociar el precio: la propuesta que espera respuesta */
+.pagina :global(.trato-info .trato-propuesta) {
+    display: block;
+    margin-top: 4px;
+    font-weight: 700;
+    color: #ffd59e;
+}
+
 .pagina :global(.trato-lado) {
     display: flex;
     align-items: center;

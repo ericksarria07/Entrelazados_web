@@ -8,7 +8,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
 import { avisar, confirmar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
-import { textoCantidad } from "@/lib/compras-reglas";
+import { textoCantidad, totalCompra } from "@/lib/compras-reglas";
+import { MAX_RONDAS, leerPrecioPropuesto, textoRonda } from "@/lib/negociacion-reglas";
 import { loteDelTrato } from "@/lib/tratos-estados";
 import { dinero, estrellasFijas, haceCuanto } from "@/lib/cliente/formatos";
 
@@ -17,6 +18,9 @@ type Trato = {
   origen: string;
   origenId: number | null;
   cantidad: number | null;
+  precioUnitario?: number | null;
+  // Negociar el precio: la propuesta que espera respuesta (deMi = la hice yo)
+  propuesta?: { precio: number; deMi: boolean; rondas: number } | null;
   volverAPedir?: "si" | "abierta" | "agotada" | "en-subasta" | "no-disponible" | null;
   unidad: string | null;
   estado: string;
@@ -65,7 +69,13 @@ const RESPONDER: Accion[] = [
 ];
 const RETIRAR: Accion[] = [{ estado: "Cancelado", texto: "Retirar solicitud", icono: "ti-x" }];
 const esSolicitud = (t: Trato) => t.origen === "Oferta" && t.estado === "Pendiente";
-const accionesDe = (t: Trato) => (esSolicitud(t) ? (t.soyProveedor ? RESPONDER : RETIRAR) : ACCIONES[t.estado] || []);
+// Con una propuesta de precio en curso, la solicitud no se acepta a ciegas: se responde la propuesta
+const accionesDe = (t: Trato) =>
+  esSolicitud(t)
+    ? t.soyProveedor
+      ? RESPONDER.filter((a) => !(t.propuesta && a.estado === "EnProceso"))
+      : RETIRAR
+    : ACCIONES[t.estado] || [];
 const POR_PAGINA = 5;
 
 export default function MisTratos({
@@ -160,6 +170,48 @@ export default function MisTratos({
     }
   }
 
+  async function responder(t: Trato, accion: "aceptar" | "rechazar" | "contraofertar") {
+    const id = Number(t.id);
+    const cuerpo: { accion: string; precio?: number } = { accion };
+    const p = t.propuesta!;
+    if (accion === "aceptar") {
+      const total = t.cantidad ? ` (total ${dinero(totalCompra(p.precio, t.cantidad))})` : "";
+      const seguir = await confirmar({
+        titulo: `¿Aceptar ${dinero(p.precio)} c/u?`,
+        texto: `«${loteDelTrato(t.descripcion)}»${total}. El trato queda en proceso y acuerdan el pago y la entrega por el chat.`,
+        aceptar: "Aceptar precio",
+      });
+      if (!seguir) return;
+    } else if (accion === "contraofertar") {
+      const lista = Number(t.precioUnitario);
+      const texto = await pedirTexto({
+        titulo: "Proponer otro precio por unidad",
+        texto: `Te proponen ${dinero(p.precio)} c/u; el de la publicación es ${dinero(lista)}. Esta sería la propuesta ${p.rondas + 1} de ${MAX_RONDAS}.`,
+        etiqueta: "Tu precio por unidad (C$)",
+        largo: 12,
+        unaLinea: true,
+        aceptar: "Enviar propuesta",
+        cancelar: "Volver",
+      });
+      if (texto === null) return;
+      const leido = leerPrecioPropuesto(texto, lista);
+      if ("error" in leido) return avisar(leido.error, true);
+      cuerpo.precio = leido.precio;
+    }
+    setOcupado(id);
+    try {
+      const res = await api(`/api/tratos/${id}/propuesta`, conJSON("PUT", cuerpo));
+      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      avisar(r.message || (res.ok ? "Listo." : "No se pudo responder la propuesta."), !res.ok);
+      if (res.ok && accion === "aceptar") alCambiarTotales();
+      setVersion((v) => v + 1);
+    } catch {
+      avisar("Error de conexión con el servidor.", true);
+    } finally {
+      setOcupado(null);
+    }
+  }
+
   if (!datos || !datos.datos.length) return null;
 
   return (
@@ -194,6 +246,16 @@ export default function MisTratos({
                   {t.origen === "Subasta" ? "Subasta" : "Compra directa"}
                   {t.cantidad ? ` · Cantidad: ${textoCantidad(t.cantidad, t.unidad)}` : ""}
                 </span>
+                {/* Negociar el precio: quien no hizo la última propuesta la responde */}
+                {t.propuesta && esSolicitud(t) && (
+                  <span className="trato-propuesta" data-propuesta={id}>
+                    <i className="ti ti-arrows-exchange" aria-hidden="true" />{" "}
+                    {t.propuesta.deMi
+                      ? `Propusiste ${dinero(t.propuesta.precio)} c/u: esperando respuesta`
+                      : `${t.soyProveedor ? "Propone" : "Te propone"} ${dinero(t.propuesta.precio)} c/u en vez de ${dinero(Number(t.precioUnitario))}`}{" "}
+                    ({textoRonda(t.propuesta.rondas)})
+                  </span>
+                )}
               </div>
               <div className="trato-lado">
                 <span className={`estado-trato ${estado.clase}`}>
@@ -215,6 +277,21 @@ export default function MisTratos({
                   >
                     <i className="ti ti-file-invoice" aria-hidden="true" /> Comprobante
                   </a>
+                )}
+                {t.propuesta && !t.propuesta.deMi && esSolicitud(t) && (
+                  <>
+                    <button type="button" className="principal" data-aceptar-precio={id} disabled={bloqueado} onClick={() => responder(t, "aceptar")}>
+                      <i className="ti ti-check" aria-hidden="true" /> Aceptar precio
+                    </button>
+                    {t.propuesta.rondas < MAX_RONDAS && (
+                      <button type="button" data-contraofertar={id} disabled={bloqueado} onClick={() => responder(t, "contraofertar")}>
+                        <i className="ti ti-arrows-exchange" aria-hidden="true" /> Contraofertar
+                      </button>
+                    )}
+                    <button type="button" data-rechazar-precio={id} disabled={bloqueado} onClick={() => responder(t, "rechazar")}>
+                      <i className="ti ti-x" aria-hidden="true" /> Rechazar precio
+                    </button>
+                  </>
                 )}
                 {acciones.map((a) => (
                   <button

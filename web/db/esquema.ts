@@ -291,6 +291,13 @@ export const tratosCerrados = pgTable(
     cantidad: numeric({ precision: 10, scale: 2 }),
     unidadMedida: varchar({ length: 30 }),
     precioUnitario: dinero(),
+    // Negociar el precio (solo compras directas Pendientes, lib/negociacion.ts): la propuesta que
+    // espera respuesta, quién la hizo y cuántas van (máximo 3). precio_lista es el precio que tenía
+    // la publicación al pedirla; si se acuerda otro, precio_unitario queda con el acordado
+    precioPropuesto: dinero(),
+    propuestoPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    rondas: integer().notNull().default(0),
+    precioLista: dinero(),
     estadoTrato: varchar({ length: 20 }).default("Completado"),
     fechaCierre: fecha().defaultNow(),
   },
@@ -369,7 +376,7 @@ export const notificaciones = pgTable(
     // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado,
     // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció),
     // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor),
-    // ProveedorSeguidoPublico (quien sigue al proveedor)
+    // ProveedorSeguidoPublico (quien sigue al proveedor), PropuestaPrecio (la otra parte de una negociación)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),

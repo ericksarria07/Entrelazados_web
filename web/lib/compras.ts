@@ -13,6 +13,7 @@ import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
 import { aUsuario } from "@/lib/tiempo-real";
 import { cordobas, enteroPositivo } from "@/lib/utilidades";
 import { escalonesGuardados, precioPorCantidad, textoEscalon } from "@/lib/volumen-reglas";
+import { leerPrecioPropuesto } from "@/lib/negociacion-reglas";
 
 // Para el botón de cada tarjeta: ConPujas (su subasta ya tiene pujas, no se vende directo) y
 // SolicitudAbierta (quien mira ya la pidió). Devuelve una función ofertaId → esos dos datos.
@@ -36,6 +37,7 @@ export async function situacionDeCompra(ofertaIds: number[], usuarioId: number |
 // Lanza ErrorHttp (400, 403, 404 o 409). precioVisto: el precio normal que mostraba la página, y
 // precioUnitarioVisto: el que se aplicaba a esa cantidad (precio por volumen). Si el proveedor cambió
 // alguno mientras tanto, no se crea nada y se responden el precio y los escalones nuevos.
+// precioPropuesto (opcional): el comprador propone otro precio por unidad, menor (lib/negociacion.ts).
 export async function solicitarCompra(
   {
     ofertaId: idOferta,
@@ -43,7 +45,15 @@ export async function solicitarCompra(
     cantidad: pedida,
     precioVisto,
     precioUnitarioVisto,
-  }: { ofertaId: unknown; compradorId: number; cantidad: unknown; precioVisto?: unknown; precioUnitarioVisto?: unknown },
+    precioPropuesto: propuestoPedido,
+  }: {
+    ofertaId: unknown;
+    compradorId: number;
+    cantidad: unknown;
+    precioVisto?: unknown;
+    precioUnitarioVisto?: unknown;
+    precioPropuesto?: unknown;
+  },
   urlBase: string | null
 ) {
   const ofertaId = enteroPositivo(idOferta);
@@ -108,6 +118,12 @@ export async function solicitarCompra(
     const total = totalCompra(precio, cantidad);
     if (total > PRECIO_MAXIMO) throw new ErrorHttp(400, "El total es demasiado alto. Pide una cantidad menor.");
     if (total <= 0) throw new ErrorHttp(400, "El total es demasiado bajo. Pide una cantidad mayor.");
+    let propuesto: number | null = null;
+    if (propuestoPedido !== undefined && propuestoPedido !== null && propuestoPedido !== "") {
+      const leido = leerPrecioPropuesto(propuestoPedido, precio);
+      if ("error" in leido) throw new ErrorHttp(400, leido.error, { campo: "precioPropuesto" });
+      propuesto = leido.precio;
+    }
 
     const titulo = oferta.titulo_material as string;
     const unidad = oferta.unidad_medida as string;
@@ -115,16 +131,32 @@ export async function solicitarCompra(
       rows: [trato],
     } = await c.query(
       `INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total,
-                                    cantidad, unidad_medida, precio_unitario, estado_trato)
-       VALUES ($1, $2, 'Oferta', $3, $4, $5, $6, $7, $8, 'Pendiente') RETURNING trato_id`,
-      [oferta.proveedor_id, compradorId, ofertaId, `Compra directa: ${titulo}`.slice(0, 255), total, cantidad, unidad, precio]
+                                    cantidad, unidad_medida, precio_unitario, estado_trato,
+                                    precio_lista, precio_propuesto, propuesto_por, rondas)
+       VALUES ($1, $2, 'Oferta', $3, $4, $5, $6, $7, $8, 'Pendiente', $8, $9, $10, $11) RETURNING trato_id`,
+      [
+        oferta.proveedor_id,
+        compradorId,
+        ofertaId,
+        `Compra directa: ${titulo}`.slice(0, 255),
+        total,
+        cantidad,
+        unidad,
+        precio,
+        propuesto,
+        propuesto === null ? null : compradorId,
+        propuesto === null ? 0 : 1,
+      ]
     );
     await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
       compradorId,
       oferta.proveedor_id,
       `🛒 [Aviso automático de EntreLazados] Quiero comprar «${titulo}». Cantidad: ${textoCantidad(cantidad, unidad)}. ` +
         (escalon ? `Precio por cantidad: ${cordobas(precio)} c/u (${textoEscalon(escalon).split(":")[0].toLowerCase()}). ` : "") +
-        `Total: ${cordobas(total)}. Puedes aceptar o rechazar la solicitud en tu dashboard.`,
+        (propuesto === null
+          ? `Total: ${cordobas(total)}. Puedes aceptar o rechazar la solicitud en tu dashboard.`
+          : `Te propongo ${cordobas(propuesto)} c/u en vez de ${cordobas(precio)} (total ${cordobas(totalCompra(propuesto, cantidad))}). ` +
+            "Puedes aceptar ese precio, rechazarlo o contraofertar en tu dashboard."),
     ]);
     const {
       rows: [perfil],
@@ -136,11 +168,15 @@ export async function solicitarCompra(
       titulo,
       unidad,
       total,
+      propuesto,
     };
   });
 
   for (const id of [r.proveedorId, compradorId]) aUsuario(id, "chat:mensaje", { remitenteId: compradorId, destinatarioId: r.proveedorId });
-  const detalle = `${r.comprador} pide ${textoCantidad(cantidad, r.unidad)} por ${cordobas(r.total)}.`;
+  const detalle =
+    r.propuesto === null
+      ? `${r.comprador} pide ${textoCantidad(cantidad, r.unidad)} por ${cordobas(r.total)}.`
+      : `${r.comprador} pide ${textoCantidad(cantidad, r.unidad)} y propone ${cordobas(r.propuesto)} c/u (total ${cordobas(totalCompra(r.propuesto, cantidad))}).`;
   await enviarNotificaciones(
     [
       {
@@ -160,5 +196,5 @@ export async function solicitarCompra(
     ],
     urlBase
   );
-  return { tratoId: r.tratoId, total: r.total, cantidad };
+  return { tratoId: r.tratoId, total: r.total, cantidad, precioPropuesto: r.propuesto };
 }

@@ -1280,3 +1280,12 @@
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+
+/* Negociar el precio: la propuesta en la ventana de compra */
+.pagina :global(.compra-propuesta) {
+    margin-top: 4px;
+}
+
+.pagina :global(.compra-propuesta .btn-sm) {
+    margin-top: 6px;
+}
