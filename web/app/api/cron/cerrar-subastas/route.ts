@@ -3,12 +3,13 @@
 // vencidos de los límites, las distancias de más de 90 días y las copias de las denuncias
 // revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts)
 // y el aviso de errores del servidor nuevos a los administradores (lib/errores.ts), y borra las fotos de las
-// verificaciones revisadas hace más de 30 días (lib/verificacion.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
+// verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
 import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
+import { cerrarPedidosVencidos } from "@/lib/cotizaciones";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
 import { avisarErroresNuevos, limpiarErroresViejos } from "@/lib/errores";
 import { limpiarRutasViejas } from "@/lib/distancias";
@@ -22,6 +23,7 @@ export const GET = ruta(async (req) => {
     return json({ message: "No autorizado." }, 401);
   }
   const cerradas = await cerrarVencidas(urlPublica(req));
+  const pedidosCerrados = await cerrarPedidosVencidos(urlPublica(req));
   const limitesBorrados = await limpiarLimitesVencidos();
   const rutasBorradas = await limpiarRutasViejas();
   const copiasBorradas = await limpiarCopiasViejas();
@@ -29,5 +31,5 @@ export const GET = ruta(async (req) => {
   const erroresAvisados = await avisarErroresNuevos(urlPublica(req));
   const erroresBorrados = await limpiarErroresViejos();
   const documentosBorrados = await limpiarDocumentosViejos();
-  return json({ erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  return json({ pedidosCerrados, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

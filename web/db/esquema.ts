@@ -376,7 +376,8 @@ export const notificaciones = pgTable(
     // SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado,
     // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció),
     // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor),
-    // ProveedorSeguidoPublico (quien sigue al proveedor), PropuestaPrecio (la otra parte de una negociación)
+    // ProveedorSeguidoPublico (quien sigue al proveedor), PropuestaPrecio (la otra parte de una negociación),
+    // PedidoNuevo (proveedores de la categoría), CotizacionRecibida y PedidoCerrado (lib/cotizaciones.ts)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),
@@ -419,6 +420,61 @@ export const seguimientos = pgTable(
     primaryKey({ columns: [t.seguidorId, t.proveedorId] }),
     index("idx_seguimientos_proveedor").on(t.proveedorId),
     check("seguimientos_no_a_si_mismo_check", sql`${t.seguidorId} <> ${t.proveedorId}`),
+  ]
+);
+
+// Pedidos de cotización (lib/cotizaciones.ts): un emprendedor pide un material que no encuentra
+// publicado y los proveedores le mandan su precio. Abierto hasta fecha_limite (1 a 30 días); el
+// cron lo pasa a Cerrado al vencer. Cancelado: lo retiró. Elegido: escogió una cotización.
+export const pedidosCotizacion = pgTable(
+  "pedidos_cotizacion",
+  {
+    pedidoId: id(),
+    emprendedorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    titulo: varchar({ length: 120 }).notNull(),
+    descripcion: varchar({ length: 1000 }),
+    categoriaId: integer()
+      .notNull()
+      .references(() => categoriasMateriales.categoriaId),
+    cantidad: numeric({ precision: 10, scale: 2 }).notNull(),
+    unidad: varchar({ length: 30 }).notNull(),
+    precioMaximo: dinero(), // por unidad; null = sin tope
+    fechaLimite: fecha().notNull(),
+    estado: varchar({ length: 20 }).notNull().default("Abierto"),
+    creadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_pedidos_cotizacion_estado").on(t.estado, t.fechaLimite),
+    index("idx_pedidos_cotizacion_emprendedor").on(t.emprendedorId),
+    check("pedidos_cotizacion_estado_check", sql`${t.estado} IN ('Abierto', 'Cerrado', 'Cancelado', 'Elegido')`),
+    check("pedidos_cotizacion_cantidad_check", sql`${t.cantidad} > 0`),
+  ]
+);
+
+// Una cotización por proveedor y pedido; la puede cambiar mientras el pedido siga abierto
+export const cotizaciones = pgTable(
+  "cotizaciones",
+  {
+    cotizacionId: id(),
+    pedidoId: integer()
+      .notNull()
+      .references(() => pedidosCotizacion.pedidoId, { onDelete: "cascade" }),
+    proveedorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    precioUnitario: dinero().notNull(),
+    nota: varchar({ length: 300 }),
+    estado: varchar({ length: 20 }).notNull().default("Enviada"),
+    creadaEn: fecha().notNull().defaultNow(),
+    actualizadaEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    unique("cotizaciones_pedido_proveedor_key").on(t.pedidoId, t.proveedorId),
+    index("idx_cotizaciones_proveedor").on(t.proveedorId),
+    check("cotizaciones_estado_check", sql`${t.estado} IN ('Enviada', 'Elegida', 'NoElegida')`),
+    check("cotizaciones_precio_check", sql`${t.precioUnitario} > 0`),
   ]
 );
 
