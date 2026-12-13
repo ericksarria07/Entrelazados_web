@@ -16,6 +16,7 @@ export async function misDatos(usuarioId: number) {
             u.correo_verificado AS "correoConfirmado", u.terminos_version AS "terminosVersion", u.terminos_aceptados_en AS "terminosAceptadosEn",
             u.avisos_chat_correo AS "avisosChatPorCorreo", u.ultimo_aviso_chat AS "ultimoAvisoChat",
             u.dos_pasos_metodo AS "verificacionDosPasos",
+            u.motivo_suspension AS "motivoSuspension", u.suspendida_en AS "suspendidaEn", u.suspendida_hasta AS "suspendidaHasta",
             p.nombre_razon_social AS nombre, p.telefono_whatsapp AS telefono, d.nombre_departamento AS departamento,
             p.direccion_exacta AS direccion, p.foto_perfil_url AS foto, p.latitud, p.longitud
      FROM usuarios u

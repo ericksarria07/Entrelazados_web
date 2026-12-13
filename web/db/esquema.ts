@@ -82,6 +82,11 @@ export const usuarios = pgTable(
     dosPasosMetodo: varchar({ length: 10 }),
     dosPasosSecreto: varchar({ length: 64 }),
     dosPasosUltimoPaso: integer(),
+    // Suspensión (lib/suspension.ts): el motivo que ve la persona al entrar, cuándo empezó y, si es
+    // temporal, cuándo termina (la corrida de cada hora la levanta). Se borran al reactivar
+    motivoSuspension: varchar({ length: 300 }),
+    suspendidaEn: fecha(),
+    suspendidaHasta: fecha(),
   },
   (t) => [
     check("usuarios_tipo_rol_check", sql`${t.tipoRol} IN ('Proveedor', 'Emprendedor', 'Administrador', 'Admin')`),

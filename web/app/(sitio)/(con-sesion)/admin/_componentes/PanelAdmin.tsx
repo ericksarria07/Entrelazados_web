@@ -6,7 +6,8 @@ import type { Pagina } from "@/lib/cliente/cargar";
 import Paginacion from "./Paginacion";
 import { cerrarSesion } from "@/lib/cliente/sesion";
 import { olvidarCategorias } from "@/lib/cliente/categorias";
-import { avisar, avisarAlLlegar, confirmar, pedirTexto } from "@/lib/cliente/avisos";
+import { avisar, avisarAlLlegar, confirmar, pedirSuspension, pedirTexto } from "@/lib/cliente/avisos";
+import { LARGO_MOTIVO, OPCIONES_DIAS } from "@/lib/suspension-reglas";
 
 type Metricas = {
   totalUsuarios?: number;
@@ -27,6 +28,8 @@ type UsuarioAdmin = {
   CorreoVerificado: boolean;
   ProveedorVerificado: boolean;
   DosPasos: "app" | "correo" | null;
+  MotivoSuspension: string | null;
+  SuspendidaHasta: string | null;
 };
 type OfertaAdmin = { OfertaID: number; TituloMaterial: string; NombreCategoria: string | null; Precio: string; UnidadMedida: string };
 
@@ -196,10 +199,16 @@ export default function PanelAdmin() {
     }
   }
 
-  async function cambiarEstado(id: number, nuevoEstado: string) {
+  async function cambiarEstado(id: number, nombre: string, nuevoEstado: string) {
     if (!nuevoEstado) return;
+    let suspension = {};
+    if (nuevoEstado === "Suspendido") {
+      const s = await pedirSuspension(nombre, { ...LARGO_MOTIVO, dias: OPCIONES_DIAS });
+      if (!s) return;
+      suspension = s;
+    }
     try {
-      const res = await apiAdmin(`/api/admin/usuarios/${id}/estado`, conJSON("PUT", { nuevoEstado }));
+      const res = await apiAdmin(`/api/admin/usuarios/${id}/estado`, conJSON("PUT", { nuevoEstado, ...suspension }));
       await avisarRespuesta(res);
       cargarUsuarios();
     } catch {
@@ -412,12 +421,20 @@ export default function PanelAdmin() {
                       <td>{u.NombreDepartamento || "Managua"}</td>
                       <td>
                         <span className={`badge-status ${clase}`}>{u.EstadoCuenta || "Activo"}</span>
+                        {est === "suspendido" && (
+                          <small className="motivo-suspension" data-motivo-suspension={id}>
+                            {u.MotivoSuspension || "Sin motivo"} ·{" "}
+                            {u.SuspendidaHasta
+                              ? `hasta el ${new Date(u.SuspendidaHasta).toLocaleString("es-NI", { dateStyle: "medium", timeStyle: "short" })}`
+                              : "sin fecha de fin"}
+                          </small>
+                        )}
                       </td>
                       <td>
                         <select
                           value=""
                           aria-label={`Cambiar estado del usuario #${id}`}
-                          onChange={(e) => cambiarEstado(id, e.target.value)}
+                          onChange={(e) => cambiarEstado(id, u.NombreRazonSocial || `#${id}`, e.target.value)}
                           style={{ fontSize: 11, padding: 3 }}
                         >
                           <option value="">Cambiar estado...</option>

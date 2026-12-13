@@ -14,7 +14,7 @@ export default async function correr(ctx) {
     check('Admin lista usuarios (corregido FechaCreacion → FechaRegistro)', r.status === 200 && r.data.length === 6 && r.data[0].FechaCreacion, JSON.stringify(r).slice(0, 200));
     r = await api('POST', '/api/admin/categorias', { token: ctx.admin.token, body: { nombreCategoria: 'Cordones y Agujetas', descripcion: 'Cordones de algodón y cuero' } });
     check('Admin crea categoría con descripción', r.status === 200, JSON.stringify(r));
-    r = await api('PUT', `/api/admin/usuarios/${ctx.e1.id}/estado`, { token: ctx.admin.token, body: { nuevoEstado: 'Suspendido' } });
+    r = await api('PUT', `/api/admin/usuarios/${ctx.e1.id}/estado`, { token: ctx.admin.token, body: { nuevoEstado: 'Suspendido', motivo: 'Pruebas del panel de administración' } });
     check('Admin suspende al emprendedor 1', r.status === 200);
     r = await api('GET', '/api/chat/contactos', { token: ctx.e1.token });
     check('…su token deja de funcionar al instante (403)', r.status === 403, JSON.stringify(r));

@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { useCargar, type Pagina } from "@/lib/cliente/cargar";
-import { avisar, confirmar, pedirTexto } from "@/lib/cliente/avisos";
+import { avisar, confirmar, pedirSuspension, pedirTexto } from "@/lib/cliente/avisos";
 import { type CopiaDenuncia, type DenunciaAdmin, LARGO_NOTA, MOTIVOS } from "@/lib/denuncias-reglas";
+import { LARGO_MOTIVO, OPCIONES_DIAS } from "@/lib/suspension-reglas";
 import Paginacion from "./Paginacion";
 
 type Respuesta = Pagina<DenunciaAdmin> & { pendientes: number };
@@ -70,16 +71,15 @@ export default function Denuncias() {
   }
 
   async function suspender(d: DenunciaAdmin) {
-    const seguir = await confirmar({
-      titulo: `¿Suspender la cuenta de ${d.denunciado}?`,
-      texto: "No podrá entrar al sitio hasta que la actives otra vez en «Gestión de usuarios». La denuncia sigue pendiente hasta que la cierres.",
-      aceptar: "Suspender",
-      peligro: true,
+    const s = await pedirSuspension(d.denunciado, {
+      ...LARGO_MOTIVO,
+      dias: OPCIONES_DIAS,
+      nota: "La denuncia sigue pendiente hasta que la cierres.",
     });
-    if (!seguir) return;
-    const res = await api(`/api/admin/usuarios/${d.denunciadoId}/estado`, conJSON("PUT", { nuevoEstado: "Suspendido" }));
+    if (!s) return;
+    const res = await api(`/api/admin/usuarios/${d.denunciadoId}/estado`, conJSON("PUT", { nuevoEstado: "Suspendido", ...s }));
     if (!res.ok) return avisar(await mensajeDeError(res, "No se pudo suspender la cuenta."), true);
-    avisar("Cuenta suspendida.");
+    avisar((await res.json()).message || "Cuenta suspendida.");
     recargar();
   }
 

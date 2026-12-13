@@ -592,11 +592,14 @@ try {
         return (await pg.locator('#kpi-usuarios').innerText().catch(() => '')).trim() + ' usuarios';
     });
 
-    await paso('Admin', 'Buscar y suspender', 'Busca las cuentas del recorrido y suspende al emprendedor 1.', async (pg) => {
+    await paso('Admin', 'Buscar y suspender', 'Busca las cuentas del recorrido y suspende al emprendedor 1 por 1 día, con motivo.', async (pg) => {
         await pg.fill('#buscarUsuario', PREFIJO);
         await pg.waitForTimeout(2500);
         const empId = (await q(`SELECT usuario_id FROM usuarios WHERE correo_electronico = $1`, [cuentas.emp1]))[0].usuario_id;
         await pg.locator(`select[aria-label="Cambiar estado del usuario #${empId}"]`).selectOption('Suspendido');
+        await pg.fill('#ventana-campo', 'Recorrido de prueba: suspensión con motivo');
+        await pg.selectOption('#ventana-lista', '1');
+        await pg.click('dialog.ventana-aviso button[type="submit"]');
         await pg.waitForTimeout(2500);
         const [u] = await q(`SELECT estado_cuenta FROM usuarios WHERE usuario_id = $1`, [empId]);
         if (u.estado_cuenta !== 'Suspendido') throw new Error(`Quedó ${u.estado_cuenta}`);
@@ -608,7 +611,7 @@ try {
         await ir(pg, '/dashboard', 'load');
         await pg.waitForTimeout(3000);
         if (r.status !== 403) throw new Error(`Respondió ${r.status}`);
-        return 'La API responde 403: "Tu cuenta ha sido suspendida"';
+        return 'La API responde 403: "Tu cuenta está suspendida: <motivo>"';
     }, { esperados: ['/api/'] });
 
     await paso('Admin', 'Crear una categoría', 'El admin crea una categoría nueva.', async (pg, p) => {

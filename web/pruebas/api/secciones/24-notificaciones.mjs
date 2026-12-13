@@ -50,7 +50,7 @@ export default async function correr(ctx) {
     check('…la respuesta de calificar no cambió de forma', r.data && r.data.calificadoId === ctx.p2.id && r.data.lote === undefined, JSON.stringify(r.data));
 
     const desconexion = new Promise((listo) => { ctx.sE3.once('disconnect', () => listo(true)); setTimeout(() => listo(false), ctx.sE3.connected ? 8000 : 0); });
-    r = await api('PUT', `/api/admin/usuarios/${ctx.e3.id}/estado`, { token: ctx.admin.token, body: { nuevoEstado: 'Suspendido' } });
+    r = await api('PUT', `/api/admin/usuarios/${ctx.e3.id}/estado`, { token: ctx.admin.token, body: { nuevoEstado: 'Suspendido', motivo: 'Prueba del tiempo real al suspender' } });
     check('Suspender una cuenta responde 200', r.status === 200, JSON.stringify(r));
     ctx.checkTR('Suspender una cuenta corta al instante su conexión en tiempo real (Ably revoca sus permisos)', await desconexion);
     const suspendido = await ctx.conectarSocket(ctx.e3.token);

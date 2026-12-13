@@ -71,7 +71,8 @@
 .ventana-campo label,
 .ventana-estrellas legend { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
 .ventana-campo input,
-.ventana-campo textarea {
+.ventana-campo textarea,
+.ventana-campo select {
     display: block;
     width: 100%;
     padding: 10px 12px;

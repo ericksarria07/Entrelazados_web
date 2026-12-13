@@ -1,24 +1,20 @@
-// PUT /api/admin/usuarios/[id]/estado { nuevoEstado: 'Activo' | 'Inactivo' | 'Suspendido' }
+// PUT /api/admin/usuarios/[id]/estado { nuevoEstado: 'Activo' | 'Inactivo' | 'Suspendido', motivo?, dias? }
+// Para suspender hace falta el motivo (10 a 300 caracteres, la persona lo ve al entrar y le llega
+// por correo); con dias (1 a 90) la suspensión es temporal y la corrida de cada hora la levanta.
 // Suspendida, la cuenta pierde el acceso al instante (exigirSesion revisa el estado en cada
-// petición) y se le cortan los avisos en tiempo real (Ably revoca sus permisos).
-import { obtenerPool } from "@/lib/db";
+// petición) y se le cortan los avisos en tiempo real. Al cambiar a otro estado se borra el motivo.
+import { urlPublica } from "@/lib/config";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { exigirAdmin } from "@/lib/sesion";
-import { revocarTiempoReal } from "@/lib/tiempo-real";
+import { cambiarEstadoCuenta } from "@/lib/suspension";
 import { enteroPositivo } from "@/lib/utilidades";
-
-const ESTADOS_CUENTA = ["Activo", "Inactivo", "Suspendido"];
 
 export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/estado">>(async (req, ctx) => {
   await exigirAdmin(req);
-  const { nuevoEstado } = await leerCuerpo(req);
-  if (typeof nuevoEstado !== "string" || !ESTADOS_CUENTA.includes(nuevoEstado)) {
-    throw new ErrorHttp(400, "Estado no válido. Valores admitidos: Activo, Inactivo, Suspendido.");
-  }
+  const body = await leerCuerpo(req);
+  if (typeof body.nuevoEstado !== "string") throw new ErrorHttp(400, "Estado no válido. Valores admitidos: Activo, Inactivo, Suspendido.");
   const usuarioId = enteroPositivo((await ctx.params).id);
   if (!usuarioId) throw new ErrorHttp(404, "Usuario no encontrado.");
-  const r = await obtenerPool().query("UPDATE usuarios SET estado_cuenta = $1 WHERE usuario_id = $2 AND eliminada_en IS NULL", [nuevoEstado, usuarioId]);
-  if (!r.rowCount) throw new ErrorHttp(404, "Usuario no encontrado.");
-  if (nuevoEstado === "Suspendido") await revocarTiempoReal(usuarioId);
-  return json({ success: true, message: `Estado del usuario cambiado a '${nuevoEstado}'.` });
+  const r = await cambiarEstadoCuenta(usuarioId, body.nuevoEstado, body, urlPublica(req));
+  return json({ success: true, ...r });
 });
