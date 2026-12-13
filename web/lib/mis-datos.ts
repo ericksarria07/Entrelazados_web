@@ -99,6 +99,16 @@ export async function misDatos(usuarioId: number) {
       `SELECT COALESCE(pr.nombre_razon_social, 'Proveedor') AS proveedor, s.creado_en AS desde
        FROM seguimientos s LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = s.proveedor_id WHERE s.seguidor_id = $1 ORDER BY s.creado_en`
     ),
+    pedidosDeCotizacion: await lista(
+      `SELECT p.titulo, p.descripcion, c.nombre_categoria AS categoria, p.cantidad, p.unidad, p.precio_maximo AS "precioMaximo",
+              p.estado, p.creado_en AS fecha, p.fecha_limite AS "fechaLimite",
+              (SELECT count(*)::int FROM cotizaciones k WHERE k.pedido_id = p.pedido_id) AS "cotizacionesRecibidas"
+       FROM pedidos_cotizacion p JOIN categorias_materiales c ON c.categoria_id = p.categoria_id WHERE p.emprendedor_id = $1 ORDER BY p.pedido_id`
+    ),
+    cotizacionesEnviadas: await lista(
+      `SELECT p.titulo AS pedido, k.precio_unitario AS "precioUnitario", k.nota, k.estado, k.creada_en AS fecha, k.actualizada_en AS "actualizada"
+       FROM cotizaciones k JOIN pedidos_cotizacion p ON p.pedido_id = k.pedido_id WHERE k.proveedor_id = $1 ORDER BY k.cotizacion_id`
+    ),
     // De quienes la siguen solo se dice cuántos son, igual que en su perfil
     seguidores: Number((await pool.query("SELECT count(*)::int AS n FROM seguimientos WHERE proveedor_id = $1", [usuarioId])).rows[0].n),
     // Solo lo que hizo la persona: nunca quién la denunció o la bloqueó

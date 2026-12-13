@@ -1289,3 +1289,194 @@
 .pagina :global(.compra-propuesta .btn-sm) {
     margin-top: 6px;
 }
+
+/* Pedidos de cotización (Pedidos.tsx) */
+.pagina :global(.pedido-card) {
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--color-secundario);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+}
+
+.pagina :global(.pedido-cabecera) {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagina :global(.pedido-cabecera h3) {
+    margin: 0;
+    font-size: 17px;
+    color: var(--text-dark);
+}
+
+.pagina :global(.pedido-detalle) {
+    margin: 6px 0 0;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.pagina :global(.pedido-descripcion) {
+    margin: 8px 0 0;
+    white-space: pre-line;
+    color: var(--text-muted);
+}
+
+.pagina :global(.pedido-meta) {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.pedido-subtitulo) {
+    margin: 14px 0 6px;
+    font-size: 14px;
+    color: var(--text-dark);
+}
+
+.pagina :global(.estado-pedido) {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eceff3;
+    color: #3d4652;
+    white-space: nowrap;
+}
+
+.pagina :global(.estado-pedido.abierto) {
+    background: #dcf3e2;
+    color: #1d6b34;
+}
+
+.pagina :global(.estado-pedido.abierto.pronto) {
+    background: #fdf1d3;
+    color: #7a5600;
+}
+
+.pagina :global(.estado-pedido.cancelado) {
+    background: #fbe1e1;
+    color: #8a1f1f;
+}
+
+.pagina :global(.estado-pedido.elegido) {
+    background: #e2ecfb;
+    color: #1f4a8a;
+}
+
+.pagina :global(.lista-cotizaciones) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.pagina :global(.lista-cotizaciones li) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm, 8px);
+}
+
+.pagina :global(.lista-cotizaciones li:first-child) {
+    border-color: var(--color-principal);
+}
+
+.pagina :global(.lista-cotizaciones .badge) {
+    margin-left: 6px;
+}
+
+.pagina :global(.cotizacion-nota) {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.cotizacion-precio) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.cotizacion-precio strong) {
+    font-size: 16px;
+    color: var(--text-dark);
+}
+
+.pagina :global(.mi-cotizacion) {
+    margin: 10px 0 0;
+    font-weight: 600;
+    color: #1d6b34;
+}
+
+.pagina :global(.pedido-acciones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pagina :global(.pedido-modal-titulo) {
+    margin-bottom: 6px;
+    color: var(--color-secundario);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagina :global(.pedido-fila) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+@media (max-width: 520px) {
+    .pagina :global(.pedido-fila) {
+        grid-template-columns: 1fr;
+    }
+
+    .pagina :global(.cotizacion-precio) {
+        align-items: flex-start;
+    }
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-pedido) {
+    background: #2a2f36;
+    color: #c9d1db;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-pedido.abierto) {
+    background: #17351f;
+    color: #8fd19e;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-pedido.abierto.pronto) {
+    background: #3d3214;
+    color: #f5d27a;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-pedido.cancelado) {
+    background: #3d1a1a;
+    color: #f0a3a3;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-pedido.elegido) {
+    background: #1a2a3d;
+    color: #a3c4f0;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.mi-cotizacion) {
+    color: #8fd19e;
+}

@@ -42,7 +42,7 @@ export type Subasta = {
 export type { Pagina } from "@/lib/cliente/cargar";
 // "Mostrando solo...": una publicación (?oferta=ID) o un proveedor (?proveedor=ID)
 export type FiltroFijo = { tipo: "oferta" | "proveedor"; id: number; texto: string } | null;
-export type Pestana = "listings" | "auctions" | "map" | "favorites";
+export type Pestana = "listings" | "auctions" | "map" | "favorites" | "pedidos";
 
 export { plural } from "@/lib/cliente/formatos";
 

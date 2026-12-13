@@ -2,7 +2,7 @@
 // ELIMINAR MI CUENTA (DELETE /api/cuenta)
 //
 // Se borra lo que es solo de la persona: perfil, datos del negocio, publicaciones con sus
-// fotos, favoritos, alertas, proveedores que seguía y avisos. Lo que también es de otras personas (tratos, mensajes,
+// fotos, favoritos, alertas, proveedores que seguía, pedidos de cotización y cotizaciones, y avisos. Lo que también es de otras personas (tratos, mensajes,
 // calificaciones y pujas de subastas cerradas) se conserva, y la fila de usuarios queda sin
 // datos personales: se ve como «Cuenta eliminada». El correo queda libre para registrarse otra vez.
 // Las denuncias pendientes esperan a que se revisen (al cerrarlas se vacía su copia): si no, bastaría
@@ -119,6 +119,9 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     }
     // A quién seguía y quiénes la seguían (la cuenta no se borra, se anonimiza: el CASCADE no corre)
     await c.query("DELETE FROM seguimientos WHERE seguidor_id = $1 OR proveedor_id = $1", [yo]);
+    // Sus pedidos de cotización (con las cotizaciones que recibieron) y las cotizaciones que mandó
+    await c.query("DELETE FROM pedidos_cotizacion WHERE emprendedor_id = $1", [yo]);
+    await c.query("DELETE FROM cotizaciones WHERE proveedor_id = $1", [yo]);
     if (perfil && perfil.latitud !== null && perfil.longitud !== null) {
       await c.query("DELETE FROM rutas_calculadas WHERE origen = $1 OR destino = $1", [clavePunto({ lat: perfil.latitud, lng: perfil.longitud })]);
     }

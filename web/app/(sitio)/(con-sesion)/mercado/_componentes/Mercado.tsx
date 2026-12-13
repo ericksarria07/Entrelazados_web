@@ -3,7 +3,7 @@
 // con pujas en vivo, mapa, favoritos y alertas, y los formularios de publicar.
 //   ?q= &categoria= (ID o texto viejo) &radio=   filtros del buscador (desde /inicio)
 //   ?oferta=ID (notificación) o ?proveedor=ID&nombre= (perfil o mapa)   filtro fijo
-//   #tab-auctions, #tab-favorites, #tab-map   abre esa pestaña (enlaces de las notificaciones)
+//   #tab-auctions, #tab-favorites, #tab-map, #tab-pedidos   abre esa pestaña (enlaces de las notificaciones)
 // ==========================================================================
 "use client";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { avisar, confirmar } from "@/lib/cliente/avisos";
 import { buscarCategoriaPorTexto, useCategorias } from "@/lib/cliente/categorias";
 import { RADIO, textoRadio } from "@/lib/distancias-reglas";
 import { Paginacion, TarjetaOferta } from "./Comunes";
+import Pedidos from "./Pedidos";
 import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
 import ModalCompra from "./ModalCompra";
@@ -34,11 +35,13 @@ const PESTANAS: [Pestana, string, string][] = [
   ["auctions", "ti-gavel", "Subastas Activas"],
   ["map", "ti-map-2", "Mapa de Proveedores"],
   ["favorites", "ti-heart", "Favoritos y Alertas"],
+  ["pedidos", "ti-clipboard-list", "Pedidos"],
 ];
 const DE_ANCLA: Record<string, Pestana> = {
   "#tab-auctions": "auctions",
   "#tab-favorites": "favorites",
   "#tab-map": "map",
+  "#tab-pedidos": "pedidos",
 };
 
 export default function Mercado() {
@@ -889,6 +892,8 @@ export default function Mercado() {
             setConocidas((c) => [...c.filter((o) => !lista.some((x) => x.OfertaID === o.OfertaID)), ...lista]);
           }}
         />
+
+        <Pedidos visible={pestana === "pedidos"} categorias={categorias ?? []} miRol={esAdmin ? "administrador" : miRol} />
       </main>
 
       {comprando && (

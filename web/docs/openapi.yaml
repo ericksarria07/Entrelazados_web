@@ -57,6 +57,8 @@ tags:
     description: Mensajes entre usuarios y el asistente Kan (rutas/chat.js, rutas/kan.js)
   - name: Tratos
     description: Seguimiento y calificación de los tratos cerrados (rutas/tratos.js)
+  - name: Pedidos de cotización
+    description: Un emprendedor pide un material y los proveedores le cotizan (lib/cotizaciones.ts)
   - name: Perfil y dashboard
     description: Perfil, reputación y dashboard (rutas/usuarios.js, rutas/dashboard.js)
   - name: Notificaciones
@@ -1686,6 +1688,124 @@ paths:
               schema: { type: array, items: { type: integer } }
         "401": { $ref: "#/components/responses/SinSesion" }
 
+  /api/pedidos:
+    get:
+      tags: [Pedidos de cotización]
+      summary: Pedidos de cotización
+      description: "Un emprendedor recibe sus pedidos (los últimos 50, primero los abiertos) con las cotizaciones de la más barata a la más cara. Un proveedor o un administrador recibe los pedidos abiertos que puede cotizar (sin bloqueos de por medio), con la distancia a quien pide; de los demás proveedores solo ve cuántas cotizaciones hay."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: categoria, in: query, schema: { type: integer }, description: Solo proveedores - filtrar por categoría }
+        - { name: maxKm, in: query, schema: { type: number }, description: Solo proveedores - distancia máxima a quien pide }
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PedidoCotizacion" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+    post:
+      tags: [Pedidos de cotización]
+      summary: Pedir cotización
+      description: "Solo emprendedores, como mucho 10 pedidos abiertos. Se avisa (campana; correo, uno al día) a los proveedores activos que publican en esa categoría, como mucho 50, sin bloqueos de por medio."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo, categoriaId, cantidad, unidad]
+              properties:
+                titulo: { type: string, maxLength: 120 }
+                categoriaId: { type: integer }
+                cantidad: { type: number, description: "Mayor que 0, 2 decimales como máximo" }
+                unidad: { type: string, maxLength: 30 }
+                precioMaximo: { type: [number, "null"], description: Por unidad; opcional }
+                dias: { type: integer, minimum: 1, maximum: 30, default: 7, description: Días para recibir cotizaciones }
+                descripcion: { type: [string, "null"], maxLength: 1000 }
+      responses:
+        "201":
+          description: Pedido creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  fechaLimite: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres emprendedor }
+        "409": { description: Ya tienes 10 pedidos abiertos }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/pedidos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Pedidos de cotización]
+      summary: Cancelar mi pedido
+      description: Solo quien lo pidió y mientras siga abierto. Se avisa a quienes cotizaron.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cancelado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  avisados: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no es tuyo }
+        "409": { description: Ya no está abierto }
+
+  /api/pedidos/{id}/cotizacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Pedidos de cotización]
+      summary: Mandar o cambiar mi cotización
+      description: "Solo proveedores, una cotización por pedido (la segunda vez la cambia). El precio por unidad no puede pasar del máximo del pedido. Quien pidió recibe un aviso agrupado por pedido (correo solo con la primera cotización)."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [precio]
+              properties:
+                precio: { type: number, description: Por unidad }
+                nota: { type: [string, "null"], maxLength: 300 }
+      responses:
+        "200": { description: Cotización cambiada }
+        "201":
+          description: Cotización enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  cotizacionId: { type: integer }
+                  nueva: { type: boolean }
+                  precio: { type: number }
+                  total: { type: number }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres proveedor o hay un bloqueo de por medio }
+        "404": { description: No existe }
+        "409": { description: Ya no recibe cotizaciones (vencido, cancelado o elegido) }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
   /api/seguimientos:
     get:
       tags: [Favoritos y alertas]
@@ -2657,6 +2777,49 @@ components:
             precio: { type: number }
             deMi: { type: boolean, description: "true si la hice yo (le toca responder a la otra parte)" }
             rondas: { type: integer, description: "Cuántas propuestas van (máximo 3)" }
+
+    PedidoCotizacion:
+      type: object
+      properties:
+        id: { type: integer }
+        titulo: { type: string }
+        descripcion: { type: [string, "null"] }
+        categoriaId: { type: integer }
+        categoria: { type: string }
+        cantidad: { type: number }
+        unidad: { type: string }
+        precioMaximo: { type: [number, "null"] }
+        fechaLimite: { type: string, format: date-time }
+        creadoEn: { type: string, format: date-time }
+        estado: { type: string, enum: [Abierto, Cerrado, Cancelado, Elegido], description: Solo para quien pidió }
+        cotizaciones:
+          description: "Para quien pidió, la lista (de la más barata a la más cara); para un proveedor, cuántas hay"
+          oneOf:
+            - type: integer
+            - type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  proveedorId: { type: integer }
+                  proveedor: { type: string }
+                  verificado: { type: boolean }
+                  precio: { type: number }
+                  total: { type: number }
+                  nota: { type: [string, "null"] }
+                  estado: { type: string, enum: [Enviada, Elegida, NoElegida] }
+                  actualizada: { type: string, format: date-time }
+        emprendedorId: { type: integer, description: Solo para proveedores }
+        emprendedor: { type: string, description: Solo para proveedores }
+        departamento: { type: [string, "null"], description: Solo para proveedores }
+        distanciaKm: { type: [number, "null"], description: Solo para proveedores }
+        distanciaAproximada: { type: [boolean, "null"], description: Solo para proveedores }
+        miCotizacion:
+          type: [object, "null"]
+          description: Solo para proveedores
+          properties:
+            precio: { type: number }
+            nota: { type: [string, "null"] }
 
     ParteTrato:
       type: object
