@@ -37,6 +37,20 @@ export default async function correr(ctx) {
     const otroPedido = await pedir('Otro material');
     check('Una cotización de otro pedido → 404', (await elegir(emp, otroPedido, k1)).status === 404);
 
+    // ---------- El proveedor cambia su precio después de que se mostró (precioVisto)
+    // Con otra cuenta (otroEmp): así no cambia el chat ni el dashboard que se revisan más abajo
+    const cambiado = (await api('POST', '/api/pedidos', { token: otroEmp.token, body: { titulo: 'Cuero con precio cambiado', categoriaId: cat, cantidad: 20, unidad: 'pie²', dias: 7 } })).data.pedidoId;
+    await cotizar(p1, cambiado, 50);
+    const kc = await idCot(cambiado, p1);
+    await cotizar(p1, cambiado, 58); // el emprendedor todavía ve 50
+    r = await api('POST', `/api/pedidos/${cambiado}/elegir`, { token: otroEmp.token, body: { cotizacionId: kc, precioVisto: 50 } });
+    const sinTrato = await q(`SELECT 1 FROM tratos_cerrados WHERE tipo_origen = 'Cotizacion' AND origen_id = $1`, [cambiado]);
+    const [{ e4 }] = await q(`SELECT estado AS "e4" FROM pedidos_cotizacion WHERE pedido_id = $1`, [cambiado]);
+    check('Con un precio que ya cambió → 409 con el precio nuevo, y no elige', r.status === 409 && r.data.precio === 58 && /58/.test(r.data.message) && !sinTrato.length && e4 === 'Abierto', JSON.stringify(r.data));
+    r = await api('POST', `/api/pedidos/${cambiado}/elegir`, { token: otroEmp.token, body: { cotizacionId: kc, precioVisto: '58.00' } });
+    const [tc] = await q(`SELECT precio_unitario AS "pu" FROM tratos_cerrados WHERE trato_id = $1`, [r.data?.tratoId ?? 0]);
+    check('…con el precio nuevo sí elige, al precio que vio', r.status === 201 && Number(tc?.pu) === 58, JSON.stringify(r.data));
+
     // ---------- Dos elecciones a la vez: solo una pasa
     const [a, b] = await Promise.all([elegir(emp, pedido, k1), elegir(emp, pedido, k2)]);
     const gano = a.status === 201 ? a : b;

@@ -329,7 +329,10 @@ export async function cotizar(yo: number, idPedido: unknown, body: Record<string
 }
 
 // ---------------------------------------------------------------- ELEGIR
-export async function elegirCotizacion(yo: number, idPedido: unknown, idCotizacion: unknown, urlBase: string | null) {
+// precioVisto: el precio por unidad que mostraba la página. Si el proveedor lo cambió desde entonces
+// responde 409 con el precio nuevo y no elige: nadie queda con un trato a un precio que no vio.
+// Sin precioVisto (clientes de la API) elige con el precio guardado.
+export async function elegirCotizacion(yo: number, idPedido: unknown, idCotizacion: unknown, urlBase: string | null, precioVisto?: unknown) {
   const pedidoId = enteroPositivo(idPedido);
   const cotizacionId = enteroPositivo(idCotizacion);
   if (!pedidoId) throw new ErrorHttp(404, NO_EXISTE);
@@ -359,6 +362,9 @@ export async function elegirCotizacion(yo: number, idPedido: unknown, idCotizaci
     await exigirSinBloqueo(c, yo, k.proveedor_id);
     const cantidad = Number(p.cantidad);
     const precio = Number(k.precio_unitario);
+    if (precioVisto !== undefined && precioVisto !== null && Math.round(Number(precioVisto) * 100) !== Math.round(precio * 100)) {
+      throw new ErrorHttp(409, `${k.proveedor} cambió su precio: ahora es ${cordobas(precio)} por unidad. Revísalo y vuelve a elegir.`, { precio });
+    }
     const total = totalCompra(precio, cantidad);
     await c.query("UPDATE pedidos_cotizacion SET estado = 'Elegido' WHERE pedido_id = $1", [pedidoId]);
     await c.query("UPDATE cotizaciones SET estado = CASE WHEN cotizacion_id = $1 THEN 'Elegida' ELSE 'NoElegida' END WHERE pedido_id = $2", [
