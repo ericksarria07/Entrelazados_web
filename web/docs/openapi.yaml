@@ -1823,6 +1823,7 @@ paths:
               required: [cotizacionId]
               properties:
                 cotizacionId: { type: integer }
+                precioVisto: { type: number, description: "Opcional: el precio por unidad que se mostró. Si el proveedor lo cambió desde entonces, responde 409 con `precio` (el nuevo) y no elige" }
       responses:
         "201":
           description: Elegida; trato creado

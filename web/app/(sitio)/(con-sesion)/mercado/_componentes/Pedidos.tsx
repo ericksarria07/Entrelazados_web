@@ -109,7 +109,7 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
     });
     if (!seguir) return;
     try {
-      const res = await api(`/api/pedidos/${Number(p.id)}/elegir`, conJSON("POST", { cotizacionId: k.id }));
+      const res = await api(`/api/pedidos/${Number(p.id)}/elegir`, conJSON("POST", { cotizacionId: k.id, precioVisto: k.precio }));
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       avisar(r.message || (res.ok ? "Elegiste la cotización." : "No se pudo elegir."), !res.ok);
     } catch {
