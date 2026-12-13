@@ -40,6 +40,8 @@ const ICONOS: Record<string, string> = {
   PedidoNuevo: "ti-clipboard-list",
   CotizacionRecibida: "ti-file-dollar",
   PedidoCerrado: "ti-clipboard-check",
+  CotizacionElegida: "ti-trophy",
+  CotizacionNoElegida: "ti-clipboard-x",
   DenunciaRecibida: "ti-flag",
   DenunciaRevisada: "ti-flag-check",
   VerificacionSolicitada: "ti-id-badge",

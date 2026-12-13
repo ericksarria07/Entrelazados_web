@@ -134,7 +134,7 @@ function Hoja({ c }: { c: DatosComprobante }) {
                 {s
                   ? `Subasta #${Number(s.id)}${s.categoria ? " · " + s.categoria : ""} · ${Number(s.pujas)} puja${s.pujas === 1 ? "" : "s"} · cerró el ${fecha(s.cierre, true)}`
                   : c.compra
-                    ? `Compra directa · Cantidad: ${textoCantidad(c.compra.cantidad, c.compra.unidad)}` +
+                    ? `${c.origen === "Cotizacion" ? "Pedido de cotización" : "Compra directa"} · Cantidad: ${textoCantidad(c.compra.cantidad, c.compra.unidad)}` +
                       (c.compra.precioLista ? ` · Precio negociado (el de la publicación era ${dinero(c.compra.precioLista)})` : "")
                     : `Origen: ${c.origen}`}
               </small>

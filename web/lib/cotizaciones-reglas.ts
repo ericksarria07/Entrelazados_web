@@ -69,6 +69,14 @@ export function validarCotizacion(body: Record<string, unknown>, precioMaximo: n
   return { precio: p, nota: nota || null };
 }
 
+// ¿Puede quien pidió elegir una cotización? Abierto o ya vencido (el plazo es para recibir precios,
+// no para elegir). null = sí puede
+export function impedimentoEleccion(estado: string): string | null {
+  if (estado === "Cancelado") return "Cancelaste este pedido: ya no se puede elegir una cotización.";
+  if (estado === "Elegido") return "Ya elegiste una cotización para este pedido.";
+  return estado === "Abierto" || estado === "Cerrado" ? null : "Este pedido no admite elegir una cotización.";
+}
+
 // ¿Se puede cotizar todavía? (abierto y sin vencer)
 export const aceptaCotizaciones = (p: { estado: string; fechaLimite: Date | string }, ahora = new Date()) =>
   p.estado === "Abierto" && new Date(p.fechaLimite).getTime() > ahora.getTime();

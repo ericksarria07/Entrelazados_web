@@ -1,0 +1,2 @@
+ALTER TABLE "tratos_cerrados" DROP CONSTRAINT "tratos_cerrados_tipo_origen_check";--> statement-breakpoint
+ALTER TABLE "tratos_cerrados" ADD CONSTRAINT "tratos_cerrados_tipo_origen_check" CHECK ("tratos_cerrados"."tipo_origen" IN ('Oferta', 'Subasta', 'AcuerdoDirecto', 'Cotizacion'));

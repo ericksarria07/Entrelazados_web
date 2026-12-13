@@ -85,7 +85,7 @@ const COLORES_ESTADO: Record<string, string> = {
 };
 const PALETA = ["#993D24", "#008f6b", "#c98500", "#2f6fd6", "#8a3ffc"];
 
-const tipoTrato = (origen: string) => (origen === "Subasta" ? "Subasta" : "Compra directa");
+const tipoTrato = (origen: string) => (origen === "Subasta" ? "Subasta" : origen === "Cotizacion" ? "Cotización" : "Compra directa");
 
 export default function Reportes() {
   const usuario = useUsuario();

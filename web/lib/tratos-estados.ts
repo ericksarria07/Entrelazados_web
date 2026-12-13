@@ -27,6 +27,6 @@ export function impedimentoCompra(actual: string, nuevo: Estado, soyProveedor: b
   return nuevo === "Completado" ? "Acepta primero la solicitud de compra." : null;
 }
 
-// "Subasta ganada: Lote Subasta: Cuero café" o "Compra directa: Cuero café" → "Cuero café"
+// "Subasta ganada: Lote Subasta: Cuero café", "Compra directa: Cuero café" o "Cotización: Cuero café" → "Cuero café"
 export const loteDelTrato = (descripcion: unknown) =>
-  nombreLote(String(descripcion || "").replace(/^(Subasta ganada|Compra directa):\s*/i, ""));
+  nombreLote(String(descripcion || "").replace(/^(Subasta ganada|Compra directa|Cotización):\s*/i, ""));

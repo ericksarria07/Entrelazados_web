@@ -8,6 +8,10 @@
 // solo ven cuántas hay, no los precios. Al vencer, el cron lo cierra y le avisa al emprendedor.
 //
 // Los bloqueos valen en los dos sentidos: el proveedor no ve el pedido ni puede cotizarlo.
+//
+// ELEGIR: quien pidió escoge una cotización (abierto o ya vencido). Se crea el trato
+// (tipo_origen 'Cotizacion', origen_id = pedido) ya en proceso, con la cantidad y el precio
+// cotizados; se avisa al elegido y, después de responder, a los demás.
 // ==========================================================================
 import { after } from "next/server";
 import { exigirSinBloqueo } from "@/lib/bloqueos";
@@ -16,12 +20,14 @@ import {
   type DatosPedido,
   aceptaCotizaciones,
   fechaLimite,
+  impedimentoEleccion,
   validarCotizacion,
   validarPedido,
 } from "@/lib/cotizaciones-reglas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { distanciasA } from "@/lib/distancias";
 import { ErrorHttp } from "@/lib/http";
+import { aUsuario } from "@/lib/tiempo-real";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { cordobas, enteroPositivo } from "@/lib/utilidades";
 
@@ -128,7 +134,8 @@ export async function misPedidos(yo: number) {
   const { rows: pedidos } = await pool.query(
     `SELECT p.pedido_id AS id, p.titulo, p.descripcion, p.categoria_id AS "categoriaId", c.nombre_categoria AS categoria,
             p.cantidad, p.unidad, p.precio_maximo AS "precioMaximo", p.fecha_limite AS "fechaLimite", ${ESTADO_VISIBLE} AS estado,
-            p.creado_en AS "creadoEn"
+            p.creado_en AS "creadoEn",
+            (SELECT t.trato_id FROM tratos_cerrados t WHERE t.tipo_origen = 'Cotizacion' AND t.origen_id = p.pedido_id LIMIT 1) AS "tratoId"
      FROM pedidos_cotizacion p JOIN categorias_materiales c ON c.categoria_id = p.categoria_id
      WHERE p.emprendedor_id = $1
      ORDER BY (${ESTADO_VISIBLE} = 'Abierto') DESC, p.creado_en DESC
@@ -319,6 +326,110 @@ export async function cotizar(yo: number, idPedido: unknown, body: Record<string
     urlBase
   );
   return { cotizacionId: r.cotizacionId, nueva: r.nueva, precio: r.precio, total: r.total };
+}
+
+// ---------------------------------------------------------------- ELEGIR
+export async function elegirCotizacion(yo: number, idPedido: unknown, idCotizacion: unknown, urlBase: string | null) {
+  const pedidoId = enteroPositivo(idPedido);
+  const cotizacionId = enteroPositivo(idCotizacion);
+  if (!pedidoId) throw new ErrorHttp(404, NO_EXISTE);
+  if (!cotizacionId) throw new ErrorHttp(400, "Indica qué cotización eliges.", { campo: "cotizacionId" });
+  const r = await enTransaccion(async (c) => {
+    // Primero el pedido (así dos elecciones a la vez se esperan: la segunda ya lo ve Elegido)
+    const {
+      rows: [p],
+    } = await c.query(
+      "SELECT emprendedor_id, titulo, estado, cantidad, unidad FROM pedidos_cotizacion WHERE pedido_id = $1 FOR UPDATE",
+      [pedidoId]
+    );
+    if (!p || p.emprendedor_id !== yo) throw new ErrorHttp(404, NO_EXISTE);
+    const impedimento = impedimentoEleccion(p.estado);
+    if (impedimento) throw new ErrorHttp(409, impedimento);
+    const {
+      rows: [k],
+    } = await c.query(
+      `SELECT k.proveedor_id, k.precio_unitario, u.estado_cuenta, COALESCE(pr.nombre_razon_social, 'el proveedor') AS proveedor
+       FROM cotizaciones k JOIN usuarios u ON u.usuario_id = k.proveedor_id
+       LEFT JOIN perfiles_usuarios pr ON pr.usuario_id = k.proveedor_id
+       WHERE k.cotizacion_id = $1 AND k.pedido_id = $2 FOR UPDATE OF k`,
+      [cotizacionId, pedidoId]
+    );
+    if (!k) throw new ErrorHttp(404, "Esa cotización no existe en este pedido.");
+    if (k.estado_cuenta !== "Activo") throw new ErrorHttp(409, "Ese proveedor ya no está activo: elige otra cotización.");
+    await exigirSinBloqueo(c, yo, k.proveedor_id);
+    const cantidad = Number(p.cantidad);
+    const precio = Number(k.precio_unitario);
+    const total = totalCompra(precio, cantidad);
+    await c.query("UPDATE pedidos_cotizacion SET estado = 'Elegido' WHERE pedido_id = $1", [pedidoId]);
+    await c.query("UPDATE cotizaciones SET estado = CASE WHEN cotizacion_id = $1 THEN 'Elegida' ELSE 'NoElegida' END WHERE pedido_id = $2", [
+      cotizacionId,
+      pedidoId,
+    ]);
+    const {
+      rows: [t],
+    } = await c.query<{ trato_id: number }>(
+      `INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, origen_id, descripcion_resumen, monto_total,
+                                    cantidad, unidad_medida, precio_unitario, estado_trato)
+       VALUES ($1, $2, 'Cotizacion', $3, $4, $5, $6, $7, $8, 'EnProceso') RETURNING trato_id`,
+      [k.proveedor_id, yo, pedidoId, `Cotización: ${p.titulo}`.slice(0, 255), total, cantidad, p.unidad, precio]
+    );
+    await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
+      yo,
+      k.proveedor_id,
+      `🤝 [Aviso automático de EntreLazados] Elegí tu cotización para «${p.titulo}»: ${textoCantidad(cantidad, p.unidad)} a ${cordobas(precio)} c/u ` +
+        `(total ${cordobas(total)}). El trato queda en proceso: acordemos el pago y la entrega.`,
+    ]);
+    const { rows: otros } = await c.query<{ proveedor_id: number }>(
+      "SELECT proveedor_id FROM cotizaciones WHERE pedido_id = $1 AND cotizacion_id <> $2",
+      [pedidoId, cotizacionId]
+    );
+    return {
+      tratoId: t.trato_id,
+      proveedorId: k.proveedor_id as number,
+      proveedor: k.proveedor as string,
+      titulo: p.titulo as string,
+      precio,
+      total,
+      otros: otros.map((f) => f.proveedor_id),
+    };
+  });
+
+  for (const id of [r.proveedorId, yo]) aUsuario(id, "chat:mensaje", { remitenteId: yo, destinatarioId: r.proveedorId });
+  await enviarNotificaciones(
+    [
+      {
+        usuarioId: r.proveedorId,
+        tipo: "CotizacionElegida",
+        referenciaId: r.tratoId,
+        titulo: `Eligieron tu cotización: «${r.titulo}»`.slice(0, 120),
+        mensaje: `${cordobas(r.precio)} c/u, total ${cordobas(r.total)}. El trato ya está en proceso en tu dashboard.`,
+        enlace: "/dashboard",
+        correo: {
+          asunto: `Eligieron tu cotización para «${r.titulo}»`,
+          titulo: "Eligieron tu cotización",
+          parrafos: [`Tu precio de ${cordobas(r.precio)} por unidad (total ${cordobas(r.total)}) fue el elegido para «${r.titulo}».`, "Acuerden el pago y la entrega por el chat de EntreLazados."],
+          textoBoton: "Ver el trato",
+        },
+      },
+    ],
+    urlBase
+  );
+  if (r.otros.length) {
+    after(() =>
+      enviarNotificaciones(
+        r.otros.map((id) => ({
+          usuarioId: id,
+          tipo: "CotizacionNoElegida",
+          referenciaId: pedidoId,
+          titulo: `Eligieron otra cotización: «${r.titulo}»`.slice(0, 120),
+          mensaje: "Gracias por mandar tu precio. Te avisaremos de otros pedidos en tus categorías.",
+          enlace: ENLACE,
+        })),
+        urlBase
+      ).catch((err) => console.error("⚠️ No se pudo avisar a las cotizaciones no elegidas:", (err as Error).message))
+    );
+  }
+  return { pedidoId, cotizacionId, tratoId: r.tratoId, precio: r.precio, total: r.total, proveedor: r.proveedor };
 }
 
 // ---------------------------------------------------------------- CRON

@@ -1,7 +1,8 @@
 // Pedidos de cotización (lib/cotizaciones-reglas.ts)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DIAS_PEDIDO, aceptaCotizaciones, fechaLimite, validarCotizacion, validarPedido } from "../../lib/cotizaciones-reglas.ts";
+import { DIAS_PEDIDO, aceptaCotizaciones, fechaLimite, impedimentoEleccion, validarCotizacion, validarPedido } from "../../lib/cotizaciones-reglas.ts";
+import { loteDelTrato } from "../../lib/tratos-estados.ts";
 
 const bueno = { titulo: " Cuero napa negro ", categoriaId: 3, cantidad: "40,5", unidad: "pie²", precioMaximo: "", dias: 7, descripcion: "  " };
 
@@ -63,4 +64,16 @@ test("solo se cotiza un pedido abierto y sin vencer", () => {
   assert.equal(aceptaCotizaciones({ estado: "Abierto", fechaLimite: vence }, ahora), true);
   assert.equal(aceptaCotizaciones({ estado: "Abierto", fechaLimite: ahora }, ahora), false);
   for (const estado of ["Cerrado", "Cancelado", "Elegido"]) assert.equal(aceptaCotizaciones({ estado, fechaLimite: vence }, ahora), false);
+});
+
+test("elegir: abierto o vencido sí; cancelado o ya elegido no", () => {
+  assert.equal(impedimentoEleccion("Abierto"), null);
+  assert.equal(impedimentoEleccion("Cerrado"), null);
+  assert.match(impedimentoEleccion("Cancelado")!, /Cancelaste/);
+  assert.match(impedimentoEleccion("Elegido")!, /Ya elegiste/);
+  assert.ok(impedimentoEleccion("Otro"));
+});
+
+test("el trato de una cotización se muestra con el nombre del material", () => {
+  assert.equal(loteDelTrato("Cotización: Cuero napa negro"), "Cuero napa negro");
 });

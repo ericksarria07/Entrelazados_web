@@ -243,7 +243,7 @@ export default function MisTratos({
                   · {haceCuanto(t.fecha)}
                 </span>
                 <span className="trato-origen">
-                  {t.origen === "Subasta" ? "Subasta" : "Compra directa"}
+                  {t.origen === "Subasta" ? "Subasta" : t.origen === "Cotizacion" ? "Pedido de cotización" : "Compra directa"}
                   {t.cantidad ? ` · Cantidad: ${textoCantidad(t.cantidad, t.unidad)}` : ""}
                 </span>
                 {/* Negociar el precio: quien no hizo la última propuesta la responde */}

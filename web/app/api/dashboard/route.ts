@@ -37,7 +37,8 @@ function serieMensual(filas: Fila[], inicio: Date, meses: number) {
 
 const consulta = async (sql: string, params: unknown[] = []) => (await obtenerPool().query(sql, params)).rows as Fila[];
 
-// ACTIVIDAD PROPIA SEGÚN EL ROL (una compra directa cuenta desde que el proveedor la acepta)
+// ACTIVIDAD PROPIA SEGÚN EL ROL (una compra directa cuenta desde que el proveedor la acepta; las
+// cotizaciones elegidas cuentan junto a ellas)
 async function actividadPropia(usuario: Usuario) {
   const yo = usuario.id;
   const mia: Fila = { rol: usuario.rol };
@@ -51,8 +52,8 @@ async function actividadPropia(usuario: Usuario) {
          (SELECT count(*)::int FROM mensajes_chat WHERE destinatario_id = $1) AS "mensajesRecibidos",
          (SELECT count(*)::int FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen = 'Subasta' AND estado_trato <> 'Cancelado') AS "subastasVendidas",
          (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen = 'Subasta' AND estado_trato <> 'Cancelado') AS "montoVendido",
-         (SELECT count(*)::int FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen = 'Oferta' AND estado_trato IN ('EnProceso', 'Completado')) AS "ventasDirectas",
-         (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen = 'Oferta' AND estado_trato IN ('EnProceso', 'Completado')) AS "montoVentasDirectas"`,
+         (SELECT count(*)::int FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen IN ('Oferta', 'Cotizacion') AND estado_trato IN ('EnProceso', 'Completado')) AS "ventasDirectas",
+         (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE proveedor_id = $1 AND tipo_origen IN ('Oferta', 'Cotizacion') AND estado_trato IN ('EnProceso', 'Completado')) AS "montoVentasDirectas"`,
       [yo]
     );
     Object.assign(mia, m);
@@ -70,8 +71,8 @@ async function actividadPropia(usuario: Usuario) {
          (SELECT count(*)::int FROM mensajes_chat WHERE destinatario_id = $1) AS "mensajesRecibidos",
          (SELECT count(*)::int FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen = 'Subasta' AND estado_trato <> 'Cancelado') AS "subastasGanadas",
          (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen = 'Subasta' AND estado_trato <> 'Cancelado') AS "montoGanado",
-         (SELECT count(*)::int FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen = 'Oferta' AND estado_trato IN ('EnProceso', 'Completado')) AS "comprasDirectas",
-         (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen = 'Oferta' AND estado_trato IN ('EnProceso', 'Completado')) AS "montoComprasDirectas"`,
+         (SELECT count(*)::int FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen IN ('Oferta', 'Cotizacion') AND estado_trato IN ('EnProceso', 'Completado')) AS "comprasDirectas",
+         (SELECT COALESCE(sum(monto_total), 0) FROM tratos_cerrados WHERE emprendedor_id = $1 AND tipo_origen IN ('Oferta', 'Cotizacion') AND estado_trato IN ('EnProceso', 'Completado')) AS "montoComprasDirectas"`,
       [yo]
     );
     Object.assign(mia, m);
