@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Kan from "@/componentes/sitio/Kan";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
+import Bitacora from "./_componentes/Bitacora";
 import BotonCerrarSesion from "./_componentes/BotonCerrarSesion";
 import Denuncias from "./_componentes/Denuncias";
 import Errores from "./_componentes/Errores";
@@ -48,6 +49,7 @@ export default async function PaginaAdmin() {
         <Verificaciones />
         <PanelAdmin />
         <Errores />
+        <Bitacora />
       </main>
 
       <footer>EntreLazados © 2026 - Módulo de Control Administrativo</footer>

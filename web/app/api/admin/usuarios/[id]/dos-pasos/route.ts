@@ -1,6 +1,7 @@
 // DELETE /api/admin/usuarios/[id]/dos-pasos: el administrador le quita la verificación en dos
 // pasos a una cuenta (soporte: perdió el teléfono, el correo y los códigos de respaldo).
 // Cierra todas sus sesiones y le avisa por correo.
+import { autorDe } from "@/lib/bitacora";
 import { correoConfigurado, enviarAviso, enviarDespues } from "@/lib/correo";
 import { obtenerPool } from "@/lib/db";
 import { quitar } from "@/lib/dos-pasos";
@@ -9,7 +10,7 @@ import { exigirAdmin } from "@/lib/sesion";
 import { enteroPositivo } from "@/lib/utilidades";
 
 export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]/dos-pasos">>(async (req, ctx) => {
-  await exigirAdmin(req);
+  const admin = await exigirAdmin(req);
   const usuarioId = enteroPositivo((await ctx.params).id);
   if (!usuarioId) throw new ErrorHttp(404, "Usuario no encontrado.");
   const {
@@ -20,7 +21,7 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]/dos-pasos">>(a
   );
   if (!fila) throw new ErrorHttp(404, "Usuario no encontrado.");
   if (!fila.dos_pasos_metodo) throw new ErrorHttp(409, "Esa cuenta no tiene la verificación en dos pasos.");
-  const cuenta = await quitar(usuarioId);
+  const cuenta = await quitar(usuarioId, autorDe(req, admin));
   if (correoConfigurado()) {
     enviarDespues("Aviso de dos pasos quitada por el admin", cuenta.correo_electronico, () =>
       enviarAviso(cuenta.correo_electronico, {

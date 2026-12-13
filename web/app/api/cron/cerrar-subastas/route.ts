@@ -4,11 +4,12 @@
 // revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts)
 // y el aviso de errores del servidor nuevos a los administradores (lib/errores.ts), y borra las fotos de las
 // verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts) y levanta las suspensiones
-// temporales vencidas (lib/suspension.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
+// temporales vencidas (lib/suspension.ts) y borra la bitácora de administración de hace más de 2 años (lib/bitacora.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
 import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
+import { limpiarBitacoraVieja } from "@/lib/bitacora";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { cerrarPedidosVencidos } from "@/lib/cotizaciones";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
@@ -34,5 +35,6 @@ export const GET = ruta(async (req) => {
   const erroresAvisados = await avisarErroresNuevos(urlPublica(req));
   const erroresBorrados = await limpiarErroresViejos();
   const documentosBorrados = await limpiarDocumentosViejos();
-  return json({ pedidosCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  const bitacoraBorrada = await limpiarBitacoraVieja();
+  return json({ bitacoraBorrada, pedidosCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

@@ -4,6 +4,7 @@
 // es temporal, cuándo termina. Le llega un correo con el motivo, y otro cuando vuelve a estar activa.
 // Las reglas sin base de datos están en lib/suspension-reglas.ts.
 // ==========================================================================
+import { type Autor, registrar } from "@/lib/bitacora";
 import { correoConfigurado, enviarAviso, enviarDespues } from "@/lib/correo";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
@@ -14,7 +15,7 @@ export const ESTADOS_CUENTA = ["Activo", "Inactivo", "Suspendido"];
 
 type Cuenta = { correo_electronico: string; antes: string | null };
 
-export async function cambiarEstadoCuenta(usuarioId: number, nuevoEstado: string, body: Record<string, unknown>, urlBase: string) {
+export async function cambiarEstadoCuenta(usuarioId: number, nuevoEstado: string, body: Record<string, unknown>, urlBase: string, autor: Autor) {
   if (!ESTADOS_CUENTA.includes(nuevoEstado)) throw new ErrorHttp(400, "Estado no válido. Valores admitidos: Activo, Inactivo, Suspendido.");
   const suspension = nuevoEstado === "Suspendido" ? validarSuspension(body) : null;
   if (suspension && "error" in suspension) throw new ErrorHttp(400, suspension.error, { campo: "motivo" });
@@ -40,6 +41,13 @@ export async function cambiarEstadoCuenta(usuarioId: number, nuevoEstado: string
         [usuarioId, nuevoEstado]
       );
     }
+    await registrar(c, autor, {
+      accion: "usuario_estado",
+      objetivo: "Usuario",
+      objetivoId: usuarioId,
+      usuarioId,
+      detalle: { antes: fila.antes ?? "Activo", despues: nuevoEstado, ...(suspension && { motivo: suspension.motivo, dias: suspension.dias }) },
+    });
     return fila;
   });
 

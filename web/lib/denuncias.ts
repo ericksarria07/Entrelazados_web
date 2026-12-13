@@ -3,7 +3,8 @@
 // Con cada una se guarda una copia de lo denunciado, tomada de la base (nunca del navegador):
 // sirve aunque después se edite o se borre. La persona denunciada no se entera ni sabe quién fue.
 // ==========================================================================
-import { obtenerPool } from "@/lib/db";
+import { type Autor, registrar } from "@/lib/bitacora";
+import { enTransaccion, obtenerPool } from "@/lib/db";
 import { type CopiaDenuncia, type DenunciaAdmin, LARGO_DETALLE, LARGO_NOTA, MENSAJES_DENUNCIADOS, MOTIVOS, type TipoDenuncia, esMotivo } from "@/lib/denuncias-reglas";
 import { ErrorHttp } from "@/lib/http";
 import { limite } from "@/lib/limites";
@@ -126,29 +127,40 @@ export async function listarDenuncias(adminId: number, p: Paginacion) {
   return { ...respuestaPaginada(rows, n.total, p), pendientes: n.pendientes };
 }
 
-export async function revisarDenuncia(adminId: number, id: unknown, b: Record<string, unknown>): Promise<void> {
+export async function revisarDenuncia(autor: Autor, id: unknown, b: Record<string, unknown>): Promise<void> {
+  const adminId = autor.adminId;
   const nota = textoLimpio(b.nota);
   if (b.estado !== "Resuelta" && b.estado !== "Descartada") throw new ErrorHttp(400, "Estado no válido. Valores admitidos: Resuelta, Descartada.");
   if (nota.length > LARGO_NOTA) throw new ErrorHttp(400, `La nota es demasiado larga (máximo ${LARGO_NOTA} caracteres).`);
   const pool = obtenerPool();
   const denunciaId = enteroPositivo(id);
-  const {
-    rows: [d],
-  } = await pool.query<{ denunciante_id: number | null }>(
-    `UPDATE denuncias SET estado = $2, nota = $3, revisada_por = $4, revisada_en = now()
-     WHERE denuncia_id = $1::bigint AND estado = 'Pendiente' AND denunciado_id <> $4 RETURNING denunciante_id`,
-    [denunciaId, b.estado, nota || null, adminId]
-  );
-  if (!d) {
-    const { rows } = await pool.query("SELECT 1 FROM denuncias WHERE denuncia_id = $1::bigint AND denunciado_id <> $2", [denunciaId, adminId]);
-    throw rows.length ? new ErrorHttp(409, "Esa denuncia ya fue revisada.") : new ErrorHttp(404, "Esa denuncia no existe.");
-  }
-  // Si alguna de las dos cuentas se eliminó, la copia solo esperaba esta revisión
-  await pool.query(
-    `UPDATE denuncias d SET copia = NULL, detalle = NULL
-     WHERE denuncia_id = $1 AND EXISTS (SELECT 1 FROM usuarios u WHERE u.usuario_id IN (d.denunciante_id, d.denunciado_id) AND u.eliminada_en IS NOT NULL)`,
-    [denunciaId]
-  );
+  const d = await enTransaccion(async (c) => {
+    const {
+      rows: [d],
+    } = await c.query<{ denunciante_id: number | null; denunciado_id: number; tipo: string; motivo: string }>(
+      `UPDATE denuncias SET estado = $2, nota = $3, revisada_por = $4, revisada_en = now()
+       WHERE denuncia_id = $1::bigint AND estado = 'Pendiente' AND denunciado_id <> $4 RETURNING denunciante_id, denunciado_id, tipo, motivo`,
+      [denunciaId, b.estado, nota || null, adminId]
+    );
+    if (!d) {
+      const { rows } = await c.query("SELECT 1 FROM denuncias WHERE denuncia_id = $1::bigint AND denunciado_id <> $2", [denunciaId, adminId]);
+      throw rows.length ? new ErrorHttp(409, "Esa denuncia ya fue revisada.") : new ErrorHttp(404, "Esa denuncia no existe.");
+    }
+    // Si alguna de las dos cuentas se eliminó, la copia solo esperaba esta revisión
+    await c.query(
+      `UPDATE denuncias d SET copia = NULL, detalle = NULL
+       WHERE denuncia_id = $1 AND EXISTS (SELECT 1 FROM usuarios u WHERE u.usuario_id IN (d.denunciante_id, d.denunciado_id) AND u.eliminada_en IS NOT NULL)`,
+      [denunciaId]
+    );
+    await registrar(c, autor, {
+      accion: "denuncia_revisar",
+      objetivo: "Denuncia",
+      objetivoId: denunciaId,
+      usuarioId: d.denunciado_id,
+      detalle: { estado: b.estado, tipo: d.tipo, motivo: d.motivo, nota: nota || null },
+    });
+    return d;
+  });
   const { rows: activa } = await pool.query("SELECT 1 FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NULL", [d.denunciante_id]);
   if (!activa.length) return;
   await enviarNotificaciones([

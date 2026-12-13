@@ -5,6 +5,7 @@
 // lote en subasta y borrar una publicación (la borra su dueño o el admin).
 // ==========================================================================
 import type { PoolClient } from "pg";
+import { type Autor, registrar } from "@/lib/bitacora";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { borrarFotos } from "@/lib/fotos";
 import { ErrorHttp } from "@/lib/http";
@@ -90,7 +91,12 @@ export type ResultadoBorrado = { borrada: boolean; pujas: number; subastasCancel
 // Las subastas ya vencidas no se tocan: el cierre les da su ganador.
 export async function eliminarOferta(
   idOferta: unknown,
-  { proveedorId = null, moderadorId = null, urlBase = null }: { proveedorId?: number | null; moderadorId?: number | null; urlBase?: string | null }
+  {
+    proveedorId = null,
+    moderadorId = null,
+    urlBase = null,
+    autor = null,
+  }: { proveedorId?: number | null; moderadorId?: number | null; urlBase?: string | null; autor?: Autor | null }
 ): Promise<ResultadoBorrado> {
   const noBorrada = (pujas = 0): ResultadoBorrado => ({ borrada: false, pujas, subastasCanceladas: 0, pujadoresAvisados: 0 });
   const ofertaId = enteroPositivo(idOferta);
@@ -101,7 +107,7 @@ export async function eliminarOferta(
     const {
       rows: [oferta],
     } = await c.query(
-      `SELECT oferta_id FROM ofertas WHERE oferta_id = $1 ${soloDelProveedor ? "AND proveedor_id = $2" : ""} FOR UPDATE`,
+      `SELECT oferta_id, proveedor_id, titulo_material FROM ofertas WHERE oferta_id = $1 ${soloDelProveedor ? "AND proveedor_id = $2" : ""} FOR UPDATE`,
       soloDelProveedor ? [ofertaId, proveedorId] : [ofertaId]
     );
     if (!oferta) return { ...noBorrada(), urlsFotos: [] as string[], avisos: [] as AvisoCancelacion[] };
@@ -132,6 +138,16 @@ export async function eliminarOferta(
     const { rows: filasFotos } = await c.query<{ foto_url: string }>("SELECT foto_url FROM fotos_ofertas WHERE oferta_id = $1", [ofertaId]);
     // Las fotos_ofertas se borran en cascada; las subastas conservan su historial (oferta_id = NULL)
     await c.query("DELETE FROM ofertas WHERE oferta_id = $1", [ofertaId]);
+    // Retirada por un administrador: queda en la bitácora
+    if (autor) {
+      await registrar(c, autor, {
+        accion: "oferta_eliminar",
+        objetivo: "Oferta",
+        objetivoId: ofertaId,
+        usuarioId: oferta.proveedor_id,
+        detalle: { titulo: oferta.titulo_material, subastasCanceladas: abiertas.length },
+      });
+    }
     return {
       borrada: true,
       pujas: 0,

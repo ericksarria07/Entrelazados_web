@@ -1,6 +1,7 @@
 // Errores del servidor en el panel de /admin: listarlos y marcarlos como resueltos.
 // Aparte de lib/errores.ts porque este usa ErrorHttp y lib/http.ts importa lib/errores.ts.
-import { obtenerPool } from "@/lib/db";
+import { type Autor, registrar } from "@/lib/bitacora";
+import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
 import { type Paginacion, respuestaPaginada } from "@/lib/utilidades";
 
@@ -36,12 +37,20 @@ export async function listarErrores(estado: string | null, p: Paginacion) {
   return { ...respuestaPaginada(rows, conteo[0].total, p), abiertos: conteo[0].abiertos };
 }
 
-export async function resolverError(idTexto: string) {
+export async function resolverError(idTexto: string, autor: Autor) {
   const id = Number(idTexto);
   if (!Number.isInteger(id) || id <= 0) throw new ErrorHttp(400, "Error no válido.");
-  const { rowCount } = await obtenerPool().query(`UPDATE errores_servidor SET resuelto_en = now() WHERE error_id = $1 AND resuelto_en IS NULL`, [id]);
-  if (!rowCount) {
-    const existe = await obtenerPool().query(`SELECT 1 FROM errores_servidor WHERE error_id = $1`, [id]);
-    throw existe.rowCount ? new ErrorHttp(409, "Ese error ya estaba resuelto.") : new ErrorHttp(404, "No encontramos ese error.");
-  }
+  await enTransaccion(async (c) => {
+    const {
+      rows: [e],
+    } = await c.query<{ metodo: string; ruta: string }>(
+      `UPDATE errores_servidor SET resuelto_en = now() WHERE error_id = $1 AND resuelto_en IS NULL RETURNING metodo, ruta`,
+      [id]
+    );
+    if (!e) {
+      const existe = await c.query(`SELECT 1 FROM errores_servidor WHERE error_id = $1`, [id]);
+      throw existe.rowCount ? new ErrorHttp(409, "Ese error ya estaba resuelto.") : new ErrorHttp(404, "No encontramos ese error.");
+    }
+    await registrar(c, autor, { accion: "error_resolver", objetivo: "Error", objetivoId: id, detalle: { ruta: `${e.metodo} ${e.ruta}` } });
+  });
 }

@@ -2,6 +2,7 @@
 // Ofertas, subastas, pujas, mensajes, tratos y calificaciones apuntan al usuario sin
 // ON DELETE CASCADE, así que se borran antes, todo en una transacción (si algo falla
 // no se borra nada). Quienes pujaron en sus subastas abiertas reciben un aviso.
+import { autorDe, registrar } from "@/lib/bitacora";
 import { urlPublica } from "@/lib/config";
 import { enTransaccion } from "@/lib/db";
 import { borrarFotos } from "@/lib/fotos";
@@ -31,7 +32,11 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req,
   ];
 
   const { urlsFotos, documentos, avisos } = await enTransaccion(async (c) => {
-    const { rows: existe } = await c.query("SELECT usuario_id FROM usuarios WHERE usuario_id = $1 AND eliminada_en IS NULL FOR UPDATE", [usuarioId]);
+    const { rows: existe } = await c.query<{ tipo_rol: string; nombre: string | null }>(
+      `SELECT u.tipo_rol, p.nombre_razon_social AS nombre FROM usuarios u LEFT JOIN perfiles_usuarios p ON p.usuario_id = u.usuario_id
+       WHERE u.usuario_id = $1 AND u.eliminada_en IS NULL FOR UPDATE OF u`,
+      [usuarioId]
+    );
     if (!existe.length) throw new ErrorHttp(404, "El usuario a eliminar no existe.");
     // Las fotos de sus ofertas se anotan antes, para borrar los archivos al final
     const { rows: filasFotos } = await c.query<{ foto_url: string }>(
@@ -46,6 +51,13 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req,
     const avisos = await avisarPujadoresCancelacion(c, { subastaIds: abiertas.map((s) => s.subasta_id), remitenteId: admin.id, motivo: MOTIVO_BAJA });
     const documentos = await documentosDe(c, usuarioId);
     for (const [sql, params] of pasos) await c.query(sql, params);
+    await registrar(c, autorDe(req, admin), {
+      accion: "usuario_eliminar",
+      objetivo: "Usuario",
+      objetivoId: usuarioId,
+      usuarioId,
+      detalle: { rol: existe[0].tipo_rol, nombre: existe[0].nombre, subastasCanceladas: abiertas.length },
+    });
     return { urlsFotos: filasFotos.map((f) => f.foto_url), documentos, avisos };
   });
 

@@ -14,6 +14,7 @@
 // nunca sirva como sesión) y /api/login/codigo abre la sesión al recibir un código correcto.
 // Reglas puras (TOTP, formatos): lib/dos-pasos-reglas.ts.
 // ==========================================================================
+import { type Autor, registrar } from "@/lib/bitacora";
 import { createHmac } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { PoolClient } from "pg";
@@ -324,7 +325,8 @@ export async function desactivar(usuarioId: number, contrasena: unknown, codigo:
 }
 
 // La quita sin pedir nada (la usa también el administrador) y cierra todas las sesiones
-export async function quitar(usuarioId: number): Promise<CuentaSesion> {
+// Con autor, la quita un administrador (soporte) y queda en la bitácora
+export async function quitar(usuarioId: number, autor?: Autor): Promise<CuentaSesion> {
   return enTransaccion(async (c) => {
     const {
       rows: [cuenta],
@@ -337,6 +339,7 @@ export async function quitar(usuarioId: number): Promise<CuentaSesion> {
     if (!cuenta) throw new ErrorHttp(404, "Usuario no encontrado.");
     await c.query("DELETE FROM codigos_dos_pasos WHERE usuario_id = $1", [usuarioId]);
     await c.query("DELETE FROM codigos_recuperacion WHERE usuario_id = $1", [usuarioId]);
+    if (autor) await registrar(c, autor, { accion: "usuario_quitar_dos_pasos", objetivo: "Usuario", objetivoId: usuarioId, usuarioId });
     return cuenta;
   });
 }

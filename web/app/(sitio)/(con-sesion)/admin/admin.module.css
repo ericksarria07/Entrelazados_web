@@ -577,3 +577,34 @@
 :global(html[data-tema="oscuro"]) .pagina :global(.verificacion-fotos img) {
     background: #2b2522;
 }
+
+/* BITÁCORA DE ADMINISTRACIÓN */
+.pagina :global(.filtros-bitacora label) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    cursor: default;
+}
+.pagina :global(.filtros-bitacora select),
+.pagina :global(.filtros-bitacora input) {
+    padding: 7px 8px;
+    border: 1px solid #d6c7bd;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    min-height: 36px;
+}
+.pagina :global(.filtros-bitacora .btn-action) {
+    align-self: flex-end;
+}
+.pagina :global(.bitacora-objetivo) {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 2px;
+}
+.pagina :global(.bitacora-detalle) {
+    max-width: 380px;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}

@@ -756,3 +756,29 @@ export const erroresServidor = pgTable(
   },
   (t) => [index("idx_errores_servidor_ultima_vez").on(t.ultimaVez)]
 );
+
+// -------------------------------------------------------------- BITÁCORA DE ADMINISTRACIÓN
+// Lo que hace cada administrador (lib/bitacora.ts): se guarda en la misma transacción que la
+// acción, así que si la acción falla no queda registro. Se borra a los 2 años (corrida de cada hora).
+// usuario_id es la persona afectada, sin llave foránea a propósito: el registro sigue aunque la
+// cuenta se elimine. detalle lleva lo que había antes y lo que quedó, nunca contraseñas ni documentos.
+export const bitacoraAdmin = pgTable(
+  "bitacora_admin",
+  {
+    registroId: id(),
+    adminId: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    accion: varchar({ length: 40 }).notNull(),
+    objetivoTipo: varchar({ length: 20 }).notNull(),
+    objetivoId: integer(),
+    usuarioId: integer(),
+    detalle: jsonb().notNull().default({}),
+    ip: varchar({ length: 64 }),
+    creadaEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_bitacora_admin_creada").on(t.creadaEn),
+    index("idx_bitacora_admin_usuario").on(t.usuarioId, t.creadaEn),
+    index("idx_bitacora_admin_objetivo").on(t.objetivoTipo, t.objetivoId),
+    index("idx_bitacora_admin_admin").on(t.adminId, t.creadaEn),
+  ]
+);
