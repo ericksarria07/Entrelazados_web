@@ -286,8 +286,8 @@ export const tratosCerrados = pgTable(
     origenId: integer(),
     descripcionResumen: varchar({ length: 255 }).notNull(),
     montoTotal: dinero().notNull(),
-    // Solo en las compras directas (tipo_origen 'Oferta'): lo que se pidió y a qué precio. Se copian
-    // de la publicación para que el trato no cambie si después la editan o la borran
+    // Solo en las compras directas (tipo_origen 'Oferta') y en las cotizaciones elegidas ('Cotizacion'):
+    // lo que se pidió y a qué precio. Se copian de la publicación o la cotización para que el trato no cambie si después la editan o la borran
     cantidad: numeric({ precision: 10, scale: 2 }),
     unidadMedida: varchar({ length: 30 }),
     precioUnitario: dinero(),
@@ -302,7 +302,7 @@ export const tratosCerrados = pgTable(
     fechaCierre: fecha().defaultNow(),
   },
   (t) => [
-    check("tratos_cerrados_tipo_origen_check", sql`${t.tipoOrigen} IN ('Oferta', 'Subasta', 'AcuerdoDirecto')`),
+    check("tratos_cerrados_tipo_origen_check", sql`${t.tipoOrigen} IN ('Oferta', 'Subasta', 'AcuerdoDirecto', 'Cotizacion')`),
     check(
       "tratos_cerrados_estado_trato_check",
       sql`${t.estadoTrato} IN ('Pendiente', 'EnProceso', 'Completado', 'Cancelado')`
@@ -377,7 +377,8 @@ export const notificaciones = pgTable(
     // DenunciaRecibida (administradores), DenunciaRevisada (quien denunció),
     // VerificacionSolicitada (administradores), VerificacionRevisada (el proveedor),
     // ProveedorSeguidoPublico (quien sigue al proveedor), PropuestaPrecio (la otra parte de una negociación),
-    // PedidoNuevo (proveedores de la categoría), CotizacionRecibida y PedidoCerrado (lib/cotizaciones.ts)
+    // PedidoNuevo (proveedores de la categoría), CotizacionRecibida, PedidoCerrado, CotizacionElegida y
+    // CotizacionNoElegida (lib/cotizaciones.ts)
     tipo: varchar({ length: 30 }).notNull(),
     titulo: varchar({ length: 120 }).notNull(),
     mensaje: varchar({ length: 300 }).notNull(),

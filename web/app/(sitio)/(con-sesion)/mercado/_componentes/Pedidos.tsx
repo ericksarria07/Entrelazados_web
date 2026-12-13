@@ -1,6 +1,7 @@
 // Pestaña "Pedidos" (lib/cotizaciones.ts): un emprendedor pide cotización de un material que no
 // encuentra y ve las cotizaciones que recibe, de la más barata a la más cara; un proveedor ve los
-// pedidos abiertos (por categoría y distancia) y manda o cambia su precio.
+// pedidos abiertos (por categoría y distancia) y manda o cambia su precio. Quien pidió elige una
+// cotización (aunque haya vencido el plazo) y el trato queda en proceso en su dashboard.
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,7 +38,7 @@ type Base = {
   fechaLimite: string;
   creadoEn: string;
 };
-type MiPedido = Base & { estado: string; cotizaciones: Cotizacion[] };
+type MiPedido = Base & { estado: string; tratoId: number | null; cotizaciones: Cotizacion[] };
 type PedidoAbierto = Base & {
   emprendedorId: number;
   emprendedor: string;
@@ -98,6 +99,24 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
       vivo = false;
     };
   }, [visible, version, esEmprendedor, filtro]);
+
+  async function elegir(p: MiPedido, k: Cotizacion) {
+    const seguir = await confirmar({
+      titulo: `¿Elegir la cotización de ${k.proveedor}?`,
+      texto: `«${p.titulo}»: ${dinero(k.precio)} c/u, total ${dinero(k.total)}. Se crea el trato en proceso y les avisamos a los demás que eligiste otra.`,
+      aceptar: "Elegir esta",
+      cancelar: "Volver",
+    });
+    if (!seguir) return;
+    try {
+      const res = await api(`/api/pedidos/${Number(p.id)}/elegir`, conJSON("POST", { cotizacionId: k.id }));
+      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      avisar(r.message || (res.ok ? "Elegiste la cotización." : "No se pudo elegir."), !res.ok);
+    } catch {
+      avisar("Error de conexión con el servidor.", true);
+    }
+    recargar();
+  }
 
   async function cancelar(p: MiPedido) {
     const seguir = await confirmar({
@@ -209,12 +228,17 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
                   {p.cotizaciones.length > 0 && (
                     <ol className="lista-cotizaciones">
                       {p.cotizaciones.map((k) => (
-                        <li key={k.id} data-cotizacion={k.id}>
+                        <li key={k.id} data-cotizacion={k.id} className={k.estado === "Elegida" ? "elegida" : k.estado === "NoElegida" ? "no-elegida" : undefined}>
                           <div>
                             <EnlacePerfil id={k.proveedorId} nombre={k.proveedor} />
                             {k.verificado && (
                               <span className="badge badge-verified" title="Proveedor verificado">
                                 <i className="ti ti-shield-check" style={{ fontSize: 10 }} aria-hidden="true" /> Verificado
+                              </span>
+                            )}
+                            {k.estado === "Elegida" && (
+                              <span className="badge badge-elegida">
+                                <i className="ti ti-check" aria-hidden="true" /> Elegida
                               </span>
                             )}
                             {k.nota && <p className="cotizacion-nota">{k.nota}</p>}
@@ -225,10 +249,28 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
                             <Link href={`/chat?contacto=${Number(k.proveedorId)}`}>
                               <i className="ti ti-message-circle" aria-hidden="true" /> Escribirle
                             </Link>
+                            {(p.estado === "Abierto" || p.estado === "Cerrado") && (
+                              <button
+                                type="button"
+                                className="btn-primary btn-sm"
+                                data-elegir={k.id}
+                                aria-label={`Elegir la cotización de ${k.proveedor}`}
+                                onClick={() => elegir(p, k)}
+                              >
+                                <i className="ti ti-check" aria-hidden="true" /> Elegir esta
+                              </button>
+                            )}
                           </div>
                         </li>
                       ))}
                     </ol>
+                  )}
+                  {p.estado === "Elegido" && p.tratoId && (
+                    <div className="pedido-acciones">
+                      <Link className="btn-sm" href="/dashboard#misTratos" data-ver-trato={p.tratoId}>
+                        <i className="ti ti-receipt" aria-hidden="true" /> Ver el trato en mi dashboard
+                      </Link>
+                    </div>
                   )}
                   {p.estado === "Abierto" && (
                     <div className="pedido-acciones">

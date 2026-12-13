@@ -364,7 +364,9 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
   if (!t || (!esAdmin && t.proveedor_id !== usuarioId && t.emprendedor_id !== usuarioId)) throw new ErrorHttp(404, NO_EXISTE);
   // El comprobante trae correo, teléfono, dirección y RUC: no basta con enviar una solicitud de
   // compra para verlos. Si se canceló, no se sabe si llegó a aceptarse: va sin esos datos.
+  // Las cotizaciones elegidas traen cantidad y precio igual que una compra directa, pero nacen ya en proceso
   const esCompra = t.tipo_origen === "Oferta";
+  const conDetalle = esCompra || t.tipo_origen === "Cotizacion";
   if (esCompra && t.estado_trato === "Pendiente" && !esAdmin) {
     throw new ErrorHttp(409, "El comprobante estará disponible cuando el proveedor acepte la solicitud.");
   }
@@ -433,7 +435,7 @@ export async function comprobante({ tratoId, usuarioId, esAdmin = false }: { tra
     proveedor: parte(t.proveedor_id, "Proveedor"),
     comprador: parte(t.emprendedor_id, "Emprendedor"),
     subasta,
-    compra: esCompra
+    compra: conDetalle
       ? {
           cantidad: Number(t.cantidad),
           unidad: t.unidad_medida as string,

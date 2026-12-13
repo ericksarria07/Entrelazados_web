@@ -903,7 +903,7 @@ paths:
       description: Subastas ganadas o vendidas y compras directas, primero las abiertas. Sin `pagina`, los últimos 50; con `pagina`, una página.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       parameters:
-        - { name: origen, in: query, description: "Solo los tratos de una subasta (`Subasta`) o de una compra directa (`Oferta`)", schema: { type: string, enum: [Subasta, Oferta] } }
+        - { name: origen, in: query, description: "Solo los tratos de una subasta (`Subasta`), de una compra directa (`Oferta`) o de un pedido de cotización (`Cotizacion`)", schema: { type: string, enum: [Subasta, Oferta, Cotizacion] } }
         - $ref: "#/components/parameters/Pagina"
         - { name: porPagina, in: query, description: "Máximo 20 (por defecto 6)", schema: { type: integer, maximum: 20 } }
       responses:
@@ -1805,6 +1805,44 @@ paths:
         "404": { description: No existe }
         "409": { description: Ya no recibe cotizaciones (vencido, cancelado o elegido) }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/pedidos/{id}/elegir:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Pedidos de cotización]
+      summary: Elegir una cotización
+      description: "Solo quien pidió, con el pedido abierto o ya vencido (el plazo es para recibir precios, no para elegir). Crea el trato (`origen` Cotizacion) ya en proceso con la cantidad y el precio cotizados, deja un mensaje en el chat y avisa al elegido; a los demás, después de responder."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cotizacionId]
+              properties:
+                cotizacionId: { type: integer }
+      responses:
+        "201":
+          description: Elegida; trato creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  cotizacionId: { type: integer }
+                  tratoId: { type: integer }
+                  precio: { type: number }
+                  total: { type: number }
+                  proveedor: { type: string }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Hay un bloqueo de por medio }
+        "404": { description: El pedido no es tuyo o la cotización no es de ese pedido }
+        "409": { description: "Cancelado, ya elegido o el proveedor ya no está activo" }
 
   /api/seguimientos:
     get:
@@ -2751,7 +2789,7 @@ components:
       type: object
       properties:
         id: { type: integer }
-        origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto] }
+        origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto, Cotizacion] }
         origenId: { type: integer }
         cantidad: { type: [number, "null"], description: Solo en las compras directas }
         unidad: { type: [string, "null"] }
@@ -2792,6 +2830,7 @@ components:
         fechaLimite: { type: string, format: date-time }
         creadoEn: { type: string, format: date-time }
         estado: { type: string, enum: [Abierto, Cerrado, Cancelado, Elegido], description: Solo para quien pidió }
+        tratoId: { type: [integer, "null"], description: "Solo para quien pidió: el trato creado al elegir" }
         cotizaciones:
           description: "Para quien pidió, la lista (de la más barata a la más cara); para un proveedor, cuántas hay"
           oneOf:
@@ -2952,7 +2991,7 @@ components:
               id: { type: integer }
               fecha: { type: string, format: date-time }
               lote: { type: string }
-              origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto] }
+              origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto, Cotizacion] }
               monto: { type: number }
               estado: { type: string }
               proveedor: { type: string }

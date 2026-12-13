@@ -19,7 +19,7 @@ export const GET = ruta(async (req) => {
   const query = new URL(req.url).searchParams;
   const pag = leerPaginacion(query, 6, 20);
   const yo = usuario.id;
-  const origen = ["Subasta", "Oferta"].find((o) => o === query.get("origen"));
+  const origen = ["Subasta", "Oferta", "Cotizacion"].find((o) => o === query.get("origen"));
   const where = `WHERE (t.proveedor_id = $1 OR t.emprendedor_id = $1)${origen ? ` AND t.tipo_origen = '${origen}'` : ""}`;
   const pool = obtenerPool();
   const { rows } = await pool.query(

@@ -36,6 +36,8 @@ export const TIPOS: Record<string, string> = {
   PedidoNuevo: "Piden una cotización",
   CotizacionRecibida: "Recibiste una cotización",
   PedidoCerrado: "Un pedido de cotización terminó",
+  CotizacionElegida: "Eligieron tu cotización",
+  CotizacionNoElegida: "Eligieron otra cotización",
   DenunciaRecibida: "Hay una denuncia nueva",
   DenunciaRevisada: "Revisamos tu denuncia",
   VerificacionSolicitada: "Un proveedor pidió la verificación",

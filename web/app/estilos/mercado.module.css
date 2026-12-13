@@ -1480,3 +1480,31 @@
 :global(html[data-tema="oscuro"]) .pagina :global(.mi-cotizacion) {
     color: #8fd19e;
 }
+
+/* Elegir una cotización */
+.pagina :global(.lista-cotizaciones li.elegida) {
+    border-color: #2f8a4a;
+    background: #f1faf3;
+}
+
+.pagina :global(.lista-cotizaciones li.no-elegida) {
+    border-style: dashed;
+    border-color: var(--border-color);
+}
+
+.pagina :global(.badge-elegida) {
+    background-color: #dcf3e2;
+    color: #1d6b34;
+    border: 1px solid #b6e2c2;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.lista-cotizaciones li.elegida) {
+    border-color: #2a5a36;
+    background: #142a1a;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.badge-elegida) {
+    background-color: #17351f;
+    color: #8fd19e;
+    border-color: #2a5a36;
+}
