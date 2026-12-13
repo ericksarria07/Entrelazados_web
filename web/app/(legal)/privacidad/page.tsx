@@ -52,6 +52,15 @@ export default function PaginaPrivacidad() {
           perfil o los últimos 30 mensajes de la conversación). Sirven para moderar el sitio y hacer cumplir el bloqueo.
         </li>
         <li>
+          <strong>Si suspendemos tu cuenta:</strong> el motivo, desde cuándo y hasta cuándo. Te lo mostramos al entrar y te llega por correo. Lo borramos
+          cuando la cuenta vuelve a estar activa.
+        </li>
+        <li>
+          <strong>Lo que hace la administración sobre tu cuenta:</strong> cuando un administrador cambia el estado de tu cuenta, corrige tu correo,
+          revisa tu verificación, abre las fotos de tus documentos o retira una publicación tuya, queda registrado qué hizo, cuándo, quién lo hizo y desde
+          qué dirección IP. Sirve para revisar que el acceso de administración se use bien.
+        </li>
+        <li>
           <strong>Datos técnicos:</strong> tu dirección IP, para frenar abusos, y datos de visitas y velocidad de las páginas, para mejorar el sitio.
         </li>
         <li>
@@ -80,7 +89,7 @@ export default function PaginaPrivacidad() {
         <li>
           <strong>Quienes administran el sitio:</strong> los datos de las cuentas y los tratos, para dar soporte y moderar. No leen tus mensajes ni ven
           tus fotos del chat, salvo cuando alguien de la conversación la denuncia: entonces ven sus últimos 30 mensajes, con sus fotos, tuyos y de la otra
-          persona. Ven también los documentos que mandes para la verificación, solo para revisarla.
+          persona. Ven también los documentos que mandes para la verificación, solo para revisarla. Lo que hacen sobre tu cuenta queda registrado.
         </li>
         <li>
           <strong>Nadie más sabe</strong> que denunciaste o bloqueaste a alguien: la otra persona no recibe aviso.
@@ -125,6 +134,9 @@ export default function PaginaPrivacidad() {
         denunciado y lo que nos contaste; queda solo el registro de que hubo una denuncia y cómo se cerró. Los bloqueos duran hasta que los quites o
         elimines tu cuenta.
       </p>
+      <p>
+        El registro de lo que hace la administración se guarda 2 años, aunque elimines tu cuenta, para poder responder a un reclamo; después se borra.
+      </p>
       <p>Las copias de seguridad y los registros técnicos de nuestros proveedores pueden tardar un tiempo más en borrarse.</p>
 
       <h2 id="cookies">6. Cookies y lo que guarda tu navegador</h2>
@@ -152,7 +164,7 @@ export default function PaginaPrivacidad() {
       <p>La Ley 787 te permite saber qué datos tuyos tenemos, corregirlos, pedir que los borremos y retirar tu permiso. Puedes hacerlo así:</p>
       <ul>
         <li>
-          <strong>Ver y descargar:</strong> en <Link href="/perfil">Mi Perfil</Link>, «Descargar mis datos».
+          <strong>Ver y descargar:</strong> en <Link href="/perfil">Mi Perfil</Link>, «Descargar mis datos». Incluye lo que hizo la administración sobre tu cuenta y cuándo.
         </li>
         <li>
           <strong>Corregir:</strong> en Mi Perfil, «Editar perfil». Para cambiar el correo, escríbenos.

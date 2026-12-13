@@ -3,6 +3,7 @@
 // Nunca lleva la contraseña ni los enlaces de un solo uso. De las otras personas solo va el
 // nombre, que ya se ve en el chat y en los tratos.
 // ==========================================================================
+import { textoAccion } from "@/lib/bitacora-reglas";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
 
@@ -121,5 +122,12 @@ export async function misDatos(usuarioId: number) {
     avisos: await lista(
       `SELECT titulo, mensaje, es_leida AS leido, fecha_creacion AS fecha FROM notificaciones WHERE usuario_id = $1 ORDER BY notificacion_id`
     ),
+    // Lo que hizo la administración sobre la cuenta (lib/bitacora.ts): qué y cuándo, sin quién.
+    // Las denuncias revisadas no van, porque dirían que alguien la denunció
+    accionesDeAdministracion: (
+      await lista(
+        `SELECT accion, creada_en AS fecha FROM bitacora_admin WHERE usuario_id = $1 AND accion <> 'denuncia_revisar' ORDER BY registro_id`
+      )
+    ).map((r) => ({ accion: textoAccion(r.accion), fecha: r.fecha })),
   };
 }

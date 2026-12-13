@@ -2420,6 +2420,32 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { description: Solo el administrador }
 
+  /api/admin/bitacora:
+    get:
+      tags: [Administración]
+      summary: Bitácora de administración
+      description: |
+        Lo que hizo cada administrador, el más reciente primero. Cada acción del panel que cambia algo (estado, correo,
+        insignia, dos pasos y eliminación de cuentas; revisión de verificaciones y denuncias; retirar publicaciones;
+        crear categorías; resolver errores; cerrar subastas) y cada vez que se abre una foto de verificación deja un
+        registro en la misma transacción que la acción. `detalle` lleva lo de antes y lo que quedó, sin contraseñas ni
+        documentos. Se borra a los 2 años. Las fechas se filtran en hora de Nicaragua. `porPagina` llega hasta 5000
+        (descarga en Excel).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 20 } }
+        - { name: admin, in: query, description: ID del administrador, schema: { type: integer } }
+        - { name: accion, in: query, schema: { type: string, enum: [usuario_estado, usuario_eliminar, usuario_correo, usuario_confirmar_correo, usuario_quitar_dos_pasos, usuario_insignia, verificacion_revisar, verificacion_ver_foto, oferta_eliminar, categoria_crear, denuncia_revisar, error_resolver, subastas_cerrar] } }
+        - { name: usuario, in: query, description: ID de la cuenta afectada, schema: { type: integer } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: "{ datos: [{ id, fecha, adminId, admin, accion, texto, objetivo, objetivoId, usuarioId, usuario, detalle, ip }], total, pagina, porPagina, paginas, acciones, admins }" }
+        "400": { description: Un filtro mal escrito }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
   /api/admin/errores/{id}/resuelto:
     parameters:
       - $ref: "#/components/parameters/Id"

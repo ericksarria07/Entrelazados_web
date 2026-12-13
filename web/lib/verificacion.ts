@@ -17,6 +17,7 @@
 // ==========================================================================
 import type { PoolClient } from "pg";
 import { borrarPrivados, guardarPrivado, leerPrivado } from "@/lib/archivos-privados";
+import { type Autor, registrar } from "@/lib/bitacora";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import type { Foto } from "@/lib/fotos";
 import { ErrorHttp } from "@/lib/http";
@@ -181,7 +182,7 @@ export async function listarVerificaciones(estado: string | null, p: Paginacion)
 }
 
 export async function revisarVerificacion(
-  adminId: number,
+  autor: Autor,
   usuarioId: number,
   cuerpo: { aprobar?: unknown; motivo?: unknown },
   urlBase: string | null
@@ -193,15 +194,19 @@ export async function revisarVerificacion(
     if ("error" in leido) throw new ErrorHttp(400, leido.error, { campo: "motivo" });
     motivo = leido.motivo;
   }
-  if (usuarioId === adminId) throw new ErrorHttp(400, "No puedes revisar tu propia verificación.");
-  const { rowCount } = await obtenerPool().query(
-    `UPDATE verificaciones_antifraude
-     SET estado_final = $2, motivo_rechazo = $3, revisada_en = now(), revisada_por = $4, fecha_actualizacion = now()
-     WHERE usuario_id = $1 AND estado_final = 'Pendiente' AND enviada_en IS NOT NULL
-       AND EXISTS (SELECT 1 FROM usuarios u WHERE u.usuario_id = $1 AND u.eliminada_en IS NULL)`,
-    [usuarioId, cuerpo.aprobar ? "Verificado" : "Rechazado", motivo, adminId]
-  );
-  if (!rowCount) throw new ErrorHttp(409, "Esa verificación ya no está esperando revisión.");
+  if (usuarioId === autor.adminId) throw new ErrorHttp(400, "No puedes revisar tu propia verificación.");
+  const estado = cuerpo.aprobar ? "Verificado" : "Rechazado";
+  await enTransaccion(async (c) => {
+    const { rowCount } = await c.query(
+      `UPDATE verificaciones_antifraude
+       SET estado_final = $2, motivo_rechazo = $3, revisada_en = now(), revisada_por = $4, fecha_actualizacion = now()
+       WHERE usuario_id = $1 AND estado_final = 'Pendiente' AND enviada_en IS NOT NULL
+         AND EXISTS (SELECT 1 FROM usuarios u WHERE u.usuario_id = $1 AND u.eliminada_en IS NULL)`,
+      [usuarioId, estado, motivo, autor.adminId]
+    );
+    if (!rowCount) throw new ErrorHttp(409, "Esa verificación ya no está esperando revisión.");
+    await registrar(c, autor, { accion: "verificacion_revisar", objetivo: "Usuario", objetivoId: usuarioId, usuarioId, detalle: { resultado: estado, motivo } });
+  });
 
   const mensaje = cuerpo.aprobar
     ? "Revisamos tus documentos: tu cuenta ya tiene la insignia «Verificado» y se ve en tus publicaciones."
