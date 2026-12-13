@@ -1,0 +1,4 @@
+ALTER TABLE "tratos_cerrados" ADD COLUMN "completado_por" integer;--> statement-breakpoint
+ALTER TABLE "tratos_cerrados" ADD COLUMN "completado_pedido_en" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "tratos_cerrados" ADD CONSTRAINT "tratos_cerrados_completado_por_usuarios_usuario_id_fk" FOREIGN KEY ("completado_por") REFERENCES "public"."usuarios"("usuario_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_tratos_completado_pedido" ON "tratos_cerrados" USING btree ("completado_pedido_en") WHERE "tratos_cerrados"."completado_pedido_en" IS NOT NULL;

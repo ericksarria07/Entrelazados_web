@@ -104,6 +104,7 @@ export async function pedirTexto({
   etiqueta,
   valor,
   largo,
+  minimo,
   unaLinea,
   ...v
 }: {
@@ -112,12 +113,13 @@ export async function pedirTexto({
   etiqueta: string;
   valor?: string;
   largo?: number;
+  minimo?: number;
   unaLinea?: boolean;
   aceptar: string;
   cancelar?: string;
   peligro?: boolean;
 }): Promise<string | null> {
-  const r = await abrir({ cancelar: "Cancelar", ...v, campo: { etiqueta, valor, largo, unaLinea } });
+  const r = await abrir({ cancelar: "Cancelar", ...v, campo: { etiqueta, valor, largo, minimo, unaLinea } });
   return r ? r.texto.trim() : null;
 }
 

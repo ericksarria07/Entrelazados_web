@@ -70,6 +70,7 @@ export default async function correr(ctx) {
     check('…y también a quien vende', (await eliminar(prov)).data.tratos === 1);
     await api('PUT', `/api/tratos/${tratoId}/estado`, { token: prov.token, body: { estado: 'EnProceso' } });
     await api('PUT', `/api/tratos/${tratoId}/estado`, { token: ana.token, body: { estado: 'Completado' } });
+    await api('PUT', `/api/tratos/${tratoId}/estado`, { token: prov.token, body: { estado: 'Completado' } }); // lo confirma la otra parte
     await api('POST', `/api/tratos/${tratoId}/calificacion`, { token: ana.token, body: { puntuacion: 4, comentario: 'Buen cuero' } });
     await pujar(ana, subasta, 150);
     r = await eliminar(ana);
@@ -124,6 +125,7 @@ export default async function correr(ctx) {
     await api('POST', '/api/admin/subastas/cerrar-vencidas', { token: ctx.admin.token });
     const [{ TratoID: ganado }] = await q(`SELECT trato_id FROM tratos_cerrados WHERE tipo_origen = 'Subasta' AND origen_id = $1`, [subasta]);
     await api('PUT', `/api/tratos/${ganado}/estado`, { token: beto.token, body: { estado: 'Completado' } });
+    await api('PUT', `/api/tratos/${ganado}/estado`, { token: prov.token, body: { estado: 'Completado' } });
     await publicar('Otro lote sin pujas');
     r = await eliminar(prov);
     check('Con todo terminado, el proveedor se elimina', r.status === 200, JSON.stringify(r));

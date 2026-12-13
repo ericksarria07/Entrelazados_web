@@ -10,7 +10,10 @@
 //       └─────────────┴──► Cancelado
 //
 // (también se puede pasar de Pendiente a Completado). Completado y Cancelado son
-// finales. En una compra directa, solo el proveedor la acepta (tratos-estados.ts). La otra parte recibe un mensaje automático en el chat, una notificación
+// finales. COMPLETAR lo confirman las dos partes: la primera que pulsa «Completado» lo pide
+// (completado_por, completado_pedido_en; el estado no cambia) y la otra lo confirma o avisa que
+// falta algo (faltaAlgo). Si no responde en 7 días, la corrida de cada hora lo completa
+// (completarTratosSinRespuesta). En una compra directa, solo el proveedor la acepta (tratos-estados.ts). La otra parte recibe un mensaje automático en el chat, una notificación
 // en la campana y un correo.
 //
 // CALIFICACIONES: con el trato Completado, cada parte califica a la otra una sola
@@ -29,7 +32,7 @@ import { PRECIO_MAXIMO } from "@/lib/ofertas-reglas";
 import { cordobas } from "@/lib/utilidades";
 
 // La máquina de estados y el nombre del lote viven en tratos-estados.ts (pruebas unitarias)
-import { ESTADOS_ORIGEN, type Estado, impedimentoCompra, loteDelTrato } from "@/lib/tratos-estados";
+import { DIAS_CONFIRMAR, ESTADOS_ORIGEN, type Estado, impedimentoCompra, leerFaltaAlgo, loteDelTrato, pasoCompletar } from "@/lib/tratos-estados";
 export { ESTADOS_ORIGEN, loteDelTrato };
 
 const ETIQUETAS: Record<string, string> = {
@@ -62,7 +65,15 @@ function respuestaASolicitud(trato: FilaTrato, usuarioId: number, estado: Estado
     : { etiqueta: "retirada", chat: "❌ [Aviso automático de EntreLazados] Retiré mi solicitud de compra de", frase: "retiró su solicitud de compra." };
 }
 
-function textoDelChat(estado: Estado, lote: string, motivo: string) {
+const MENSAJE_PEDIDO = `La otra parte marcó el trato como completado. Confírmalo en tu dashboard o avisa si falta algo; si no respondes en ${DIAS_CONFIRMAR} días, se completa solo.`;
+
+function textoDelChat(estado: Estado, lote: string, motivo: string, paso: "pedir" | "confirmar" | null = null) {
+  if (paso === "pedir") {
+    return `✅ [Aviso automático de EntreLazados] Marqué el trato «${lote}» como completado. Confírmalo en tu dashboard o avísame si falta algo (si no, se completa solo en ${DIAS_CONFIRMAR} días).`;
+  }
+  if (paso === "confirmar") {
+    return `✅ [Aviso automático de EntreLazados] Confirmé que el trato «${lote}» está COMPLETADO. ¡Gracias por cerrar el trato en EntreLazados!`;
+  }
   if (estado === "EnProceso") {
     return `🚚 [Aviso automático de EntreLazados] Marqué el trato «${lote}» como EN PROCESO: ya acordamos el pago y la entrega.`;
   }
@@ -83,6 +94,7 @@ type FilaTrato = {
   precio_propuesto?: string | null;
   propuesto_por?: number | null;
   rondas?: number;
+  completado_por?: number | null;
 };
 
 // Se aceptó una propuesta de precio (lib/negociacion.ts): el precio por unidad y el total acordados
@@ -102,7 +114,7 @@ export async function cambiarEstado(
 
   if (aceptarPropuesta && estado !== "EnProceso") throw new ErrorHttp(400, "Aceptar una propuesta deja el trato en proceso.");
 
-  const { trato, contraparteId, acuerdo } = await enTransaccion(async (c) => {
+  const { trato, contraparteId, acuerdo, paso } = await enTransaccion(async (c) => {
     // En una compra directa se bloquea primero la publicación, en el mismo orden que al pedir la
     // compra y al eliminar la cuenta: aceptar o cancelar cambia su cantidad disponible
     const {
@@ -125,7 +137,7 @@ export async function cambiarEstado(
       rows: [trato],
     } = await c.query<FilaTrato>(
       `SELECT trato_id, proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, estado_trato, cantidad,
-              precio_propuesto, propuesto_por, rondas
+              precio_propuesto, propuesto_por, rondas, completado_por
        FROM tratos_cerrados
        WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2)
        FOR UPDATE`,
@@ -163,6 +175,13 @@ export async function cambiarEstado(
         throw new ErrorHttp(409, "Primero responde la propuesta de precio: acéptala, recházala o contraoferta.");
       }
     }
+    // Completar: la primera parte lo pide y la segunda lo confirma
+    let paso: "pedir" | "confirmar" | null = null;
+    if (estado === "Completado") {
+      const r = pasoCompletar(trato.completado_por, usuarioId);
+      if (typeof r === "object") throw new ErrorHttp(409, r.error);
+      paso = r;
+    }
     // Cantidad disponible: baja al aceptar la solicitud y vuelve si se cancela después de aceptarla
     if (oferta && oferta.cantidad_disponible !== null && trato.cantidad) {
       const disponible = Number(oferta.cantidad_disponible);
@@ -179,7 +198,15 @@ export async function cambiarEstado(
         await c.query("UPDATE ofertas SET cantidad_disponible = cantidad_disponible + $1 WHERE oferta_id = $2", [pedida, origen.origen_id]);
       }
     }
-    await c.query("UPDATE tratos_cerrados SET estado_trato = $1 WHERE trato_id = $2", [estado, tratoId]);
+    if (paso === "pedir") {
+      await c.query("UPDATE tratos_cerrados SET completado_por = $1, completado_pedido_en = now() WHERE trato_id = $2", [usuarioId, tratoId]);
+    } else {
+      // Cualquier otro cambio (confirmar, en proceso, cancelar) borra la petición de completar
+      await c.query("UPDATE tratos_cerrados SET estado_trato = $1, completado_por = NULL, completado_pedido_en = NULL WHERE trato_id = $2", [
+        estado,
+        tratoId,
+      ]);
+    }
     if (acuerdo) {
       await c.query(
         `UPDATE tratos_cerrados SET precio_unitario = $1, monto_total = $2, precio_propuesto = NULL, propuesto_por = NULL WHERE trato_id = $3`,
@@ -199,15 +226,15 @@ export async function cambiarEstado(
             "El trato queda en proceso: acordemos el pago y la entrega."
         : solicitud
           ? `${solicitud.chat} «${lote}».` + (motivoLimpio ? ` Motivo: ${motivoLimpio}` : "")
-          : textoDelChat(estado, lote, motivoLimpio),
+          : textoDelChat(estado, lote, motivoLimpio, paso),
     ]);
-    return { trato, contraparteId, acuerdo };
+    return { trato, contraparteId, acuerdo, paso };
   });
 
   // El correo va después de responder: si falla, el cambio igual queda hecho
   if (correoConfigurado()) {
     after(() =>
-      avisarPorCorreo({ trato, usuarioId, contraparteId, estado, motivo: motivoLimpio, acuerdo }, urlBase).catch((err) =>
+      avisarPorCorreo({ trato, usuarioId, contraparteId, estado, motivo: motivoLimpio, acuerdo, paso }, urlBase).catch((err) =>
         console.error("⚠️ Aviso de trato no enviado:", err.message)
       )
     );
@@ -226,12 +253,14 @@ export async function cambiarEstado(
           ? `Precio aceptado: «${lote}»`
           : solicitud
             ? `Solicitud ${solicitud.etiqueta}: «${lote}»`
-            : `Trato «${lote}»: ${ETIQUETAS[estado]}`,
+            : paso === "pedir"
+              ? `Confirma el trato «${lote}»`
+              : `Trato «${lote}»: ${ETIQUETAS[estado]}`,
         mensaje: acuerdo
           ? `La otra parte aceptó ${cordobas(acuerdo.precio)} c/u (total ${cordobas(acuerdo.total)}). El trato queda en proceso.`
-          : solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : {
+          : solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : paso === "pedir" ? MENSAJE_PEDIDO : {
           EnProceso: "La otra parte marcó el trato como en proceso: ya acordaron el pago y la entrega.",
-          Completado: "La otra parte marcó el trato como completado. Ya puedes calificarla.",
+          Completado: "La otra parte confirmó que el trato está completado. Ya puedes calificarla.",
           Cancelado: "La otra parte canceló el trato." + conMotivo,
         }[estado],
         enlace: "/dashboard",
@@ -239,7 +268,16 @@ export async function cambiarEstado(
     ],
     urlBase
   );
-  return { tratoId, estadoAnterior: trato.estado_trato, estado, contraparteId, solicitud: solicitud?.etiqueta ?? null, acuerdo };
+  return {
+    tratoId,
+    estadoAnterior: trato.estado_trato,
+    // Al pedirlo, el trato sigue como estaba hasta que la otra parte confirme
+    estado: paso === "pedir" ? trato.estado_trato : estado,
+    confirmacion: paso === "pedir" ? ("pedida" as const) : paso === "confirmar" ? ("confirmada" as const) : null,
+    contraparteId,
+    solicitud: solicitud?.etiqueta ?? null,
+    acuerdo,
+  };
 }
 
 async function avisarPorCorreo(
@@ -250,7 +288,8 @@ async function avisarPorCorreo(
     estado,
     motivo,
     acuerdo,
-  }: { trato: FilaTrato; usuarioId: number; contraparteId: number; estado: Estado; motivo: string; acuerdo: Acuerdo | null },
+    paso,
+  }: { trato: FilaTrato; usuarioId: number; contraparteId: number; estado: Estado; motivo: string; acuerdo: Acuerdo | null; paso: "pedir" | "confirmar" | null },
   urlBase: string | null
 ) {
   const { rows } = await obtenerPool().query<{ usuario_id: number; correo_electronico: string; nombre: string }>(
@@ -265,15 +304,24 @@ async function avisarPorCorreo(
   const lote = loteDelTrato(trato.descripcion_resumen);
   const nombre = quien?.nombre || (trato.proveedor_id === usuarioId ? "El proveedor" : "El comprador");
   const solicitud = respuestaASolicitud(trato, usuarioId, estado);
-  const etiqueta = acuerdo ? "Precio aceptado" : solicitud ? `Solicitud ${solicitud.etiqueta}` : `Trato ${ETIQUETAS[estado]}`;
+  const etiqueta = acuerdo
+    ? "Precio aceptado"
+    : solicitud
+      ? `Solicitud ${solicitud.etiqueta}`
+      : paso === "pedir"
+        ? "Confirma el trato"
+        : `Trato ${ETIQUETAS[estado]}`;
   const parrafos = acuerdo
     ? [
         `${nombre} aceptó ${cordobas(acuerdo.precio)} por unidad para «${lote}» (total ${cordobas(acuerdo.total)}).`,
         "El trato queda en proceso: acuerden el pago y la entrega por el chat.",
       ]
-    : solicitud ? [`Sobre «${lote}»: ${nombre} ${solicitud.frase}`, ...(motivo ? [`Motivo: ${motivo}`] : [])] : {
+    : solicitud ? [`Sobre «${lote}»: ${nombre} ${solicitud.frase}`, ...(motivo ? [`Motivo: ${motivo}`] : [])] : paso === "pedir" ? [
+        `${nombre} marcó el trato «${lote}» como completado.`,
+        `Confírmalo en Mis tratos, o avisa con «Falta algo» si todavía falta entregar o pagar. Si no respondes en ${DIAS_CONFIRMAR} días, se completa solo.`,
+      ] : {
     EnProceso: [`${nombre} marcó el trato «${lote}» como en proceso: ya acordaron el pago y la entrega.`],
-    Completado: [`${nombre} marcó el trato «${lote}» como completado.`, "Si todavía falta algo por entregar o pagar, escríbele por el chat."],
+    Completado: [`${nombre} confirmó que el trato «${lote}» está completado.`, "Ya pueden calificarse en Mis tratos."],
     Cancelado: [
       `${nombre} canceló el trato «${lote}».`,
       ...(motivo ? [`Motivo: ${motivo}`] : []),
@@ -286,6 +334,96 @@ async function avisarPorCorreo(
     parrafos,
     boton: urlBase ? { texto: "Ver mis tratos", enlace: `${urlBase}/dashboard` } : null,
   });
+}
+
+// «Falta algo»: quien no marcó el trato como completado lo rechaza con un motivo. La petición se
+// borra y el trato sigue abierto. Lanza ErrorHttp (400, 404 o 409).
+export async function faltaAlgo({ tratoId, usuarioId, motivo }: { tratoId: number; usuarioId: number; motivo: unknown }, urlBase: string | null) {
+  if (!Number.isInteger(tratoId) || tratoId <= 0) throw new ErrorHttp(404, NO_EXISTE);
+  const leido = leerFaltaAlgo(motivo);
+  if ("error" in leido) throw new ErrorHttp(400, leido.error, { campo: "motivo" });
+  const r = await enTransaccion(async (c) => {
+    const {
+      rows: [t],
+    } = await c.query<FilaTrato & { completado_pedido_en: Date | null }>(
+      `SELECT trato_id, proveedor_id, emprendedor_id, descripcion_resumen, estado_trato, completado_por, completado_pedido_en
+       FROM tratos_cerrados WHERE trato_id = $1 AND (proveedor_id = $2 OR emprendedor_id = $2) FOR UPDATE`,
+      [tratoId, usuarioId]
+    );
+    if (!t) throw new ErrorHttp(404, NO_EXISTE);
+    if (!t.completado_pedido_en || !["Pendiente", "EnProceso"].includes(t.estado_trato)) {
+      throw new ErrorHttp(409, "Nadie marcó este trato como completado: no hay nada que responder.");
+    }
+    if (t.completado_por === usuarioId) throw new ErrorHttp(409, "Lo marcaste tú: espera a que la otra parte responda.");
+    await c.query("UPDATE tratos_cerrados SET completado_por = NULL, completado_pedido_en = NULL WHERE trato_id = $1", [tratoId]);
+    const contraparteId = t.proveedor_id === usuarioId ? t.emprendedor_id : t.proveedor_id;
+    const lote = loteDelTrato(t.descripcion_resumen);
+    await c.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
+      usuarioId,
+      contraparteId,
+      `⚠️ [Aviso automático de EntreLazados] Todavía no doy por completado el trato «${lote}». Falta: ${leido.motivo}`,
+    ]);
+    return { contraparteId, lote };
+  });
+  for (const id of [r.contraparteId, usuarioId]) aUsuario(id, "chat:mensaje", { remitenteId: usuarioId, destinatarioId: r.contraparteId });
+  const mensaje = `La otra parte dice que todavía falta algo: ${leido.motivo}`;
+  await enviarNotificaciones(
+    [
+      {
+        usuarioId: r.contraparteId,
+        tipo: "TratoActualizado",
+        referenciaId: tratoId,
+        titulo: `Falta algo: «${r.lote}»`.slice(0, 120),
+        mensaje: mensaje.slice(0, 300),
+        enlace: "/dashboard",
+        correo: { asunto: `Falta algo en el trato «${r.lote}»`, titulo: "Todavía falta algo", parrafos: [mensaje, "El trato sigue abierto: hablen por el chat."], textoBoton: "Ver mis tratos" },
+      },
+    ],
+    urlBase
+  );
+  return { tratoId, contraparteId: r.contraparteId };
+}
+
+// La corrida de cada hora: completa los tratos que alguien marcó hace más de 7 días sin que la otra
+// parte respondiera. Deja el aviso en el chat y avisa a las dos partes.
+export async function completarTratosSinRespuesta(urlBase: string | null): Promise<number> {
+  const { rows } = await obtenerPool().query<{ trato_id: number; proveedor_id: number; emprendedor_id: number; descripcion_resumen: string; pidio: number | null }>(
+    `WITH vencidos AS (
+       SELECT trato_id, completado_por FROM tratos_cerrados
+       WHERE completado_pedido_en <= now() - make_interval(days => $1) AND estado_trato IN ('Pendiente', 'EnProceso')
+       FOR UPDATE SKIP LOCKED
+     )
+     UPDATE tratos_cerrados t SET estado_trato = 'Completado', completado_por = NULL, completado_pedido_en = NULL
+     FROM vencidos v WHERE t.trato_id = v.trato_id
+     RETURNING t.trato_id, t.proveedor_id, t.emprendedor_id, t.descripcion_resumen, v.completado_por AS pidio`,
+    [DIAS_CONFIRMAR]
+  );
+  if (!rows.length) return 0;
+  const pool = obtenerPool();
+  for (const t of rows) {
+    const lote = loteDelTrato(t.descripcion_resumen);
+    const remitente = t.pidio ?? t.proveedor_id;
+    const destinatario = remitente === t.proveedor_id ? t.emprendedor_id : t.proveedor_id;
+    await pool.query("INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) VALUES ($1, $2, $3)", [
+      remitente,
+      destinatario,
+      `✅ [Aviso automático de EntreLazados] El trato «${lote}» se completó solo: pasaron ${DIAS_CONFIRMAR} días sin respuesta. Ya pueden calificarse.`,
+    ]);
+  }
+  await enviarNotificaciones(
+    rows.flatMap((t) =>
+      [t.proveedor_id, t.emprendedor_id].map((usuarioId) => ({
+        usuarioId,
+        tipo: "TratoActualizado",
+        referenciaId: t.trato_id,
+        titulo: `Trato «${loteDelTrato(t.descripcion_resumen)}»: completado`.slice(0, 120),
+        mensaje: `Se completó solo: pasaron ${DIAS_CONFIRMAR} días desde que se marcó sin respuesta. Ya pueden calificarse.`,
+        enlace: "/dashboard",
+      }))
+    ),
+    urlBase
+  );
+  return rows.length;
 }
 
 // Califica a la otra parte de un trato completado. Lanza ErrorHttp (400, 404 o 409).

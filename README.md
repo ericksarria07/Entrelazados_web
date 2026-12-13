@@ -49,7 +49,7 @@ Cada subasta ganada y cada solicitud de compra es un trato que proveedor y compr
 
 `Pendiente` → `En proceso` (pago y entrega acordados) → `Completado`, o `Cancelado` (con motivo opcional) mientras no esté completado.
 
-Cualquiera de los dos puede cambiarlo; la otra parte recibe un aviso automático en el chat y un correo. Los tratos cancelados no cuentan en "subastas ganadas / vendidas".
+Cualquiera de los dos puede cambiarlo; la otra parte recibe un aviso automático en el chat y un correo. **Completar lo confirman los dos** (`lib/tratos.ts`, migración 0023): quien pulsa *Marcar completado* lo pide (el trato sigue en su estado, con «Esperando que <nombre> confirme») y la otra parte ve *Confirmar completado* y *Falta algo*. *Falta algo* pide qué falta (5 a 300 caracteres), lo deja en el chat y borra la petición (`POST /api/tratos/:id/falta-algo`). Si nadie responde en 7 días, la corrida de cada hora lo completa y avisa a los dos. Solo con el trato completado se puede calificar. Los tratos cancelados no cuentan en "subastas ganadas / vendidas".
 
 En una **compra directa**, `Pendiente` es una solicitud: solo el proveedor la acepta y no se puede completar (ni calificar) sin aceptarla. Hasta entonces no cuenta como venta ni tiene comprobante, porque este trae los datos de contacto. El trato guarda la cantidad, la unidad y el precio acordados, aunque después se edite la publicación.
 
@@ -534,7 +534,8 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | POST | `/api/chat/enviar` 🔒 | Enviar un mensaje (máximo 20 por minuto) |
 | POST | `/api/chat/ia` 🔒 | Preguntar a Kan (`mensajeUsuario` y, opcional, `historial` con los últimos mensajes) |
 | GET | `/api/tratos` 🔒 | Mis compras o ventas (primero las abiertas). `?origen=Subasta` u `Oferta`, `?pagina=&porPagina=` |
-| PUT | `/api/tratos/:id/estado` 🔒 | `{ estado: 'EnProceso' \| 'Completado' \| 'Cancelado', motivo? }` (solo las dos partes del trato) |
+| PUT | `/api/tratos/:id/estado` 🔒 | `{ estado: 'EnProceso' \| 'Completado' \| 'Cancelado', motivo? }` (solo las dos partes del trato). `Completado` la primera vez lo pide y la segunda, de la otra parte, lo confirma |
+| POST | `/api/tratos/:id/falta-algo` 🔒 | `{ motivo }`: responder a «completado» diciendo qué falta; el trato sigue abierto |
 | POST | `/api/tratos/:id/calificacion` 🔒 | `{ puntuacion: 1-5, comentario? }` una vez por persona, solo tratos completados |
 | GET | `/api/tratos/:id/comprobante` 🔒 | Datos del comprobante (las dos partes del trato o el admin) |
 | GET/POST/DELETE | `/api/favoritos`, `/api/favoritos/ids`, `/api/favoritos/:ofertaId` 🔒 | Publicaciones guardadas (`?pagina=&porPagina=`) |

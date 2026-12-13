@@ -129,6 +129,14 @@ export default async function correr(ctx) {
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Managua' });
     r = await A('GET', `/api/admin/bitacora?pagina=1&desde=${hoy}&hasta=${hoy}`);
     check('…hoy (hora de Nicaragua) incluye todo lo de esta sección', r.data.total >= 14, String(r.data.total));
+    // Un día es de medianoche a medianoche en Managua (UTC−6), sin importar la hora de la corrida
+    await q(`INSERT INTO bitacora_admin (admin_id, accion, objetivo_tipo, objetivo_id, creada_en) VALUES
+             ($1, 'categoria_crear', 'Categoria', 900001, '2026-01-10 23:30:00-06'), ($1, 'categoria_crear', 'Categoria', 900002, '2026-01-11 00:30:00-06'),
+             ($1, 'categoria_crear', 'Categoria', 900003, '2026-01-10 00:10:00-06')`, [admin.id]);
+    r = await A('GET', '/api/admin/bitacora?pagina=1&desde=2026-01-10&hasta=2026-01-10');
+    check('Las fechas son días de Nicaragua: entra de 00:10 a 23:30 de ese día y no la de 00:30 del siguiente',
+        r.status === 200 && r.data.datos.map((x) => x.objetivoId).sort().join() === '900001,900003', JSON.stringify(r.data.datos.map((x) => [x.objetivoId, x.fecha])));
+    await q(`DELETE FROM bitacora_admin WHERE objetivo_id IN (900001, 900002, 900003)`);
     check('Un filtro mal escrito → 400', (await A('GET', '/api/admin/bitacora?accion=borrar_todo')).status === 400 && (await A('GET', '/api/admin/bitacora?desde=ayer')).status === 400);
     r = await A('GET', '/api/admin/bitacora?pagina=2&porPagina=5');
     check('Paginada', r.status === 200 && r.data.pagina === 2 && r.data.datos.length === 5 && r.data.paginas >= 3);

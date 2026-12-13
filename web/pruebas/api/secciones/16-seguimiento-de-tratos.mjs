@@ -1,7 +1,7 @@
 // 17. Seguimiento de tratos
 // Portada de backend/pruebas/pruebas_api.js (Express + MySQL) a Next.js + Postgres.
 // Las llamadas a la API no cambian: el JSON que esperan es el contrato que usan las páginas.
-import { api, check, seccion, q } from '../contexto.mjs';
+import { B, api, check, seccion, q } from '../contexto.mjs';
 
 export default async function correr(ctx) {
     let r;
@@ -32,9 +32,27 @@ export default async function correr(ctx) {
     check('Marcarlo otra vez "En proceso" → 409', r.status === 409 && /ya está en proceso/.test(r.data.message), JSON.stringify(r));
     r = await api('GET', '/api/tratos', { token: ctx.p1.token });
     check('/api/tratos muestra el nuevo estado', r.data[0].estado === 'EnProceso');
+    // Completar lo confirman los dos: el proveedor lo pide y el comprador confirma o dice qué falta
+    const faltaAlgo = (sesion, id, motivo) => api('POST', `/api/tratos/${id}/falta-algo`, { token: sesion && sesion.token, body: { motivo } });
+    check('«Falta algo» sin que nadie lo haya marcado → 409', (await faltaAlgo(ctx.ganador, ctx.tratoId, 'Faltan dos pares')).status === 409);
     r = await cambiarTrato(ctx.p1, ctx.tratoId, 'Completado');
-    check('El proveedor lo marca "Completado"', r.status === 200 && await estadoTrato(ctx.tratoId) === 'Completado', JSON.stringify(r));
-    check('…y el comprador recibe el aviso', /COMPLETADO/.test(await ctx.ultimoMensaje(ctx.p1.id, ctx.ganador.id)));
+    check('El proveedor lo marca "Completado": queda pedido y el trato sigue en proceso', r.status === 200 && r.data.confirmacion === 'pedida' && r.data.estado === 'EnProceso' && /confirme/.test(r.data.message) && await estadoTrato(ctx.tratoId) === 'EnProceso', JSON.stringify(r));
+    check('…el comprador recibe el aviso en el chat para confirmarlo', /Confírmalo/.test(await ctx.ultimoMensaje(ctx.p1.id, ctx.ganador.id)));
+    r = await cambiarTrato(ctx.p1, ctx.tratoId, 'Completado');
+    check('…quien lo pidió no puede confirmarlo él mismo → 409', r.status === 409 && /otra parte/.test(r.data.message), JSON.stringify(r));
+    r = await api('GET', '/api/tratos', { token: ctx.ganador.token });
+    const pedido = r.data.find((t) => t.id === ctx.tratoId)?.confirmacion;
+    check('/api/tratos trae la confirmación pendiente y cuándo se completa solo', pedido && pedido.pedidaPorMi === false && new Date(pedido.seCompletaEl) - new Date(pedido.pedidaEn) === 7 * 86400000, JSON.stringify(pedido));
+    check('«Falta algo» de quien lo pidió → 409', (await faltaAlgo(ctx.p1, ctx.tratoId, 'Nada que ver')).status === 409);
+    check('«Falta algo» sin motivo → 400', (await faltaAlgo(ctx.ganador, ctx.tratoId, ' ')).status === 400);
+    check('«Falta algo» de alguien ajeno al trato → 404', (await faltaAlgo(ctx.perdedor, ctx.tratoId, 'Faltan dos pares')).status === 404);
+    r = await faltaAlgo(ctx.ganador, ctx.tratoId, 'Faltan dos pares de la suela');
+    const [{ cp }] = await q(`SELECT completado_por AS "cp" FROM tratos_cerrados WHERE trato_id = $1`, [ctx.tratoId]);
+    check('El comprador dice que falta algo: se borra la petición y el motivo va al chat', r.status === 200 && cp === null && await estadoTrato(ctx.tratoId) === 'EnProceso' && /Falta: Faltan dos pares de la suela/.test(await ctx.ultimoMensaje(ctx.ganador.id, ctx.p1.id)), JSON.stringify(r));
+    await cambiarTrato(ctx.p1, ctx.tratoId, 'Completado');
+    r = await cambiarTrato(ctx.ganador, ctx.tratoId, 'Completado');
+    check('El proveedor lo pide otra vez y el comprador lo confirma: queda Completado', r.status === 200 && r.data.confirmacion === 'confirmada' && await estadoTrato(ctx.tratoId) === 'Completado', JSON.stringify(r));
+    check('…y el proveedor recibe el aviso', /COMPLETADO/.test(await ctx.ultimoMensaje(ctx.ganador.id, ctx.p1.id)));
     r = await cambiarTrato(ctx.ganador, ctx.tratoId, 'Cancelado');
     check('Un trato completado ya no se puede cancelar → 409', r.status === 409 && /completado/.test(r.data.message) && await estadoTrato(ctx.tratoId) === 'Completado', JSON.stringify(r));
 
@@ -56,7 +74,18 @@ export default async function correr(ctx) {
     // Las dos partes pulsan a la vez
     const tratoDoble = (await q(`INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, monto_total, estado_trato)
         VALUES ($1, $2, 'Subasta', 'Subasta ganada: Lote Subasta: Cuero doble', 50, 'Pendiente') RETURNING trato_id`, [ctx.p2.id, ctx.ganador.id])).insertId;
+    await cambiarTrato(ctx.ganador, tratoDoble, 'Completado'); // el comprador lo pide
     const aLaVez = await Promise.all([cambiarTrato(ctx.p2, tratoDoble, 'Completado'), cambiarTrato(ctx.ganador, tratoDoble, 'Cancelado')]);
     const ganoQuien = aLaVez[0].status === 200 ? 'Completado' : 'Cancelado';
-    check('Proveedor completa y comprador cancela a la vez: solo uno gana y el otro recibe 409', aLaVez.filter(x => x.status === 200).length === 1 && aLaVez.filter(x => x.status === 409).length === 1 && await estadoTrato(tratoDoble) === ganoQuien, JSON.stringify(aLaVez.map(x => x.status)));
+    check('Proveedor confirma y comprador cancela a la vez: solo uno gana y el otro recibe 409', aLaVez.filter(x => x.status === 200).length === 1 && aLaVez.filter(x => x.status === 409).length === 1 && await estadoTrato(tratoDoble) === ganoQuien, JSON.stringify(aLaVez.map(x => x.status)));
+
+    // Nadie responde: la corrida de cada hora lo completa a los 7 días
+    const tratoSolo = (await q(`INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, monto_total, estado_trato, completado_por, completado_pedido_en)
+        VALUES ($1, $2, 'Subasta', 'Subasta ganada: Lote Subasta: Cuero olvidado', 80, 'EnProceso', $1, now() - interval '7 days 1 minute') RETURNING trato_id`, [ctx.p2.id, ctx.ganador.id])).insertId;
+    const tratoReciente = (await q(`INSERT INTO tratos_cerrados (proveedor_id, emprendedor_id, tipo_origen, descripcion_resumen, monto_total, estado_trato, completado_por, completado_pedido_en)
+        VALUES ($1, $2, 'Subasta', 'Subasta ganada: Lote Subasta: Cuero reciente', 80, 'EnProceso', $1, now() - interval '6 days') RETURNING trato_id`, [ctx.p2.id, ctx.ganador.id])).insertId;
+    const corrida = await fetch(B + '/api/cron/cerrar-subastas', { headers: { Authorization: 'Bearer secreto-cron-pruebas' } }).then((x) => x.json());
+    check('Sin respuesta en 7 días, la corrida de cada hora lo completa', corrida.tratosCompletados >= 1 && await estadoTrato(tratoSolo) === 'Completado' && /se completó solo/.test(await ctx.ultimoMensaje(ctx.p2.id, ctx.ganador.id)), JSON.stringify(corrida));
+    check('…y deja en paz el que se pidió hace menos', await estadoTrato(tratoReciente) === 'EnProceso');
+    await cambiarTrato(ctx.p2, tratoReciente, 'Cancelado');
 }

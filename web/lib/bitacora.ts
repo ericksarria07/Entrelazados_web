@@ -52,8 +52,10 @@ export async function listarBitacora(f: Filtros, p: Paginacion) {
   if (f.adminId) condiciones.push(`b.admin_id = ${v(f.adminId)}`);
   if (f.accion) condiciones.push(`b.accion = ${v(f.accion)}`);
   if (f.usuarioId) condiciones.push(`b.usuario_id = ${v(f.usuarioId)}`);
-  if (f.desde) condiciones.push(`b.creada_en >= (${v(f.desde)}::date AT TIME ZONE 'America/Managua')`);
-  if (f.hasta) condiciones.push(`b.creada_en < ((${v(f.hasta)}::date + 1) AT TIME ZONE 'America/Managua')`);
+  // ::timestamp (sin zona) y después AT TIME ZONE: la medianoche de ese día en Managua. Sin el cast,
+  // Postgres toma la fecha como medianoche UTC y el día queda corrido 6 horas
+  if (f.desde) condiciones.push(`b.creada_en >= (${v(f.desde)}::date::timestamp AT TIME ZONE 'America/Managua')`);
+  if (f.hasta) condiciones.push(`b.creada_en < ((${v(f.hasta)}::date + 1)::timestamp AT TIME ZONE 'America/Managua')`);
   const where = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
   const filtro = [...params];
   const pool = obtenerPool();

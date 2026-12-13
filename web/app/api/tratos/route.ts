@@ -10,6 +10,7 @@ import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { obtenerPool } from "@/lib/db";
 import { json, ruta } from "@/lib/http";
 import { exigirSesion } from "@/lib/sesion";
+import { seCompletaEl } from "@/lib/tratos-estados";
 import { leerPaginacion, respuestaPaginada } from "@/lib/utilidades";
 
 export const GET = ruta(async (req) => {
@@ -28,6 +29,7 @@ export const GET = ruta(async (req) => {
             t.cantidad, t.unidad_medida AS unidad, t.estado_trato AS estado, t.fecha_cierre AS fecha,
             t.precio_unitario AS "precioUnitario", t.precio_lista AS "precioLista",
             t.precio_propuesto AS "precioPropuesto", (t.propuesto_por = $1) AS "propuestaMia", t.rondas,
+            t.completado_pedido_en AS "completadoPedidoEn", (t.completado_por = $1) AS "completadoPorMi",
             (t.proveedor_id = $1) AS "soyProveedor",
             CASE WHEN t.proveedor_id = $1 THEN t.emprendedor_id ELSE t.proveedor_id END AS "contraparteId",
             COALESCE(p.nombre_razon_social, 'Usuario') AS contraparte,
@@ -54,7 +56,7 @@ export const GET = ruta(async (req) => {
     [yo, pag ? pag.porPagina : 50, pag ? pag.offset : 0]
   );
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-  const lista = rows.map(({ precioPropuesto, propuestaMia, rondas, ...t }) => ({
+  const lista = rows.map(({ precioPropuesto, propuestaMia, rondas, completadoPedidoEn, completadoPorMi, ...t }) => ({
     ...t,
     monto: Number(t.monto),
     cantidad: num(t.cantidad),
@@ -62,6 +64,8 @@ export const GET = ruta(async (req) => {
     precioLista: num(t.precioLista),
     soyProveedor: !!t.soyProveedor,
     propuesta: precioPropuesto === null ? null : { precio: Number(precioPropuesto), deMi: !!propuestaMia, rondas: Number(rondas) },
+    // Alguien lo marcó como completado y falta que la otra parte lo confirme
+    confirmacion: completadoPedidoEn ? { pedidaPorMi: !!completadoPorMi, pedidaEn: completadoPedidoEn, seCompletaEl: seCompletaEl(completadoPedidoEn) } : null,
   }));
   if (!pag) return json(lista);
   const {

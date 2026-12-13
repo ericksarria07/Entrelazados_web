@@ -926,7 +926,7 @@ paths:
     put:
       tags: [Tratos]
       summary: Cambiar el estado de un trato
-      description: "Pendiente → EnProceso → Completado; se puede cancelar mientras no esté terminado. En una compra directa, solo el proveedor la pasa a EnProceso y no se completa sin aceptarla. La otra parte recibe un aviso."
+      description: "Pendiente → EnProceso → Completado; se puede cancelar mientras no esté terminado. En una compra directa, solo el proveedor la pasa a EnProceso y no se completa sin aceptarla. **Completado lo confirman los dos**: la primera parte que lo manda lo pide (`confirmacion: pedida`; el estado no cambia) y la otra lo confirma mandando también `Completado` (`confirmacion: confirmada`) o responde con `/falta-algo`. Si no responde en 7 días, la corrida de cada hora lo completa. Cualquier otro cambio borra la petición. La otra parte recibe un aviso."
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -949,12 +949,37 @@ paths:
                   message: { type: string }
                   tratoId: { type: integer }
                   estadoAnterior: { type: string }
-                  estado: { type: string }
+                  estado: { type: string, description: "El estado que quedó (al pedir completar, el mismo de antes)" }
+                  confirmacion: { type: [string, "null"], enum: [pedida, confirmada, null] }
                   contraparteId: { type: integer }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "404": { description: No existe o no participas }
-        "409": { description: "Ya está en ese estado, ya terminó, el proveedor no ha aceptado la solicitud o hay una propuesta de precio sin responder" }
+        "409": { description: "Ya está en ese estado, ya terminó, el proveedor no ha aceptado la solicitud, hay una propuesta de precio sin responder o ya pediste completarlo y falta la otra parte" }
+
+  /api/tratos/{id}/falta-algo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Tratos]
+      summary: Decir que todavía falta algo
+      description: "La otra parte marcó el trato como completado y quien responde dice qué falta. Se borra la petición, el motivo queda en el chat y en un aviso, y el trato sigue abierto."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200": { description: Avisado }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas }
+        "409": { description: "Nadie lo marcó como completado, o lo marcaste tú" }
 
   /api/tratos/{id}/propuesta:
     parameters:
@@ -2857,6 +2882,13 @@ components:
             precio: { type: number }
             deMi: { type: boolean, description: "true si la hice yo (le toca responder a la otra parte)" }
             rondas: { type: integer, description: "Cuántas propuestas van (máximo 3)" }
+        confirmacion:
+          type: [object, "null"]
+          description: "Alguien marcó el trato como completado y falta que la otra parte lo confirme"
+          properties:
+            pedidaPorMi: { type: boolean }
+            pedidaEn: { type: string, format: date-time }
+            seCompletaEl: { type: string, format: date-time, description: "Si nadie responde, la corrida de cada hora lo completa ese día" }
 
     PedidoCotizacion:
       type: object
