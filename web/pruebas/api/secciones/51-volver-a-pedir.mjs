@@ -25,6 +25,7 @@ export default async function correr(ctx) {
     check('Una solicitud pendiente no ofrece volver a pedir', (await delTrato(comp, tratoId))?.volverAPedir === null);
     await estado(prov, tratoId, 'EnProceso');
     await estado(comp, tratoId, 'Completado');
+    await estado(prov, tratoId, 'Completado'); // lo confirma la otra parte
     let t = await delTrato(comp, tratoId);
     check('Compra completada: se puede volver a pedir, con su publicación y cantidad', t?.volverAPedir === 'si' && t.origenId === ofertaId && t.cantidad === 4, JSON.stringify(t));
     check('…el proveedor no ve esa opción', (await delTrato(prov, tratoId))?.volverAPedir === null);

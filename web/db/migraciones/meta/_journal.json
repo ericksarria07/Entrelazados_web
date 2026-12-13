@@ -162,6 +162,13 @@
       "when": 1797174957205,
       "tag": "0022_bitacora_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797185002623,
+      "tag": "0023_confirmar_completado",
+      "breakpoints": true
     }
   ]
 }

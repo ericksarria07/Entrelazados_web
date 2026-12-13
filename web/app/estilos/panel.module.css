@@ -386,7 +386,8 @@
 }
 
 /* Negociar el precio: la propuesta que espera respuesta */
-.pagina :global(.trato-info .trato-propuesta) {
+.pagina :global(.trato-info .trato-propuesta),
+.pagina :global(.trato-info .trato-confirmacion) {
     display: block;
     margin-top: 4px;
     font-weight: 700;

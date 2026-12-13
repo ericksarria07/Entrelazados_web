@@ -465,12 +465,24 @@ try {
         return (await trato.innerText()).replace(/\s+/g, ' ').slice(0, 160);
     });
 
-    await paso('Proveedor', 'Completar el trato', 'El proveedor marca el trato como completado desde su dashboard.', async (pg, p) => {
+    await paso('Proveedor', 'Completar el trato', 'El proveedor marca el trato como completado: falta que el ganador lo confirme.', async (pg, p) => {
         await ir(pg, '/dashboard');
         await pg.waitForTimeout(2500);
         await pg.locator('.trato-acciones button:has-text("ompletado")').first().click();
+        await pg.click('dialog.ventana-aviso button[type="submit"]');
         await pg.waitForTimeout(3000);
-        return (p.dialogos.join(' ') || 'Completado').slice(0, 120);
+        return ((await pg.locator('[data-confirmacion]').first().innerText().catch(() => '')) || p.dialogos.join(' ') || 'Pedido').slice(0, 120);
+    });
+
+    await paso('Emprendedor 2', 'Confirmar el trato', 'El ganador confirma que recibió el material: el trato queda completado.', async (pg) => {
+        await ir(pg, '/dashboard');
+        await pg.waitForTimeout(2500);
+        await pg.locator('[data-confirmar-completado]').first().click();
+        await pg.click('dialog.ventana-aviso button[type="submit"]');
+        await pg.waitForTimeout(3000);
+        const [t] = await q(`SELECT estado_trato FROM tratos_cerrados WHERE origen_id = $1 AND tipo_origen = 'Subasta'`, [subastaId]);
+        if (t?.estado_trato !== 'Completado') throw new Error(`Quedó ${t?.estado_trato}`);
+        return 'Completado';
     });
 
     await paso('Emprendedor 2', 'Calificar al proveedor', 'El ganador da 5 estrellas con un comentario.', async (pg) => {

@@ -10,7 +10,7 @@ import { api, conJSON } from "@/lib/cliente/api";
 import { avisar, confirmar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
 import { textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { MAX_RONDAS, leerPrecioPropuesto, textoRonda } from "@/lib/negociacion-reglas";
-import { loteDelTrato } from "@/lib/tratos-estados";
+import { DIAS_CONFIRMAR, LARGO_FALTA, loteDelTrato } from "@/lib/tratos-estados";
 import { dinero, estrellasFijas, haceCuanto } from "@/lib/cliente/formatos";
 
 type Trato = {
@@ -22,6 +22,8 @@ type Trato = {
   // Negociar el precio: la propuesta que espera respuesta (deMi = la hice yo)
   propuesta?: { precio: number; deMi: boolean; rondas: number } | null;
   volverAPedir?: "si" | "abierta" | "agotada" | "en-subasta" | "no-disponible" | null;
+  // Completar lo confirman los dos: alguien lo marcó y falta que la otra parte responda
+  confirmacion?: { pedidaPorMi: boolean; pedidaEn: string; seCompletaEl: string } | null;
   unidad: string | null;
   estado: string;
   descripcion: string;
@@ -75,7 +77,11 @@ const accionesDe = (t: Trato) =>
     ? t.soyProveedor
       ? RESPONDER.filter((a) => !(t.propuesta && a.estado === "EnProceso"))
       : RETIRAR
-    : ACCIONES[t.estado] || [];
+    : t.confirmacion
+      ? // Con la petición de completar en curso: se responde con «Confirmar» o «Falta algo» (o se cancela)
+        (ACCIONES[t.estado] || []).filter((a) => a.estado === "Cancelado")
+      : ACCIONES[t.estado] || [];
+const dia = (f: string) => new Date(f).toLocaleDateString("es-NI", { day: "numeric", month: "long" });
 const POR_PAGINA = 5;
 
 export default function MisTratos({
@@ -148,11 +154,20 @@ export default function MisTratos({
       if (motivo === null) return;
       cuerpo.motivo = motivo;
     } else if (estado === "Completado") {
-      const seguir = await confirmar({
-        titulo: "¿Ya se entregó y se pagó?",
-        texto: `Al completar el trato «${loteDelTrato(t.descripcion)}» ya no se podrá cambiar. Después podrás calificar a ${t.contraparte}.`,
-        aceptar: "Sí, completar",
-      });
+      const lote = loteDelTrato(t.descripcion);
+      const seguir = await confirmar(
+        t.confirmacion
+          ? {
+              titulo: "¿Confirmas que ya se entregó y se pagó?",
+              texto: `El trato «${lote}» queda completado y ya no se podrá cambiar. Después podrás calificar a ${t.contraparte}.`,
+              aceptar: "Sí, confirmar",
+            }
+          : {
+              titulo: "¿Ya se entregó y se pagó?",
+              texto: `Le pediremos a ${t.contraparte} que confirme que el trato «${lote}» está completado. Si no responde en ${DIAS_CONFIRMAR} días, se completa solo.`,
+              aceptar: "Sí, marcar completado",
+            }
+      );
       if (!seguir) return;
     }
     setOcupado(id);
@@ -162,6 +177,32 @@ export default function MisTratos({
       avisar(r.message || (res.ok ? "Trato actualizado." : "No se pudo actualizar el trato."), !res.ok);
       // Cancelar o aceptar una compra cambia los totales de "Mi actividad": se recarga todo
       if (res.ok && (estado === "Cancelado" || esSolicitud(t))) alCambiarTotales();
+      setVersion((v) => v + 1);
+    } catch {
+      avisar("Error de conexión con el servidor.", true);
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  // La otra parte lo marcó como completado, pero todavía falta algo
+  async function faltaAlgo(t: Trato) {
+    const id = Number(t.id);
+    const motivo = await pedirTexto({
+      titulo: "¿Qué falta?",
+      texto: `Le diremos a ${t.contraparte} por el chat qué falta en «${loteDelTrato(t.descripcion)}». El trato sigue abierto.`,
+      etiqueta: "Qué falta (lo verá la otra parte)",
+      largo: LARGO_FALTA.maximo,
+      minimo: LARGO_FALTA.minimo,
+      aceptar: "Avisar",
+      cancelar: "Volver",
+    });
+    if (motivo === null) return;
+    setOcupado(id);
+    try {
+      const res = await api(`/api/tratos/${id}/falta-algo`, conJSON("POST", { motivo }));
+      const r = (await res.json().catch(() => ({}))) as { message?: string };
+      avisar(r.message || (res.ok ? "Le avisamos." : "No se pudo avisar."), !res.ok);
       setVersion((v) => v + 1);
     } catch {
       avisar("Error de conexión con el servidor.", true);
@@ -256,6 +297,14 @@ export default function MisTratos({
                     ({textoRonda(t.propuesta.rondas)})
                   </span>
                 )}
+                {t.confirmacion && (
+                  <span className="trato-confirmacion" data-confirmacion={id}>
+                    <i className="ti ti-clock-check" aria-hidden="true" />{" "}
+                    {t.confirmacion.pedidaPorMi
+                      ? `Esperando que ${t.contraparte} confirme · se completa solo el ${dia(t.confirmacion.seCompletaEl)}`
+                      : `${t.contraparte} lo marcó como completado: confírmalo o avisa si falta algo (se completa solo el ${dia(t.confirmacion.seCompletaEl)})`}
+                  </span>
+                )}
               </div>
               <div className="trato-lado">
                 <span className={`estado-trato ${estado.clase}`}>
@@ -290,6 +339,16 @@ export default function MisTratos({
                     )}
                     <button type="button" data-rechazar-precio={id} disabled={bloqueado} onClick={() => responder(t, "rechazar")}>
                       <i className="ti ti-x" aria-hidden="true" /> Rechazar precio
+                    </button>
+                  </>
+                )}
+                {t.confirmacion && !t.confirmacion.pedidaPorMi && (
+                  <>
+                    <button type="button" className="principal" data-confirmar-completado={id} disabled={bloqueado} onClick={() => cambiarEstado(t, "Completado")}>
+                      <i className="ti ti-circle-check" aria-hidden="true" /> Confirmar completado
+                    </button>
+                    <button type="button" data-falta-algo={id} disabled={bloqueado} onClick={() => faltaAlgo(t)}>
+                      <i className="ti ti-alert-triangle" aria-hidden="true" /> Falta algo
                     </button>
                   </>
                 )}

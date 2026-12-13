@@ -41,7 +41,9 @@ export default async function correr(ctx) {
     r = await api('PUT', `/api/tratos/${tratoRT}/estado`, { token: ctx.p2.token, body: { estado: 'Completado' } });
     n = await notifTrato;
     check('Cambiar el estado de un trato responde 200', r.status === 200, JSON.stringify(r));
-    ctx.checkTR('Cambiar el estado de un trato notifica a la otra parte', n && /completado/.test(n.titulo), JSON.stringify(n));
+    ctx.checkTR('Marcar un trato como completado le pide a la otra parte que lo confirme', n && /Confirma el trato/.test(n.titulo), JSON.stringify(n));
+    r = await api('PUT', `/api/tratos/${tratoRT}/estado`, { token: ctx.e3.token, body: { estado: 'Completado' } });
+    check('…y al confirmarlo queda completado', r.status === 200 && r.data.confirmacion === 'confirmada', JSON.stringify(r.data));
     const notifCalif = ctx.esperarEvento(ctx.sP2, 'notificacion:nueva', x => x.tipo === 'CalificacionRecibida');
     r = await api('POST', `/api/tratos/${tratoRT}/calificacion`, { token: ctx.e3.token, body: { puntuacion: 4, comentario: 'Buen hilo' } });
     n = await notifCalif;

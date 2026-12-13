@@ -303,6 +303,10 @@ export const tratosCerrados = pgTable(
     propuestoPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
     rondas: integer().notNull().default(0),
     precioLista: dinero(),
+    // Completar lo confirman las dos partes (lib/tratos.ts): quién lo marcó y cuándo. La otra parte lo
+    // confirma o avisa que falta algo; si no responde en 7 días, la corrida de cada hora lo completa
+    completadoPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
+    completadoPedidoEn: fecha(),
     estadoTrato: varchar({ length: 20 }).default("Completado"),
     fechaCierre: fecha().defaultNow(),
   },
@@ -314,6 +318,7 @@ export const tratosCerrados = pgTable(
     ),
     index("idx_tratos_proveedor").on(t.proveedorId),
     index("idx_tratos_emprendedor").on(t.emprendedorId),
+    index("idx_tratos_completado_pedido").on(t.completadoPedidoEn).where(sql`${t.completadoPedidoEn} IS NOT NULL`),
   ]
 );
 

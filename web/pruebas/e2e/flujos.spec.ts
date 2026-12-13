@@ -155,7 +155,15 @@ test.describe.serial("Flujos clave", () => {
     await expect(trato(v)).toContainText("En proceso");
     await c.reload();
     await trato(c).getByRole("button", { name: "Marcar completado" }).click();
-    await ventana(c).getByRole("button", { name: "Sí, completar" }).click();
+    await ventana(c).getByRole("button", { name: "Sí, marcar completado" }).click();
+    // Falta que el proveedor lo confirme
+    await expect(trato(c).locator("[data-confirmacion]")).toContainText("Esperando que");
+    await expect(trato(c).locator(".estado-trato")).toContainText("En proceso");
+    await v.reload();
+    await trato(v).getByRole("button", { name: "Confirmar completado" }).click();
+    await ventana(v).getByRole("button", { name: "Sí, confirmar" }).click();
+    await expect(trato(v).locator(".estado-trato")).toContainText("Completado");
+    await c.reload();
     await expect(trato(c)).toContainText("Completado");
     const enlace = await trato(c).getByRole("link", { name: "Comprobante" }).getAttribute("href");
     await c.goto(enlace!);
@@ -198,12 +206,28 @@ test.describe.serial("Flujos clave", () => {
     await expect(trato).toContainText(TITULO);
     await expect(trato).toContainText("Pendiente");
 
-    // El proveedor lo marca como completado
+    // El proveedor lo marca como completado; el ganador primero dice que falta algo y después confirma
     await pProveedor.goto("/dashboard");
     const tratoVendido = pProveedor.locator("[data-trato]", { hasText: TITULO });
-    await tratoVendido.getByRole("button", { name: "Completado" }).click();
-    await ventana(pProveedor).getByRole("button", { name: "Sí, completar" }).click();
-    await expect(tratoVendido.locator(".estado-trato")).toContainText("Completado");
+    await tratoVendido.getByRole("button", { name: "Completado", exact: true }).click();
+    await ventana(pProveedor).getByRole("button", { name: "Sí, marcar completado" }).click();
+    await expect(tratoVendido.locator("[data-confirmacion]")).toContainText("Esperando que");
+    await pComprador2.reload();
+    await expect(trato.locator("[data-confirmacion]")).toContainText("lo marcó como completado");
+    await trato.getByRole("button", { name: "Falta algo" }).click();
+    await ventana(pComprador2).getByRole("button", { name: "Avisar" }).click();
+    await expect(ventana(pComprador2)).toContainText("Escribe al menos 5 caracteres.");
+    await ventana(pComprador2).getByLabel("Qué falta (lo verá la otra parte)").fill("Falta la factura");
+    await ventana(pComprador2).getByRole("button", { name: "Avisar" }).click();
+    await expect(pComprador2.locator(".aviso", { hasText: "todavía falta algo" })).toBeVisible();
+    await expect(trato.locator("[data-confirmacion]")).toHaveCount(0);
+    await pProveedor.reload();
+    await tratoVendido.getByRole("button", { name: "Completado", exact: true }).click();
+    await ventana(pProveedor).getByRole("button", { name: "Sí, marcar completado" }).click();
+    await pComprador2.reload();
+    await trato.getByRole("button", { name: "Confirmar completado" }).click();
+    await ventana(pComprador2).getByRole("button", { name: "Sí, confirmar" }).click();
+    await expect(trato.locator(".estado-trato")).toContainText("Completado");
 
     // El ganador califica con 5 estrellas y un comentario; sin estrellas no se envía
     await pComprador2.reload();

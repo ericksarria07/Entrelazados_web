@@ -76,7 +76,7 @@ export default async function correr(ctx) {
     r = await api('GET', `/api/tratos/${tratoId}/comprobante`, { token: ana.token });
     check('El comprobante conserva lo acordado aunque editen la oferta', r.status === 200 && r.data.concepto === 'Suela sin subasta' && r.data.monto === 59.97 && r.data.compra.cantidad === 3 && r.data.compra.precioUnitario === 19.99 && r.data.compra.unidad === 'por par' && r.data.proveedor.correo === prov.correo, JSON.stringify(r.data));
     check('Con el trato en proceso tampoco se repite la solicitud → 409', (await comprar(ana, id, { cantidad: 1 })).status === 409);
-    check('El comprador la completa', (await estado(ana, tratoId, 'Completado')).status === 200);
+    check('El comprador la marca completada y el proveedor lo confirma', (await estado(ana, tratoId, 'Completado')).status === 200 && (await estado(prov, tratoId, 'Completado')).data?.confirmacion === 'confirmada');
     r = await api('POST', `/api/tratos/${tratoId}/calificacion`, { token: ana.token, body: { puntuacion: 5 } });
     check('…y califica al proveedor', r.status === 201, JSON.stringify(r));
     check('Al terminar puede volver a comprar', (await ver(ana, id)).SolicitudAbierta === false && (await comprar(ana, id, { cantidad: 1 })).status === 201);
