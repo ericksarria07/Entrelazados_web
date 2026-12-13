@@ -43,7 +43,9 @@ function VentanaAviso({ v }: { v: Ventana }) {
   const caja = useRef<HTMLDialogElement>(null);
   const [texto, setTexto] = useState(v.campo?.valor ?? "");
   const [estrellas, setEstrellas] = useState(0);
+  const [opcion, setOpcion] = useState(v.lista?.valor ?? v.lista?.opciones[0]?.valor ?? "");
   const [falta, setFalta] = useState(false);
+  const [corto, setCorto] = useState(false);
 
   useEffect(() => {
     const d = caja.current;
@@ -61,7 +63,13 @@ function VentanaAviso({ v }: { v: Ventana }) {
       caja.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
       return;
     }
-    cerrar({ texto, estrellas });
+    const minimo = v.campo?.minimo ?? 0;
+    if (texto.trim().length < minimo) {
+      setCorto(true);
+      caja.current?.querySelector<HTMLElement>("#ventana-campo")?.focus();
+      return;
+    }
+    cerrar({ texto, estrellas, opcion });
   }
 
   const campo = v.campo && {
@@ -69,7 +77,12 @@ function VentanaAviso({ v }: { v: Ventana }) {
     value: texto,
     maxLength: v.campo.largo,
     readOnly: v.campo.soloLectura,
-    onChange: (e: { target: { value: string } }) => setTexto(e.target.value),
+    "aria-invalid": corto || undefined,
+    "aria-describedby": corto ? "ventana-campo-error" : undefined,
+    onChange: (e: { target: { value: string } }) => {
+      setTexto(e.target.value);
+      setCorto(false);
+    },
   };
   return (
     <dialog
@@ -119,6 +132,23 @@ function VentanaAviso({ v }: { v: Ventana }) {
             ) : (
               <textarea rows={3} {...campo} />
             )}
+            {corto && (
+              <p id="ventana-campo-error" className="error-campo" role="alert">
+                Escribe al menos {v.campo.minimo} caracteres.
+              </p>
+            )}
+          </div>
+        )}
+        {v.lista && (
+          <div className="ventana-campo">
+            <label htmlFor="ventana-lista">{v.lista.etiqueta}</label>
+            <select id="ventana-lista" value={opcion} onChange={(e) => setOpcion(e.target.value)}>
+              {v.lista.opciones.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.texto}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         <div className="ventana-botones">

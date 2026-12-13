@@ -2479,7 +2479,11 @@ paths:
     put:
       tags: [Administración]
       summary: Activar o suspender una cuenta
-      description: Una cuenta suspendida pierde el acceso al instante.
+      description: >-
+        Para suspender hace falta el motivo (10 a 300 caracteres): la persona lo ve al entrar y en la API
+        (403 con `suspendida: true`) y le llega por correo. Con `dias` (1 a 90) la suspensión es temporal y la
+        corrida de cada hora la levanta; sin días dura hasta reactivarla. Una cuenta suspendida pierde el acceso
+        al instante. Al pasar a Activo o Inactivo se borran el motivo y las fechas.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
@@ -2490,8 +2494,19 @@ paths:
               required: [nuevoEstado]
               properties:
                 nuevoEstado: { type: string, enum: [Activo, Inactivo, Suspendido] }
+                motivo: { type: string, minLength: 10, maxLength: 300, description: "Obligatorio al suspender" }
+                dias: { type: [integer, "null"], minimum: 1, maximum: 90, description: "Vacío: sin fecha de fin" }
       responses:
-        "200": { $ref: "#/components/responses/Exito" }
+        "200":
+          description: Estado cambiado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  suspendidaHasta: { type: [string, "null"], format: date-time }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { $ref: "#/components/responses/SoloAdmin" }

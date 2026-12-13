@@ -226,6 +226,17 @@
     color: #b02525;
 }
 
+/* Debajo del estado: el motivo de la suspensión y hasta cuándo */
+.pagina :global(.motivo-suspension) {
+    display: block;
+    max-width: 240px;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
 .pagina :global(.btn-action) {
     border: none;
     padding: 5px 10px;

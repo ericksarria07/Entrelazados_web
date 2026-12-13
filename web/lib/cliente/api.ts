@@ -2,7 +2,8 @@
 // PETICIONES A LA API DESDE LAS PÁGINAS (lo que hacía el fetch de sesion.js)
 //
 // La cookie de sesión va sola. Si una ruta responde 401 (sesión vencida o la cuenta
-// ya no existe), se cierra la sesión y se vuelve a /login, igual que antes.
+// ya no existe), se cierra la sesión y se vuelve a /login, igual que antes. Con un 403 de
+// cuenta suspendida, lo mismo, y el login muestra el motivo.
 //   const res = await api(`/api/ofertas?${filtros}`);
 //   const datos = await apiJSON<Oferta[]>("/api/categorias");
 // ==========================================================================
@@ -13,13 +14,24 @@ let cerrando = false;
 
 export async function api(url: string, opciones?: RequestInit): Promise<Response> {
   const res = await fetch(url, opciones);
-  if (res.status === 401 && !url.startsWith("/api/login") && !cerrando) {
-    cerrando = true;
-    await cerrarSesion();
-    avisarAlLlegar("Tu sesión expiró. Inicia sesión de nuevo.", true);
-    window.location.href = new URL("/login", window.location.origin).href;
+  if (url.startsWith("/api/login") || cerrando) return res;
+  if (res.status === 401) await salir("Tu sesión expiró. Inicia sesión de nuevo.");
+  // La cuenta se suspendió con la sesión abierta: el motivo se lee en el login
+  if (res.status === 403) {
+    const datos = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as { suspendida?: boolean; message?: string } | null;
+    if (datos?.suspendida) await salir(datos.message || "Tu cuenta está suspendida.");
   }
   return res;
+}
+
+async function salir(mensaje: string) {
+  cerrando = true;
+  await cerrarSesion();
+  avisarAlLlegar(mensaje, true);
+  window.location.href = new URL("/login", window.location.origin).href;
 }
 
 // JSON de la respuesta; si la ruta falla, lanza un Error con su mensaje

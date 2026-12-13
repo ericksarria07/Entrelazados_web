@@ -13,6 +13,7 @@ import { COOKIE_DOS_PASOS, firmarDesafio, mandarCodigoCorreo, opcionesCookieDesa
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { abrirSesion, cuentaParaEntrar } from "@/lib/inicio-sesion";
 import { ipDe, limite } from "@/lib/limites";
+import { exigirNoSuspendida } from "@/lib/sesion";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
 
 // Dos límites de intentos fallidos: por IP y por cuenta. El de la cuenta frena a quien prueba
@@ -67,9 +68,7 @@ async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
   }
   if (!(await contrasenaCoincide(String(passIngresada), hashGuardado))) throw incorrecto;
 
-  if ((usuario.estado_cuenta || "").toLowerCase() === "suspendido") {
-    throw new ErrorHttp(403, "Tu cuenta ha sido suspendida por el administrador.");
-  }
+  exigirNoSuspendida(usuario);
 
   // Cuenta nueva que todavía no abrió el enlace de confirmación
   if (usuario.correo_verificado === false) {

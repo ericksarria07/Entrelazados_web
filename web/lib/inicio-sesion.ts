@@ -15,6 +15,8 @@ export type CuentaParaEntrar = CuentaDosPasos & {
   contrasena_hash: string | null;
   tipo_rol: string;
   estado_cuenta: string | null;
+  motivo_suspension: string | null;
+  suspendida_hasta: Date | null;
   correo_verificado: boolean | null;
   version_sesion: number;
   nombre_razon_social: string | null;
@@ -25,7 +27,7 @@ export async function cuentaParaEntrar(condicion: "correo" | "id", valor: string
   const {
     rows: [cuenta],
   } = await obtenerPool().query<CuentaParaEntrar>(
-    `SELECT u.usuario_id, u.correo_electronico, u.contrasena_hash, u.tipo_rol, u.estado_cuenta, u.correo_verificado,
+    `SELECT u.usuario_id, u.correo_electronico, u.contrasena_hash, u.tipo_rol, u.estado_cuenta, u.motivo_suspension, u.suspendida_hasta, u.correo_verificado,
             u.version_sesion, u.dos_pasos_metodo, u.dos_pasos_secreto, u.dos_pasos_ultimo_paso,
             p.nombre_razon_social, d.nombre_departamento
      FROM usuarios u

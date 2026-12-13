@@ -3,7 +3,8 @@
 // vencidos de los límites, las distancias de más de 90 días y las copias de las denuncias
 // revisadas hace más de 6 meses. También manda los correos de mensajes sin leer (lib/avisos-chat.ts)
 // y el aviso de errores del servidor nuevos a los administradores (lib/errores.ts), y borra las fotos de las
-// verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
+// verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts) y levanta las suspensiones
+// temporales vencidas (lib/suspension.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
@@ -15,6 +16,7 @@ import { avisarErroresNuevos, limpiarErroresViejos } from "@/lib/errores";
 import { limpiarRutasViejas } from "@/lib/distancias";
 import { json, ruta } from "@/lib/http";
 import { limpiarLimitesVencidos } from "@/lib/limites";
+import { levantarSuspensionesVencidas } from "@/lib/suspension";
 import { limpiarDocumentosViejos } from "@/lib/verificacion";
 
 export const GET = ruta(async (req) => {
@@ -24,6 +26,7 @@ export const GET = ruta(async (req) => {
   }
   const cerradas = await cerrarVencidas(urlPublica(req));
   const pedidosCerrados = await cerrarPedidosVencidos(urlPublica(req));
+  const suspensionesLevantadas = await levantarSuspensionesVencidas(urlPublica(req));
   const limitesBorrados = await limpiarLimitesVencidos();
   const rutasBorradas = await limpiarRutasViejas();
   const copiasBorradas = await limpiarCopiasViejas();
@@ -31,5 +34,5 @@ export const GET = ruta(async (req) => {
   const erroresAvisados = await avisarErroresNuevos(urlPublica(req));
   const erroresBorrados = await limpiarErroresViejos();
   const documentosBorrados = await limpiarDocumentosViejos();
-  return json({ pedidosCerrados, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  return json({ pedidosCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

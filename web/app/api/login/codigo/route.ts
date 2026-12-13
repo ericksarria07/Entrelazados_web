@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { COOKIE_DOS_PASOS, codigosRestantes, exigirSegundoPaso, leerDesafio, opcionesCookieDesafio } from "@/lib/dos-pasos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { abrirSesion, cuentaParaEntrar } from "@/lib/inicio-sesion";
+import { estaSuspendida } from "@/lib/sesion";
 
 export const POST = ruta(async (req) => {
   const almacen = await cookies();
@@ -19,7 +20,7 @@ export const POST = ruta(async (req) => {
     !cuenta ||
     cuenta.version_sesion !== desafio.v ||
     !cuenta.dos_pasos_metodo ||
-    (cuenta.estado_cuenta || "").toLowerCase() === "suspendido" ||
+    estaSuspendida(cuenta) ||
     cuenta.correo_verificado === false
   ) {
     almacen.set(COOKIE_DOS_PASOS, "", opcionesCookieDesafio(0));

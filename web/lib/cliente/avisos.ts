@@ -10,11 +10,12 @@
 //   if (!(await confirmar({ titulo, texto, aceptar: "Eliminar", peligro: true }))) return;
 //   const motivo = await pedirTexto({ titulo, etiqueta });        null si cancela
 //   const c = await pedirCalificacion("Curtiembre León");         null si cancela
+//   const s = await pedirSuspension("Ana", { minimo, maximo, dias }); { motivo, dias } o null
 //
 // En los formularios el error va junto a su campo (lib/cliente/errores.tsx), no aquí.
 // ==========================================================================
 export type Aviso = { id: number; texto: string; error: boolean };
-export type Respuesta = { texto: string; estrellas: number };
+export type Respuesta = { texto: string; estrellas: number; opcion: string };
 export type Ventana = {
   id: number;
   titulo: string;
@@ -22,7 +23,8 @@ export type Ventana = {
   aceptar: string;
   cancelar: string | null; // null = un solo botón
   peligro?: boolean;
-  campo?: { etiqueta: string; valor?: string; largo?: number; unaLinea?: boolean; soloLectura?: boolean };
+  campo?: { etiqueta: string; valor?: string; largo?: number; minimo?: number; unaLinea?: boolean; soloLectura?: boolean };
+  lista?: { etiqueta: string; opciones: { valor: string; texto: string }[]; valor?: string };
   estrellas?: boolean;
   responder: (r: Respuesta | null) => void;
 };
@@ -117,6 +119,26 @@ export async function pedirTexto({
 }): Promise<string | null> {
   const r = await abrir({ cancelar: "Cancelar", ...v, campo: { etiqueta, valor, largo, unaLinea } });
   return r ? r.texto.trim() : null;
+}
+
+// Suspender una cuenta (panel de admin y denuncias): el motivo, que la persona verá, y los días
+export async function pedirSuspension(
+  nombre: string,
+  opciones: { minimo: number; maximo: number; dias: readonly (number | null)[]; nota?: string }
+) {
+  const r = await abrir({
+    titulo: `¿Suspender la cuenta de ${nombre}?`,
+    texto: ["No podrá entrar al sitio. Verá el motivo al intentar entrar y le llegará por correo.", opciones.nota].filter(Boolean).join(" "),
+    aceptar: "Suspender",
+    cancelar: "Cancelar",
+    peligro: true,
+    campo: { etiqueta: "Motivo (lo verá la persona)", largo: opciones.maximo, minimo: opciones.minimo },
+    lista: {
+      etiqueta: "Duración",
+      opciones: opciones.dias.map((d) => ({ valor: d ? String(d) : "", texto: !d ? "Hasta que la reactive" : d === 1 ? "1 día" : `${d} días` })),
+    },
+  });
+  return r ? { motivo: r.texto.trim(), dias: r.opcion ? Number(r.opcion) : null } : null;
 }
 
 // Un texto para copiar a mano (si el navegador no dejó copiarlo solo)

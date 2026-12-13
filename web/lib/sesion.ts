@@ -24,6 +24,7 @@ import { cache } from "react";
 import { duracionSesion, jwtSecreto } from "@/lib/config";
 import { obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
+import { suspensionVigente, textoSuspension } from "@/lib/suspension-reglas";
 
 // dosPasosPendiente: cuenta de administrador sin verificación en dos pasos. Es obligatoria para ellas:
 // mientras no la active, esAdmin es false (no tiene ningún permiso de administrador) y las páginas
@@ -118,12 +119,12 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
     throw new ErrorHttp(401, "Tu sesión expiró o no es válida. Inicia sesión nuevamente.");
   }
 
-  type Fila = { usuario_id: number; tipo_rol: string | null; estado_cuenta: string | null; version_sesion: number; dos_pasos_metodo: string | null };
+  type Fila = EstadoCuenta & { usuario_id: number; tipo_rol: string | null; version_sesion: number; dos_pasos_metodo: string | null };
   let usuario: Fila | undefined;
   try {
     ({
       rows: [usuario],
-    } = await obtenerPool().query<Fila>("SELECT usuario_id, tipo_rol, estado_cuenta, version_sesion, dos_pasos_metodo FROM usuarios WHERE usuario_id = $1", [
+    } = await obtenerPool().query<Fila>("SELECT usuario_id, tipo_rol, estado_cuenta, motivo_suspension, suspendida_hasta, version_sesion, dos_pasos_metodo FROM usuarios WHERE usuario_id = $1", [
       usuarioId,
     ]));
   } catch (err) {
@@ -134,12 +135,18 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
   if (usuario.version_sesion !== version) {
     throw new ErrorHttp(401, "Tu sesión se cerró (saliste o cambiaste la contraseña). Inicia sesión nuevamente.");
   }
-  if ((usuario.estado_cuenta ?? "").toLowerCase() === "suspendido") {
-    throw new ErrorHttp(403, "Tu cuenta ha sido suspendida por el administrador.");
-  }
+  exigirNoSuspendida(usuario);
   const rol = (usuario.tipo_rol ?? "").toLowerCase();
   if (esRolAdmin(rol) && !usuario.dos_pasos_metodo) return { id: usuario.usuario_id, rol, esAdmin: false, dosPasosPendiente: true };
   return { id: usuario.usuario_id, rol, esAdmin: esRolAdmin(rol) };
+}
+
+// Una cuenta suspendida recibe 403 con el motivo y hasta cuándo (lib/suspension.ts). Una suspensión
+// temporal vencida ya no cuenta, aunque la corrida de cada hora todavía no la haya levantado
+export type EstadoCuenta = { estado_cuenta: string | null; motivo_suspension?: string | null; suspendida_hasta?: Date | string | null };
+export const estaSuspendida = (c: EstadoCuenta) => (c.estado_cuenta ?? "").toLowerCase() === "suspendido" && suspensionVigente(c.suspendida_hasta);
+export function exigirNoSuspendida(c: EstadoCuenta) {
+  if (estaSuspendida(c)) throw new ErrorHttp(403, textoSuspension(c.motivo_suspension, c.suspendida_hasta), { suspendida: true });
 }
 
 export async function exigirSesion(req: Request): Promise<Usuario> {

@@ -60,6 +60,7 @@ Al completar un trato, cada parte califica a la otra **una vez** (1 a 5 estrella
 
 ### Administrador
 - Métricas de la plataforma, lista de usuarios **con búsqueda y páginas**, suspender o reactivar cuentas, eliminar usuarios o publicaciones y crear categorías.
+- **Suspender con motivo** (`lib/suspension.ts`): al elegir *Suspendido* en la lista de usuarios (o *Suspender cuenta* en una denuncia) se abre una ventana que pide el motivo (10 a 300 caracteres) y la duración: 1, 3, 7, 15, 30 o 90 días, o hasta reactivarla. La persona recibe un correo con el motivo; si intenta entrar, el login le responde «Tu cuenta está suspendida: <motivo>. La suspensión termina el <fecha>» (o «no tiene fecha de fin»). Si tenía la sesión abierta, la API le responde 403 con `suspendida: true` y la página la lleva al login con ese mensaje. La corrida de cada hora levanta las suspensiones temporales vencidas y le avisa por correo; una vencida deja entrar aunque la corrida todavía no haya pasado. Reactivar a mano también avisa. La lista de usuarios muestra el motivo y hasta cuándo, y al reactivar se borran el motivo y las fechas (columnas `motivo_suspension`, `suspendida_en` y `suspendida_hasta` de `usuarios`, migración 0021).
 - **Correos con problemas**: el panel avisa de las cuentas con un correo inválido (p. ej. `erick@gmail`, que no pueden entrar) o sin confirmar, y permite **corregir el correo** o darlo por confirmado.
 - Si retira una publicación o da de baja a un proveedor con subastas abiertas, quienes pujaron reciben un aviso en el chat (y por correo).
 - **Verificaciones**: revisa los documentos que mandan los proveedores y los aprueba o los rechaza con un motivo (sección *Verificaciones* de `/admin`). La insignia también se puede seguir dando o quitando a mano desde la lista de usuarios.
@@ -568,6 +569,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | GET | `/api/notificaciones` 🔒 | Las 30 notificaciones más recientes y cuántas faltan por leer |
 | PUT | `/api/notificaciones/:id/leida`, `/api/notificaciones/leidas` 🔒 | Marcar una o todas como leídas |
 | GET/PUT/DELETE/POST | `/api/admin/...` 🔒 | Panel de administrador (solo admin). `GET /api/admin/usuarios?pagina=&buscar=&problemas=1` |
+| PUT | `/api/admin/usuarios/:id/estado` 🔒 | `{ nuevoEstado: 'Activo' \| 'Inactivo' \| 'Suspendido', motivo?, dias? }`: para suspender, el motivo es obligatorio (10 a 300 caracteres) y `dias` (1 a 90) la hace temporal (solo admin) |
 | PUT | `/api/admin/usuarios/:id/correo` 🔒 | Corregir el correo de una cuenta `{ correo }` (solo admin) |
 | PUT | `/api/admin/usuarios/:id/verificar` 🔒 | Dar por confirmado el correo de una cuenta (solo admin) |
 | POST | `/api/admin/subastas/cerrar-vencidas` 🔒 | Cerrar ya las subastas vencidas, sin esperar al minuto (solo admin) |
@@ -735,7 +737,7 @@ npm run admin:crear     # pide correo, nombre y contraseña (no se muestra); usa
 
 Si el correo ya existe, ofrece convertir esa cuenta en administrador.
 
-**Recorrido con capturas** (`web/pruebas/recorrido/recorrido.mjs`): Playwright abre el sitio en tamaño de teléfono y lo recorre como una persona: registro, publicar con fotos, editar, búsqueda, mapa, favoritos y alertas, pujas en vivo (Ably), campana, chat en vivo, cierre de la subasta, trato, calificación, comprobante, perfil público, dashboard, reportes (Excel y PDF), Kan, panel de admin (suspender, categorías), recuperar contraseña y Swagger.
+**Recorrido con capturas** (`web/pruebas/recorrido/recorrido.mjs`): Playwright abre el sitio en tamaño de teléfono y lo recorre como una persona: registro, publicar con fotos, editar, búsqueda, mapa, favoritos y alertas, pujas en vivo (Ably), campana, chat en vivo, cierre de la subasta, trato, calificación, comprobante, perfil público, dashboard, reportes (Excel y PDF), Kan, panel de admin (suspender con motivo, categorías), recuperar contraseña y Swagger.
 
 ```bash
 cd web
