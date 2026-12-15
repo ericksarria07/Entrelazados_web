@@ -32,7 +32,12 @@ test.describe.serial("Dashboard según el perfil", () => {
         [prov.id, emp.id, ofertaId, titulo, monto, monto / 25, estado]
       );
   });
-  test.afterAll(cerrarBase);
+  // Se borra la publicación al terminar: si no, aparece cerca de los compradores de las otras
+  // pruebas (p. ej. «a 30 km o menos de ti» en flujos.spec.ts). Los tratos quedan (no dependen de ella).
+  test.afterAll(async () => {
+    await q(`DELETE FROM ofertas WHERE oferta_id = $1`, [ofertaId]);
+    await cerrarBase();
+  });
 
   test("el emprendedor ve el resumen de sus compras y no los datos de la plataforma", async ({ browser }) => {
     const p = await entrar(browser, emp);

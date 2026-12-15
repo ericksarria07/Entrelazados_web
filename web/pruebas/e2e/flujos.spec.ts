@@ -242,13 +242,13 @@ test.describe.serial("Flujos clave", () => {
     await calificar.getByRole("button", { name: "Enviar calificación" }).click();
     await expect(pComprador2.locator(".trato-calificacion").first()).toContainText("Tu calificación");
     const [c] = await q<{ puntuacion: number; comentario: string }>(
-      `SELECT c.puntuacion, c.comentario FROM calificaciones c JOIN tratos_cerrados t ON t.trato_id = c.trato_id WHERE t.origen_id = $1`,
+      `SELECT c.puntuacion, c.comentario FROM calificaciones c JOIN tratos_cerrados t ON t.trato_id = c.trato_id WHERE t.tipo_origen = 'Subasta' AND t.origen_id = $1`,
       [subastaId]
     );
     expect(c).toEqual({ puntuacion: 5, comentario: "Todo excelente" });
 
     // Comprobante para imprimir
-    const [t] = await q<{ trato_id: number }>(`SELECT trato_id FROM tratos_cerrados WHERE origen_id = $1`, [subastaId]);
+    const [t] = await q<{ trato_id: number }>(`SELECT trato_id FROM tratos_cerrados WHERE tipo_origen = 'Subasta' AND origen_id = $1`, [subastaId]);
     await pComprador2.goto(`/comprobante?trato=${t.trato_id}`);
     await expect(pComprador2.locator("body")).toContainText(/EL-\d+/);
     await expect(pComprador2.locator("body")).toContainText("600");
