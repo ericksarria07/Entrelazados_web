@@ -1607,13 +1607,23 @@ paths:
       summary: Datos del dashboard
       description: |
         Todo lo que muestra el dashboard en una sola llamada (las consultas van en paralelo).
-        Los nombres de quienes pujan solo los ve el administrador; `miActividad` depende del rol.
+        La respuesta depende de quién la pide:
+        - **Administrador** (`esAdmin: true`): los datos de toda la plataforma (`resumen`, `categorias`,
+          `departamentos`, `actividad`, `subastas` y `pujasRecientes`, con el nombre de quien pujó).
+        - **Proveedor o emprendedor** (`esAdmin: false`): solo lo suyo. `miActividad`, `miResumen` (sus
+          compras o ventas en el periodo) y `precios` (el precio de cada material en el mercado). Los
+          datos de la plataforma no vienen en la respuesta.
+
+        En `miResumen` cuentan los tratos del periodo (por su fecha de cierre). `montoCompletado` son los
+        tratos completados; `montoEnProceso`, los que están en proceso y las subastas ganadas sin
+        acordar. No cuentan los cancelados ni las solicitudes de compra que el proveedor no ha aceptado.
+        La categoría de cada trato sale de la oferta, la subasta o el pedido de cotización que lo originó.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       parameters:
         - { name: meses, in: query, schema: { type: integer, enum: [3, 6, 12], default: 6 } }
       responses:
         "200":
-          description: Datos
+          description: Datos (de la plataforma para el administrador; propios para los demás)
           content:
             application/json:
               schema:
@@ -1622,13 +1632,59 @@ paths:
                   generado: { type: string, format: date-time }
                   periodoMeses: { type: integer }
                   esAdmin: { type: boolean }
-                  resumen: { type: object }
-                  categorias: { type: array, items: { type: object } }
-                  departamentos: { type: array, items: { type: object } }
-                  actividad: { type: array, items: { type: object }, description: Serie mensual }
-                  subastas: { type: object }
-                  pujasRecientes: { type: array, items: { type: object } }
-                  miActividad: { type: object }
+                  resumen: { type: object, description: Solo administrador }
+                  categorias: { type: array, items: { type: object }, description: Solo administrador }
+                  departamentos: { type: array, items: { type: object }, description: Solo administrador }
+                  actividad: { type: array, items: { type: object }, description: Serie mensual. Solo administrador }
+                  subastas: { type: array, items: { type: object }, description: Solo administrador }
+                  pujasRecientes: { type: array, items: { type: object }, description: Solo administrador }
+                  miActividad: { type: object, description: Totales propios según el rol (proveedor o emprendedor) }
+                  miResumen:
+                    type: object
+                    description: Solo proveedor o emprendedor
+                    properties:
+                      rol: { type: string, enum: [proveedor, emprendedor] }
+                      montoCompletado: { type: number }
+                      montoEnProceso: { type: number }
+                      tratosCompletados: { type: integer }
+                      tratosEnProceso: { type: integer }
+                      tratosCancelados: { type: integer }
+                      ticketPromedio: { type: number, description: montoCompletado ÷ tratosCompletados }
+                      porMes:
+                        type: array
+                        description: Todos los meses del periodo, también los que no tuvieron tratos
+                        items: { type: object, properties: { mes: { type: string, example: "2026-12" }, completado: { type: number }, enProceso: { type: number } } }
+                      categorias:
+                        type: array
+                        description: De mayor a menor monto
+                        items:
+                          type: object
+                          properties:
+                            categoriaId: { type: integer, nullable: true }
+                            categoria: { type: string }
+                            tratos: { type: integer }
+                            monto: { type: number }
+                            precioUnitario: { type: number, nullable: true, description: Precio por unidad promedio que pagó o cobró }
+                      contrapartes:
+                        type: array
+                        description: Los 3 proveedores a los que más compra o los 3 clientes que más le compran
+                        items: { type: object, properties: { id: { type: integer }, nombre: { type: string }, eliminada: { type: boolean }, tratos: { type: integer }, monto: { type: number } } }
+                      publicaciones:
+                        type: array
+                        description: Solo proveedor. Sus 5 publicaciones más vendidas por compra directa
+                        items: { type: object, properties: { ofertaId: { type: integer }, titulo: { type: string }, existe: { type: boolean }, tratos: { type: integer }, monto: { type: number } } }
+                  precios:
+                    type: array
+                    description: Solo proveedor o emprendedor. Todas las categorías, con las publicaciones disponibles (sin las agotadas)
+                    items:
+                      type: object
+                      properties:
+                        categoriaId: { type: integer }
+                        categoria: { type: string }
+                        ofertas: { type: integer }
+                        precioMinimo: { type: number, nullable: true }
+                        precioPromedio: { type: number, nullable: true }
+                        precioMaximo: { type: number, nullable: true }
         "401": { $ref: "#/components/responses/SinSesion" }
 
   # ------------------------------------------------------------------ NOTIFICACIONES

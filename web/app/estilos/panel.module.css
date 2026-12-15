@@ -1096,3 +1096,110 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+/* ==========================================================
+   DASHBOARD DE CADA PERFIL (DashboardPerfil.tsx): listas de lo
+   que más vende, con quién y la consulta de precios del mercado
+   ========================================================== */
+.pagina :global(.subtitulo-card) {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--texto);
+    margin: 16px 0 6px;
+}
+
+.pagina :global(.lista-top) {
+    list-style: decimal inside;
+    margin: 0;
+    padding: 0;
+}
+
+.pagina :global(.lista-top li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--borde);
+    color: var(--texto);
+}
+
+.pagina :global(.lista-top li:last-child) {
+    border-bottom: none;
+}
+
+.pagina :global(.lista-top li a) {
+    color: var(--color-principal);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* En modo oscuro el café principal no se lee sobre la tarjeta oscura: va el tono claro */
+:global(html[data-tema="oscuro"]) .pagina :global(.lista-top li a),
+:global(html[data-tema="oscuro"]) .pagina :global(.enlace) {
+    color: var(--color-terciario);
+}
+
+.pagina :global(.lista-top li a:hover),
+.pagina :global(.lista-top li a:focus-visible) {
+    text-decoration: underline;
+}
+
+.pagina :global(.lista-top .secundario) {
+    color: var(--texto-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pagina :global(.consulta-precio) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--texto);
+    margin-bottom: 14px;
+}
+
+.pagina :global(.consulta-precio select) {
+    padding: 9px 10px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--texto);
+    font: inherit;
+    font-weight: 400;
+}
+
+.pagina :global(.precios-consulta) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 0 10px;
+}
+
+.pagina :global(.precios-consulta div) {
+    background: var(--surface-2);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.pagina :global(.precios-consulta dt) {
+    font-size: 12px;
+    color: var(--texto-2);
+}
+
+.pagina :global(.precios-consulta dd) {
+    margin: 2px 0 0;
+    font-size: 17px;
+    color: var(--texto);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+    .pagina :global(.precios-consulta) {
+        grid-template-columns: 1fr;
+    }
+}

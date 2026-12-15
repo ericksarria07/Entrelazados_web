@@ -1,12 +1,17 @@
 // GET /api/dashboard?meses=3|6|12 (con sesión) (de rutas/dashboard.js)
-// En una sola llamada: estadísticas de la plataforma, gráficas, subastas en curso,
-// pujas recientes y la actividad propia según el rol. Las consultas van en paralelo.
+// - Administrador: estadísticas de toda la plataforma, gráficas, subastas en curso y pujas
+//   recientes (con el nombre del postor).
+// - Proveedor o emprendedor: solo lo suyo. Su actividad (miActividad), el resumen de sus compras o
+//   ventas en el periodo (miResumen, lib/resumen-perfil.ts) y el precio de cada material en el
+//   mercado (precios). Los datos de la plataforma no se consultan ni salen del servidor.
+// Las consultas van en paralelo.
 import { urlPublica } from "@/lib/config";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { obtenerPool } from "@/lib/db";
 import { inicioDelPeriodo, leerMeses } from "@/lib/periodos";
 import { json, ruta } from "@/lib/http";
 import { type Usuario, exigirSesion } from "@/lib/sesion";
+import { preciosDelMercado, resumenDelPerfil } from "@/lib/resumen-perfil";
 import { redondearCalificacion } from "@/lib/utilidades";
 
 const CAMPOS_DE_TEXTO = ["categoria", "departamento", "lote", "proveedor", "mes", "rol", "postor"];
@@ -93,6 +98,24 @@ export const GET = ruta(async (req) => {
   const meses = leerMeses(new URL(req.url).searchParams.get("meses"));
   const inicio = inicioDelPeriodo(meses);
   const yo = usuario.id;
+
+  // Proveedor o emprendedor: solo sus datos y los precios del mercado
+  if (!usuario.esAdmin) {
+    const rol = usuario.rol === "proveedor" ? "proveedor" : "emprendedor";
+    const [miActividad, miResumen, precios] = await Promise.all([
+      actividadPropia(usuario),
+      resumenDelPerfil(yo, rol, inicio, meses),
+      preciosDelMercado(),
+    ]);
+    return json({
+      generado: new Date().toISOString(),
+      periodoMeses: meses,
+      esAdmin: false,
+      miActividad: aNumeros(miActividad),
+      miResumen,
+      precios,
+    });
+  }
 
   const [[resumen], categorias, departamentos, filasActividad, subastas, pujasRecientes, miActividad] = await Promise.all([
     consulta(`

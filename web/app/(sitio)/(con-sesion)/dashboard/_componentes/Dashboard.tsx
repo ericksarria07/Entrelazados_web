@@ -1,6 +1,8 @@
 // ==========================================================================
-// DASHBOARD: indicadores, mi actividad, gráficas, precios, subastas en curso,
-// pujas recientes, publicar (proveedor) o accesos rápidos, y exportar a Excel.
+// DASHBOARD. El administrador ve el de toda la plataforma (DashboardAdmin, aquí):
+// indicadores, gráficas, precios, subastas en curso, pujas recientes y Excel.
+// Un proveedor o un emprendedor ve solo lo suyo (DashboardPerfil.tsx): el resumen de
+// sus compras o ventas, su actividad, sus tratos y la consulta de precios del mercado.
 // ==========================================================================
 "use client";
 import Link from "next/link";
@@ -11,12 +13,14 @@ import { api } from "@/lib/cliente/api";
 import { agregarHoja, descargarLibro, fechaExcel, FORMATO, hoyTexto, libroNuevo } from "@/lib/cliente/excel";
 import { colorVar, dibujar, tooltipBase, type TipoChart } from "@/lib/cliente/graficas";
 import { dinero, dineroCorto, entero, haceCuanto, nombreLote, nombreMes, porcentaje, tiempoRestante } from "@/lib/cliente/formatos";
+import DashboardPerfil from "./DashboardPerfil";
+import Encabezado from "./Encabezado";
 import MisTratos from "./MisTratos";
+import { datosMiActividad, type MiActividad } from "./mi-actividad";
 import PublicarMaterial from "./PublicarMaterial";
 import { avisar } from "@/lib/cliente/avisos";
 import { BotonVista, Leyenda, Tabla, Vacio } from "../../_componentes/PiezasPanel";
 
-type MiActividad = Record<string, number> & { rol: string };
 type Datos = {
   generado: string;
   periodoMeses: number;
@@ -38,47 +42,6 @@ type Datos = {
   }[];
   pujasRecientes: { lote: string; fecha: string; monto: number; esMia: boolean; postor?: string }[];
 };
-
-// "★ 4.5 (3)": promedio de las calificaciones que me dieron en tratos completados
-const textoCalificacion = (m: MiActividad) =>
-  m.misCalificaciones ? `★ ${Number(m.miCalificacion).toFixed(1)} (${entero(m.misCalificaciones)})` : "—";
-
-function datosMiActividad(m: MiActividad | undefined) {
-  if (!m) return null;
-  if (m.rol === "proveedor")
-    return {
-      titulo: "Mi actividad como proveedor",
-      filas: [
-        ["Mis ofertas publicadas", entero(m.misOfertas), m.misOfertas],
-        ["Mis subastas activas", entero(m.misSubastasActivas), m.misSubastasActivas],
-        ["Pujas recibidas", entero(m.pujasRecibidas), m.pujasRecibidas],
-        ["Valor actual de mis lotes", dineroCorto(m.valorMisSubastas), m.valorMisSubastas],
-        ["Subastas vendidas", entero(m.subastasVendidas), m.subastasVendidas],
-        ["Monto vendido en subastas", dineroCorto(m.montoVendido), m.montoVendido],
-        ["Ventas directas y por cotización", entero(m.ventasDirectas), m.ventasDirectas],
-        ["Monto de ventas directas y por cotización", dineroCorto(m.montoVentasDirectas), m.montoVentasDirectas],
-        ["Mensajes recibidos", entero(m.mensajesRecibidos), m.mensajesRecibidos],
-        ["Mi calificación", textoCalificacion(m), m.miCalificacion || 0],
-      ] as [string, string, number][],
-    };
-  if (m.rol === "emprendedor")
-    return {
-      titulo: "Mi actividad como emprendedor",
-      filas: [
-        ["Pujas realizadas", entero(m.misPujas), m.misPujas],
-        ["Subastas en las que participo", entero(m.subastasParticipando), m.subastasParticipando],
-        ["Subastas que voy ganando", entero(m.subastasLiderando), m.subastasLiderando],
-        ["Monto de los lotes que lidero", dineroCorto(m.montoLiderando), m.montoLiderando],
-        ["Subastas ganadas", entero(m.subastasGanadas), m.subastasGanadas],
-        ["Monto de subastas ganadas", dineroCorto(m.montoGanado), m.montoGanado],
-        ["Compras directas y por cotización", entero(m.comprasDirectas), m.comprasDirectas],
-        ["Monto de compras directas y por cotización", dineroCorto(m.montoComprasDirectas), m.montoComprasDirectas],
-        ["Mensajes recibidos", entero(m.mensajesRecibidos), m.mensajesRecibidos],
-        ["Mi calificación", textoCalificacion(m), m.miCalificacion || 0],
-      ] as [string, string, number][],
-    };
-  return null;
-}
 
 // Etiqueta al final de cada línea (sin encimarse)
 function etiquetasFinales(colorTexto: string): Plugin<"line"> {
@@ -112,7 +75,7 @@ function etiquetasFinales(colorTexto: string): Plugin<"line"> {
 
 const LIMITE_SUBASTAS = 8;
 
-export default function Dashboard() {
+function DashboardAdmin() {
   const usuario = useUsuario();
   const rol = (usuario?.rol || "").toLowerCase().trim();
   const esAdmin = !!usuario?.esAdmin;
@@ -513,43 +476,19 @@ export default function Dashboard() {
   return (
     <>
       <div className="dash" ref={dash}>
-        <section className="dash-hero">
-          <div className="dash-hero-inner">
-            <div>
-              <p className="eyebrow">Panel de control</p>
-              <h1>
-                Hola, <span id="saludoNombre">{usuario?.nombre || "bienvenido"}</span>
-              </h1>
-              <p className="hero-sub">
-                Resumen de la actividad de EntreLazados ·{" "}
-                <span id="ultimaActualizacion">
-                  {d
-                    ? `actualizado hoy a las ${new Date(d.generado).toLocaleTimeString("es-NI", { hour: "2-digit", minute: "2-digit" })}`
-                    : error
-                      ? "sin datos"
-                      : "cargando datos…"}
-                </span>
-              </p>
-            </div>
-            <div className="toolbar" role="toolbar" aria-label="Opciones del dashboard">
-              <label htmlFor="filtroPeriodo">
-                <i className="ti ti-calendar" aria-hidden="true" /> Periodo
-                <select id="filtroPeriodo" value={meses} onChange={(e) => setMeses(e.target.value)}>
-                  <option value="3">Últimos 3 meses</option>
-                  <option value="6">Últimos 6 meses</option>
-                  <option value="12">Últimos 12 meses</option>
-                </select>
-              </label>
-              <button className="btn btn-ghost" id="btnActualizar" type="button" disabled={cargando} onClick={() => cargar(meses)}>
-                <i className="ti ti-refresh" aria-hidden="true" /> Actualizar
-              </button>
-              <button className="btn btn-excel" id="btnExportar" type="button" disabled={!d || excel} onClick={exportarExcel}>
-                <i className={`ti ${excel ? "ti-loader-2" : "ti-file-spreadsheet"}`} aria-hidden="true" />{" "}
-                {excel ? "Generando…" : "Exportar a Excel"}
-              </button>
-            </div>
-          </div>
-        </section>
+        <Encabezado
+          nombre={usuario?.nombre || "bienvenido"}
+          subtitulo="Resumen de la actividad de EntreLazados"
+          generado={d?.generado ?? null}
+          error={error}
+          meses={meses}
+          cambiarMeses={setMeses}
+          cargando={cargando}
+          actualizar={() => cargar(meses)}
+          excel={excel}
+          hayDatos={!!d}
+          exportar={exportarExcel}
+        />
 
         <main className="main-content" id="contenido-principal" tabIndex={-1}>
           <div className="alerta" id="alertaError" role="alert" hidden={!error}>
@@ -951,4 +890,9 @@ export default function Dashboard() {
       </div>
     </>
   );
+}
+
+export default function Dashboard() {
+  const usuario = useUsuario();
+  return usuario?.esAdmin ? <DashboardAdmin /> : <DashboardPerfil />;
 }

@@ -21,13 +21,14 @@ Los proveedores publican sus materiales, y cada publicación puede abrir una sub
 - **Edita** sus publicaciones (título, precio, unidad, categoría y fotos): si tienen una subasta abierta, esta toma el título y la categoría nuevos.
 - Elimina sus publicaciones: si su subasta sigue abierta y sin pujas, se **cancela** con ella. Si ya tiene pujas, hay que esperar a que cierre (el administrador sí puede retirarla y se avisa por el chat a quienes pujaron).
 - Las **categorías** de los formularios y del buscador salen de la base de datos: una categoría nueva del administrador aparece sola.
-- Ve su actividad en el dashboard: ofertas, subastas, pujas recibidas y **subastas vendidas** y **ventas directas**.
+- Su **dashboard muestra solo sus ventas**: lo vendido (tratos completados) y lo que está por cobrar (en proceso), las ventas completadas y la venta promedio, la gráfica mes a mes, lo que más vende (categorías y sus publicaciones más vendidas), sus mejores clientes y su actividad (ofertas, subastas, pujas recibidas, subastas vendidas y ventas directas). Ver [Dashboard según el perfil](#dashboard-según-el-perfil).
 - **Verificación con documentos** (opcional, en *Mi perfil*): manda una foto de su cédula o RUC y una selfie sosteniéndola para pedir la insignia **Verificado**. Ve el estado (*Sin enviar*, *En revisión*, *Verificado* o *Rechazado* con el motivo) y, si se rechaza, puede mandar otra vez. Las fotos son privadas. Ver [Verificación con documentos](#verificación-con-documentos).
 - **Asistente de IA al publicar** (Gemini): a partir de una foto del material (o del título) propone el título, la descripción, la categoría y la unidad. **Sugerir precio** compara con las publicaciones parecidas de la misma categoría y unidad y con las subastas cerradas: Gemini propone un precio dentro de ese rango y explica por qué; si Gemini no responde, sugiere la mediana. La IA solo propone: nada se guarda hasta que el proveedor publica.
 
 ### Emprendedor
 - **Mercado** con búsqueda por palabras (cada palabra puede estar en el título, la descripción o la categoría, en cualquier orden y sin acentos; primero las que tienen más palabras en el título, `web/lib/busqueda-reglas.ts`), filtros por categoría y radio de cercanía (km), **páginas** de 10 ofertas y mapa interactivo. Cada oferta muestra al proveedor, su **calificación**, la insignia **Verificado** si un administrador lo verificó y la **distancia por carretera** desde quien mira (ver [Distancias por carretera](#distancias-por-carretera)).
 - **Contactar Proveedor** abre directamente el chat con quien publicó.
+- Su **dashboard muestra solo sus compras**: lo gastado (tratos completados) y lo que está en proceso, las compras completadas y el gasto promedio, la gráfica mes a mes, lo que más compra, a qué proveedores les compra más y su actividad. Ver [Dashboard según el perfil](#dashboard-según-el-perfil).
 - **Solicitar compra**: escribe la cantidad, ve el total y envía la solicitud. Si la publicación tiene **precio por cantidad**, se aplica solo el que corresponde a lo que pide, y la ventana muestra qué precio se usó; el trato guarda ese precio por unidad. Si el proveedor indicó la **cantidad disponible**, no se puede pedir más de lo que queda, y una publicación **agotada** no recibe solicitudes. No se paga en el sitio: si el proveedor acepta, acuerdan el pago y la entrega por el chat. No se puede repetir una solicitud abierta ni comprar directo un material cuya subasta ya tiene pujas.
 - **Volver a pedir**: en *Mis compras* del dashboard, una compra directa completada tiene *Volver a pedir*: abre el Mercado con la ventana de compra de esa publicación y la misma cantidad, con el precio de hoy. Si ya no se puede (borrada, agotada, proveedor suspendido, otra solicitud abierta o ya se vende en subasta), dice por qué (`volverAPedir` en `GET /api/tratos`).
 - **Subastas**: puja por encima del precio actual. La validación es atómica: dos pujas simultáneas nunca dejan un precio menor. **Una puja en los últimos 5 minutos alarga el cierre** a 5 minutos después de ella (como mucho 12 veces), en el mismo `UPDATE`, y el contador de todas las páginas abiertas se actualiza solo: nadie gana pujando en el último segundo.
@@ -98,7 +99,11 @@ Página **Reportes** (`/reportes`) con gráficas y tablas del periodo elegido (3
 - se exporta a **Excel** (6 hojas) y a **PDF** (con la opción "Guardar como PDF" del navegador; funciona también en el celular).
 
 ### Para todos
-- **Dashboard** con 8 indicadores, gráficas (Chart.js), precios de referencia por categoría, subastas en curso y **exportación a Excel** (6 hojas).
+- **Dashboard según el perfil** (ver abajo) con **exportación a Excel**, y **Consultar precios**: eliges un material y ves cuántas publicaciones disponibles hay y su precio mínimo, promedio y máximo por unidad, con un enlace al mercado ya filtrado.
+
+#### Dashboard según el perfil
+- **Proveedor y emprendedor ven solo sus datos** (`miResumen` en `GET /api/dashboard`, `web/lib/resumen-perfil.ts`): ni cuántos usuarios hay ni la actividad de los demás. Cuentan los tratos del periodo elegido (3, 6 o 12 meses, por su fecha de cierre). *Completado* son los tratos completados; *en proceso*, los que están en proceso y las subastas ganadas que aún no se acuerdan. No cuentan los cancelados ni las solicitudes de compra que el proveedor no ha aceptado. La categoría de cada trato sale de lo que lo originó: la oferta, la subasta o el pedido de cotización. Su Excel trae 4 hojas: *Resumen*, *Por mes*, *Categorías* y *Precios del mercado*.
+- **Solo el administrador** ve el dashboard de toda la plataforma: 8 indicadores, gráficas (Chart.js), usuarios por departamento, precios de referencia por categoría, subastas en curso, pujas recientes con el nombre de quien pujó y un Excel de 6 hojas. Para un proveedor o un emprendedor, esos datos no salen del servidor.
 - **Kan**, el asistente virtual con IA:
   - la respuesta aparece mientras se escribe (streaming), en el widget y en el chat;
   - la conversación sigue al cambiar de página (se guarda en el navegador hasta cerrar sesión o que venza la sesión);
@@ -566,7 +571,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 | PATCH/DELETE | `/api/subastas/:id` 🔒 | Su proveedor, sin pujas: cambiar `{ dias?, precioMinimo? }` o cancelarla (solo Next.js) |
 | GET | `/api/admin/verificaciones/:usuarioId/foto/{identidad,selfie}` 🔒 | Un documento de la verificación, sin caché (solo admin) |
 | GET/PUT | `/api/admin/denuncias`, `/api/admin/denuncias/:id` 🔒 | Lista de denuncias (`?pagina=`) y cerrar una `{ estado: Resuelta\|Descartada, nota? }` (solo admin) |
-| GET | `/api/dashboard` 🔒 | Datos del dashboard según el rol |
+| GET | `/api/dashboard?meses=3\|6\|12` 🔒 | Dashboard: toda la plataforma (admin) o solo lo propio con `miResumen` y `precios` (proveedor y emprendedor) |
 | GET | `/api/reportes?meses=3\|6\|12` 🔒 | Reporte de ventas (proveedor), compras (emprendedor) o de la plataforma (admin) |
 | GET | `/api/notificaciones` 🔒 | Las 30 notificaciones más recientes y cuántas faltan por leer |
 | PUT | `/api/notificaciones/:id/leida`, `/api/notificaciones/leidas` 🔒 | Marcar una o todas como leídas |
@@ -695,7 +700,7 @@ Las 15 páginas están en React (detalle y orden en [ROADMAP](ROADMAP.md), secci
 | `/inicio`, `/perfil`, `/perfil-publico?id=` | Inicio con sesión, mi perfil (editable con *Editar perfil*) y el perfil que se comparte (los dos últimos, en el servidor) | 2.3 |
 | `/publicacion/[id]` | La página de una publicación que se comparte, sin sesión (en el servidor) | — |
 | `/admin`, `/reportes` | Panel de administración; reportes con gráficas, PDF y Excel | 2.4 |
-| `/dashboard` | Panel de control, mis tratos, calificaciones y Excel | 2.5 |
+| `/dashboard` | Panel de control: el resumen propio (proveedor y emprendedor) o el de la plataforma (admin), mis tratos, consultar precios y Excel | 2.5 |
 | `/chat` | Mensajes en vivo y Kan (`/chat?contacto=ID` abre esa conversación) | 2.6 |
 | `/mercado` | Ofertas, subastas con pujas en vivo, mapa, favoritos, alertas y publicar con IA | 2.7 |
 
