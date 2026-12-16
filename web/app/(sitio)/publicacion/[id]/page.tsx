@@ -9,7 +9,6 @@ import BotonSeguir from "@/componentes/sitio/BotonSeguir";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import Denunciar from "@/componentes/sitio/Denunciar";
 import PiePagina from "@/componentes/sitio/PiePagina";
-import BarraPublica from "@/app/(sitio)/_componentes/BarraPublica";
 import comun from "@/app/estilos/comun.module.css";
 import mercado from "@/app/estilos/mercado.module.css";
 import perfil from "@/app/(sitio)/perfil-publico/perfil-publico.module.css";
@@ -21,6 +20,7 @@ import { situacionSeguimiento } from "@/lib/seguimientos";
 import { datosDeSesionDesdeCookies, type DatosSesion } from "@/lib/sesion";
 import { Compartir, Galeria } from "./_componentes/Cliente";
 import estilos from "./publicacion.module.css";
+import BarraSecciones from "@/componentes/sitio/BarraSecciones";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -124,10 +124,9 @@ function Acciones({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion |
 }
 
 function Vista({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion | null; loSigo: boolean | null }) {
-  const icono = p.categoria.toLowerCase().includes("cuero") ? "ti-paw" : "ti-shoe";
   return (
     <article className="tarjeta publicacion" aria-labelledby="titulo-publicacion">
-      <Galeria fotos={p.fotos} titulo={p.titulo} icono={icono} />
+      <Galeria fotos={p.fotos} titulo={p.titulo} categoria={p.categoria} />
       <div className="publicacion-datos">
         <div className="listing-badges">
           {p.Agotada && <span className="badge badge-agotada">Agotado</span>}
@@ -218,7 +217,7 @@ export default async function PaginaPublicacion({ params }: Props) {
         <div style={{ flex: 1 }} />
       </Cabecera>
 
-      <BarraPublica conSesion={conSesion} />
+      <BarraSecciones />
 
       <span id="contenido-principal" tabIndex={-1} />
       <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} loSigo={loSigo} />}</main>

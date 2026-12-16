@@ -2,8 +2,8 @@
    Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
    app/estilos/tema.css los siga encontrando. */
 .pagina {
-    --font-principal: 'Arial Rounded MT Pro', 'Arial Rounded MT Bold', var(--fuente-base), sans-serif;
-    --font-secundaria: 'Leelawadee', var(--fuente-base), sans-serif;
+    --font-principal: var(--fuente-redonda), var(--fuente-base), sans-serif;
+    --font-secundaria: var(--fuente-texto), var(--fuente-base), sans-serif;
     background-image: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url('/xo.webp');
     background-size: cover;
     background-position: center;
@@ -789,4 +789,10 @@
 
 :global(html[data-tema="oscuro"]) .pagina :global(.documento-vista) {
     background: #2b2522;
+}
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/xo.webp');
 }

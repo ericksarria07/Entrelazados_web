@@ -430,3 +430,81 @@
         padding: 16px;
     }
 }
+
+/* ==========================================================================
+   Perfil de taller. La primera tarjeta es una banda de cuero con
+   costura de hilo (como el panel de la portada), el nombre en crema y, si la administración
+   lo verificó, un sello «Verificado» estampado en la esquina.
+   ========================================================================== */
+.pagina :global(.tarjeta-taller),
+:global(html[data-tema="oscuro"]) .pagina :global(.tarjeta-taller) {
+    position: relative;
+    background: linear-gradient(rgba(74, 30, 14, .86), rgba(61, 23, 10, .9)), url('/textura.webp') center / cover !important;
+    color: #FFF5EA;
+    border: none !important;
+    padding: 34px 36px !important;
+}
+:global(html) .pagina :global(.tarjeta-taller)::after { border-color: #E3B341 !important; border-radius: 12px; }
+.pagina :global(.tarjeta-taller .perfil-datos h1) { color: #FFF5EA; font-size: 34px; }
+.pagina :global(.tarjeta-taller .perfil-sub),
+.pagina :global(.tarjeta-taller .perfil-meta) { color: #EBD9CB; }
+.pagina :global(.tarjeta-taller .badge-rol) { background: #E3B341; color: #3D170A; }
+.pagina :global(.tarjeta-taller .perfil-avatar) { background: #7D381B; border-color: #3D170A; box-shadow: 0 0 0 3px #E3B341; }
+.pagina :global(.tarjeta-taller .btn-primary) { background: #E3B341 !important; color: #3D170A !important; border-color: #E3B341 !important; }
+.pagina :global(.tarjeta-taller .btn-primary:hover) { background: #F0C95E !important; }
+.pagina :global(.tarjeta-taller .btn-sm) { background: transparent !important; color: #FFF5EA !important; border: 1.5px solid #EBD9CB !important; }
+.pagina :global(.tarjeta-taller .btn-sm:hover) { background: rgba(255, 245, 234, .12) !important; }
+.pagina :global(.tarjeta-taller .aviso-propio) { background: rgba(255, 245, 234, .08); border-color: rgba(235, 217, 203, .4); color: #FFF5EA; }
+.pagina :global(.tarjeta-taller .aviso-propio a) { color: #E3B341; }
+
+.pagina :global(.sello-taller) {
+    position: absolute;
+    top: 26px;
+    right: 30px;
+    z-index: 1;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: 5px double #E3B341;
+    color: #E3B341;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transform: rotate(-12deg);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: .5px;
+    background: rgba(61, 23, 10, .35);
+}
+.pagina :global(.sello-taller i) { font-size: 34px; }
+@keyframes selloTaller {
+    0%   { opacity: 0; transform: rotate(-20deg) scale(1.8); }
+    60%  { opacity: 1; transform: rotate(-12deg) scale(.94); }
+    100% { opacity: 1; transform: rotate(-12deg) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pagina :global(.sello-taller) { animation: selloTaller .8s cubic-bezier(.3, .7, .3, 1) .5s both; }
+}
+/* Que el sello no tape los datos: la cabecera deja espacio a la derecha */
+.pagina :global(.tarjeta-taller:has(.sello-taller) .perfil-cabecera) { padding-right: 130px; }
+
+/* Las cifras, como plaquitas con costura fina */
+.pagina :global(.cifra) { position: relative; }
+.pagina :global(.cifra)::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px dashed rgba(176, 122, 79, .55);
+    border-radius: 6px;
+    pointer-events: none;
+}
+
+@media (max-width: 640px) {
+    .pagina :global(.tarjeta-taller) { padding: 26px 20px !important; }
+    .pagina :global(.sello-taller) { width: 84px; height: 84px; top: 14px; right: 14px; font-size: 12px; }
+    .pagina :global(.sello-taller i) { font-size: 24px; }
+    .pagina :global(.tarjeta-taller:has(.sello-taller) .perfil-cabecera) { padding-right: 0; padding-top: 70px; }
+    .pagina :global(.tarjeta-taller .perfil-datos h1) { font-size: 26px; }
+}

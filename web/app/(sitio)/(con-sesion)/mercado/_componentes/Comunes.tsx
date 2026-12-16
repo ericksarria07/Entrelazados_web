@@ -7,6 +7,7 @@ import Denunciar from "@/componentes/sitio/Denunciar";
 import FotoOferta from "@/componentes/FotoOferta";
 import { textoDistancia } from "@/lib/distancias-reglas";
 import { textoEscalon } from "@/lib/volumen-reglas";
+import PortadaMaterial from "@/componentes/sitio/PortadaMaterial";
 
 export function Paginacion({ datos, ir }: { datos: Pagina<unknown> | null; ir: (p: number) => void }) {
   if (!datos || datos.total === 0 || datos.paginas <= 1) return null;
@@ -73,7 +74,6 @@ export function TarjetaOferta({
   alAgotada: (o: Oferta) => void;
 }) {
   const esAdmin = miRol === "administrador" || miRol === "admin";
-  const iconoCat = (oferta.NombreCategoria || "").toLowerCase().includes("cuero") ? "ti-paw" : "ti-shoe";
   const fotos = oferta.Fotos ?? [];
   const esDueno = miId === Number(oferta.ProveedorID);
   const id = Number(oferta.OfertaID);
@@ -86,7 +86,7 @@ export function TarjetaOferta({
           {fotos.length ? (
             <FotoOferta src={fotos[0]} alt={`Foto de ${oferta.TituloMaterial}`} width={60} height={60} sizes="60px" />
           ) : (
-            <i className={`ti ${iconoCat}`} aria-hidden="true" />
+            <PortadaMaterial categoria={oferta.NombreCategoria} />
           )}
         </div>
         <div className="listing-info">
@@ -123,8 +123,11 @@ export function TarjetaOferta({
           </div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div className="listing-price">C$ {parseFloat(String(oferta.Precio)).toFixed(2)}</div>
-          <div className="listing-punit">{oferta.UnidadMedida}</div>
+          {/* El precio va en una etiqueta de cuero (app/estilos/diseno-cuero.css) */}
+          <div className="etiqueta-cuero">
+            <div className="listing-price">C$ {parseFloat(String(oferta.Precio)).toFixed(2)}</div>
+            <div className="listing-punit">{oferta.UnidadMedida}</div>
+          </div>
           {(oferta.EscalonesPrecio ?? []).length > 0 && (
             <ul className="listing-volumen" aria-label="Precio por cantidad" data-volumen={id}>
               {oferta.EscalonesPrecio!.map((e) => (

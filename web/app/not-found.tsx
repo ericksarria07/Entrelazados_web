@@ -11,6 +11,7 @@ export default function NoEncontrada() {
   return (
     <PantallaAviso
       icono="map-search"
+      pose="dudando"
       titulo="No encontramos esta página"
       texto="Puede que el enlace esté mal escrito o que la página ya no exista."
     >

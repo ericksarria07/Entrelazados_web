@@ -150,7 +150,9 @@ export async function perfilPublico(idTexto: unknown) {
       `SELECT (SELECT count(*)::int FROM ofertas WHERE proveedor_id = $1) AS publicaciones,
               (SELECT count(*)::int FROM subastas WHERE proveedor_id = $1 AND estado = 'Activa' AND fecha_fin > now()) AS "subastasActivas",
               (SELECT count(*)::int FROM tratos_cerrados
-                WHERE (proveedor_id = $1 OR emprendedor_id = $1) AND estado_trato = 'Completado') AS "tratosCompletados"`,
+                WHERE (proveedor_id = $1 OR emprendedor_id = $1) AND estado_trato = 'Completado') AS "tratosCompletados",
+              EXISTS (SELECT 1 FROM verificaciones_antifraude v
+                      WHERE v.usuario_id = $1 AND v.estado_final = 'Verificado') AS verificado`,
       [id]
     ),
     pool.query<{ puntuacion: number; total: number }>(
@@ -187,6 +189,8 @@ export async function perfilPublico(idTexto: unknown) {
       tratosCompletados: cuentas.tratosCompletados,
     },
     reputacion: { total, promedio: total ? redondearCalificacion(suma / total) : null, distribucion },
+    // La administración verificó sus documentos (la misma insignia del Mercado)
+    verificado: !!cuentas.verificado,
   };
 }
 

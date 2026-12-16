@@ -16,6 +16,7 @@ export default function ErrorDePagina({ error, retry }: { error: unknown; retry:
   return (
     <PantallaAviso
       icono="alert-triangle"
+      pose="telefono"
       titulo="Algo salió mal"
       texto="No pudimos mostrar esta página. Puedes intentarlo de nuevo en un momento."
     >

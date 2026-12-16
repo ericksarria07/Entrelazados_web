@@ -6,6 +6,8 @@
 //   avisar("Oferta eliminada.");                 mensaje breve que se va solo
 //   avisar("No se pudo guardar.", true);         lo mismo, como error
 //   avisarAlLlegar("Tu sesión expiró.", true);   sale en la página siguiente (navegación completa)
+//   estampar("Completado");                      sello de tinta al centro;
+//                                                solo se ve: va junto a un avisar(), que es lo que se lee
 //   await informar({ titulo, texto });           ventana con un solo botón, para lo que hay que leer
 //   if (!(await confirmar({ titulo, texto, aceptar: "Eliminar", peligro: true }))) return;
 //   const motivo = await pedirTexto({ titulo, etiqueta });        null si cancela
@@ -28,11 +30,13 @@ export type Ventana = {
   estrellas?: boolean;
   responder: (r: Respuesta | null) => void;
 };
-type Estado = { avisos: Aviso[]; ventanas: Ventana[] };
+export type Sello = { id: number; texto: string };
+type Estado = { avisos: Aviso[]; ventanas: Ventana[]; sello: Sello | null };
 
 const MAXIMO_AVISOS = 3;
 const CLAVE_PENDIENTE = "entrelazados-aviso";
-const VACIO: Estado = { avisos: [], ventanas: [] };
+const VACIO: Estado = { avisos: [], ventanas: [], sello: null };
+const DURACION_SELLO = 1700;
 
 let estado = VACIO;
 let siguienteId = 1;
@@ -62,6 +66,15 @@ export const quitarAviso = (id: number) => cambiar({ avisos: estado.avisos.filte
 
 // Tiempo para leerlo: 5 s como mínimo y más si es largo; los errores duran más
 export const duracionAviso = (a: Pick<Aviso, "texto" | "error">) => Math.min(15000, Math.max(a.error ? 8000 : 5000, a.texto.length * 80));
+
+// Sello al confirmar algo importante (trato completado, compra enviada, cotización elegida)
+export function estampar(texto: string) {
+  const sello = { id: siguienteId++, texto };
+  cambiar({ sello });
+  setTimeout(() => {
+    if (estado.sello?.id === sello.id) cambiar({ sello: null });
+  }, DURACION_SELLO);
+}
 
 export function avisarAlLlegar(texto: string, error = false) {
   try {

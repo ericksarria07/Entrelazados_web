@@ -2,8 +2,8 @@
    Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
    app/estilos/tema.css los siga encontrando. */
 .pagina {
-    --font-principal: 'Arial Rounded MT Pro', 'Arial Rounded MT Bold', var(--fuente-base), sans-serif;
-    --font-secundaria: 'Leelawadee', var(--fuente-base), sans-serif;
+    --font-principal: var(--fuente-redonda), var(--fuente-base), sans-serif;
+    --font-secundaria: var(--fuente-texto), var(--fuente-base), sans-serif;
     background-image: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url('/textura.webp');
     background-size: cover;
     background-position: center;
@@ -135,4 +135,149 @@
 .pagina :global(.register-link:hover) {
     color: var(--color-terciario);
     text-decoration: underline;
+}
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/textura.webp');
+}
+
+/* ==========================================================================
+   Los costados del inicio de sesión: Kan con su globito a la izquierda, el formulario al
+   centro y una tarjeta de cuero a la derecha. En pantallas angostas, Kan va arriba en chico y
+   la tarjeta debajo del formulario. (Kan y su globito también los usa /unirse.)
+   ========================================================================== */
+.escena {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 290px) auto minmax(0, 290px);
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+}
+.escena > :global(.login-card),
+.escena > :global(.register-card) { margin: 0; }
+
+/* ---- Kan y su globito ---- */
+.pagina :global(.kan-globo) {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+/* La imagen trae mucho blanco alrededor: se agranda y los márgenes negativos lo recortan */
+.pagina :global(.kan-globo img) { display: block; width: 380px; max-width: none; height: auto; margin: -18px -45px -30px; }
+.pagina :global(.kan-globo-texto) {
+    position: relative;
+    max-width: 250px;
+    padding: 16px 20px;
+    border-radius: 18px;
+    background: #F6EBDD;
+    color: #3D170A;
+    font-size: 15px;
+    line-height: 1.45;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+}
+/* La costura del globito, como la de las tarjetas */
+.pagina :global(.kan-globo-texto)::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px dashed #B9814F;
+    border-radius: 14px;
+    pointer-events: none;
+}
+/* La colita apunta hacia la cabeza de Kan */
+.pagina :global(.kan-globo-texto)::after {
+    content: "";
+    position: absolute;
+    bottom: -13px;
+    left: 62%;
+    border: 14px solid transparent;
+    border-bottom: 0;
+    border-top-color: #F6EBDD;
+}
+
+/* ---- tarjeta de cuero con lo que se puede hacer ---- */
+.pagina :global(.panel-ventajas) {
+    position: relative;
+    overflow: hidden;
+    padding: 30px 26px 36px;
+    border-radius: 16px;
+    background: linear-gradient(rgba(74, 30, 14, .88), rgba(61, 23, 10, .92)), url('/textura.webp') center / cover;
+    color: #FFF5EA;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+}
+.pagina :global(.panel-ventajas)::before {
+    content: "";
+    position: absolute;
+    inset: 9px 9px 19px;
+    border: 2px dashed #E3B341;
+    border-radius: 11px;
+    opacity: .85;
+    pointer-events: none;
+}
+/* Orilla de tejido abajo (patrón xo, de inspiración precolombina) */
+.pagina :global(.panel-ventajas)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    background: url('/xo.webp') center / auto 22px repeat-x;
+    opacity: .8;
+}
+.pagina :global(.panel-ventajas-icono) { font-size: 30px; color: #E3B341; }
+.pagina :global(.panel-ventajas h2) {
+    font-family: var(--font-principal);
+    font-size: 20px;
+    line-height: 1.2;
+    margin: 6px 0 14px;
+    color: #FFF5EA;
+}
+.pagina :global(.panel-ventajas ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pagina :global(.panel-ventajas li) { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.45; }
+.pagina :global(.panel-ventajas li .ti) { font-size: 19px; color: #E3B341; margin-top: 1px; }
+
+@keyframes ventajasAparecen { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes kanAsoma { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+    .pagina :global(.panel-ventajas-contenido) { animation: ventajasAparecen .35s ease-out both; }
+    .pagina :global(.kan-globo) { animation: kanAsoma .6s cubic-bezier(.2, .7, .2, 1) .15s both; }
+}
+
+/* Modo oscuro: el globito va en cuero oscuro con hilo dorado */
+:global(html[data-tema="oscuro"]) .pagina :global(.kan-globo-texto) { background: #3A2619; color: #F4E7DA; }
+:global(html[data-tema="oscuro"]) .pagina :global(.kan-globo-texto)::before { border-color: #E3B341; opacity: .7; }
+:global(html[data-tema="oscuro"]) .pagina :global(.kan-globo-texto)::after { border-top-color: #3A2619; }
+:global(html[data-tema="oscuro"]) .pagina :global(.panel-ventajas) { border: 1px solid #4B3123; }
+
+/* ---- pantallas medianas y celular ---- */
+@media (max-width: 1100px) {
+    .escena {
+        grid-template-columns: minmax(0, 520px);
+        align-items: stretch;
+        gap: 20px;
+    }
+    .escena > :global(.login-card) { justify-self: center; }
+    /* Kan, chico, al lado de su globito */
+    .pagina :global(.kan-globo) { flex-direction: row-reverse; justify-content: center; gap: 4px; }
+    .pagina :global(.kan-globo img) { width: 190px; margin: -12px -20px -16px; }
+    .pagina :global(.kan-globo-texto) { max-width: 300px; padding: 12px 16px; font-size: 14px; }
+    .pagina :global(.kan-globo-texto)::after {
+        bottom: auto;
+        top: 50%;
+        left: -13px;
+        margin-top: -12px;
+        border: 12px solid transparent;
+        border-left: 0;
+        border-right-color: #F6EBDD;
+    }
+    :global(html[data-tema="oscuro"]) .pagina :global(.kan-globo-texto)::after { border-top-color: transparent; border-right-color: #3A2619; }
+    .ladoPanel { max-width: 520px; width: 100%; justify-self: center; }
+}
+@media (max-width: 420px) {
+    .pagina :global(.kan-globo img) { width: 150px; margin: -10px -18px -12px; }
 }

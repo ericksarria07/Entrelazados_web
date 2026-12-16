@@ -6,14 +6,16 @@ import { estrellasFijas, plural } from "@/lib/cliente/formatos";
 import FotoOferta from "@/componentes/FotoOferta";
 import { mostrarTexto } from "@/lib/cliente/avisos";
 import type { Pagina } from "@/lib/cliente/cargar";
+import PortadaMaterial from "@/componentes/sitio/PortadaMaterial";
 
 const dinero = (n: number | string) =>
   `C$ ${Number(n).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fechaCorta = (f: string) => new Date(f).toLocaleDateString("es-NI", { day: "numeric", month: "short", year: "numeric" });
 
 // Una foto que ya no está en el servidor: se muestra un ícono en su lugar
-function Foto({ src, alt, icono }: { src?: string | null; alt: string; icono: string }) {
+function Foto({ src, alt, icono, categoria }: { src?: string | null; alt: string; icono: string; categoria?: string | null }) {
   const [rota, setRota] = useState(false);
+  if (!src && categoria) return <PortadaMaterial categoria={categoria} tamano="grande" />;
   if (!src || rota) return <i className={`ti ${src ? "ti-photo-off" : icono}`} aria-hidden="true" />;
   return (
     <FotoOferta src={src} alt={alt} width={320} height={240} sizes="(max-width: 640px) 50vw, 330px" onError={() => setRota(true)} />
@@ -157,12 +159,12 @@ export function Publicaciones({ perfilId }: { perfilId: number }) {
         pintar={(o) => (
           <Link className="mini" href={`/publicacion/${Number(o.OfertaID)}`} key={o.OfertaID}>
             <div className="mini-foto">
-              <Foto src={o.Fotos?.[0]} alt={o.TituloMaterial} icono="ti-package" />
+              <Foto src={o.Fotos?.[0]} alt={o.TituloMaterial} icono="ti-package" categoria={o.NombreCategoria} />
             </div>
             <div className="mini-cuerpo">
               <span className="mini-nota">{o.NombreCategoria}</span>
               <h3>{o.TituloMaterial}</h3>
-              <div className="mini-precio">
+              <div className="mini-precio etiqueta-cuero">
                 {dinero(o.Precio)} <small>{o.UnidadMedida}</small>
               </div>
             </div>
@@ -201,14 +203,14 @@ export function Subastas({ perfilId }: { perfilId: number }) {
           return (
             <Link className="mini" href="/mercado#tab-auctions" key={s.SubastaID}>
               <div className="mini-foto">
-                <Foto src={s.Foto} alt={lote} icono="ti-gavel" />
+                <Foto src={s.Foto} alt={lote} icono="ti-gavel" categoria={s.NombreCategoria} />
               </div>
               <div className="mini-cuerpo">
                 <span className="mini-nota">
                   {s.NombreCategoria || "Subasta"} · {plural(Number(s.TotalPujas) || 0, "puja", "pujas")}
                 </span>
                 <h3>{lote}</h3>
-                <div className="mini-precio">
+                <div className="mini-precio etiqueta-cuero">
                   {dinero(s.PrecioActual)} <small>cierra el {fechaCorta(s.FechaFin)}</small>
                 </div>
               </div>

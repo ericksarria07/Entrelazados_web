@@ -21,6 +21,7 @@ import FotoOferta from "@/componentes/FotoOferta";
 import { reducirFoto } from "@/lib/cliente/fotos";
 import { preguntarAKan, type MensajeHistorialKan } from "@/lib/cliente/kan";
 import ImagenFija from "@/componentes/ImagenFija";
+import KanVacio from "@/componentes/sitio/KanVacio";
 import { POSES_KAN, type PoseKan } from "@/componentes/imagenes-fijas";
 
 type Contacto = {
@@ -481,9 +482,15 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
             ) : !lista ? (
               <p className="nota-contactos" role="status">{buscando ? "Buscando…" : "Cargando tus conversaciones…"}</p>
             ) : !lista.length ? (
-              <p className="nota-contactos" role="status">
-                {buscando ? `No encontramos a nadie con «${q}».` : "Todavía no tienes conversaciones. Busca a alguien por su nombre para escribirle."}
-              </p>
+              buscando ? (
+                <p className="nota-contactos" role="status">{`No encontramos a nadie con «${q}».`}</p>
+              ) : (
+                <div className="nota-contactos" role="status">
+                  <KanVacio pose="durmiendo" tamano="chico">
+                    Todavía no tienes conversaciones. Busca a alguien por su nombre para escribirle.
+                  </KanVacio>
+                </div>
+              )
             ) : (
               // Llegan primero los que tienen mensajes sin leer y luego las conversaciones recientes
               lista.map((c) => {
@@ -535,11 +542,10 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
         <div className="chat-main-area" id="chat-principal">
           {seleccion === null ? (
             <div className="no-chat-placeholder" id="pantalla-vacia">
-              <i className="ti ti-message-dots" style={{ fontSize: 48, marginBottom: 12, color: "var(--color-principal)" }} aria-hidden="true" />
-              <p style={{ fontSize: 15, fontWeight: 700, color: "var(--color-secundario)" }}>Tus Mensajes Directos</p>
-              <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
-                Elige una conversación o busca a alguien por su nombre.
-              </p>
+              <KanVacio pose="saludando">
+                <strong style={{ display: "block", fontSize: 17, color: "var(--color-secundario)" }}>Tus mensajes directos</strong>
+                <span style={{ fontSize: 14, color: "var(--text-muted)" }}>Elige una conversación o busca a alguien por su nombre.</span>
+              </KanVacio>
             </div>
           ) : (
             <div className="chat-container" id="pantalla-activa" style={{ display: "flex" }}>

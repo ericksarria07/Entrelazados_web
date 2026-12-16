@@ -1,5 +1,5 @@
-/* /inicio usa los estilos de la portada (app/(sitio)/portada.module.css); aquí solo va
-   lo que no tiene la portada: la barra de distancia / cercanía. */
+/* /inicio usa el contenido de cuero de la portada (_componentes/ContenidoCuero.tsx y
+   portada.module.css); aquí solo va lo que no tiene la portada: la barra de distancia. */
 
 .pagina :global(.distance-filter-container) {
     background-color: #290f06;

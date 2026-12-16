@@ -34,6 +34,8 @@ test.describe.serial("Avisos propios", () => {
 
   test("crear cuenta: errores por campo y ventana al terminar", async ({ page }) => {
     await page.goto("/unirse");
+    // Primero se elige el perfil (pantalla 1); después aparecen los campos
+    await page.click("#optProveedor");
     await page.click("#registerForm button[type=submit]");
     await expect(page.locator("#registerForm .error-campo")).toHaveCount(7);
     await expect(page.locator("#nombreNegocio")).toBeFocused();

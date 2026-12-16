@@ -8,6 +8,7 @@ import { CORAZON, Paginacion } from "./Comunes";
 import type { Oferta, Pagina } from "./tipos";
 import { avisar } from "@/lib/cliente/avisos";
 import Link from "next/link";
+import KanVacio from "@/componentes/sitio/KanVacio";
 
 type Alerta = { id: number; descripcion: string };
 type Seguido = { proveedorId: number; nombre: string; departamento: string | null; publicaciones: number };
@@ -282,10 +283,11 @@ const Favoritos = forwardRef<
         ) : !favoritos ? (
           <p className="vacio-oscuro">Cargando tus favoritos…</p>
         ) : favoritos.total === 0 ? (
-          <p className="vacio-oscuro">
-            <i className="ti ti-heart" aria-hidden="true" /> Todavía no guardaste publicaciones. Toca el corazón de una oferta para guardarla
-            aquí.
-          </p>
+          <div className="vacio-oscuro">
+            <KanVacio pose="saludando">
+              Todavía no guardaste publicaciones. Toca el corazón de una oferta para guardarla aquí.
+            </KanVacio>
+          </div>
         ) : (
           favoritos.datos.map(tarjeta)
         )}
