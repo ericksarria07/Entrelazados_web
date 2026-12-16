@@ -1,0 +1,558 @@
+/* ==========================================================================
+   DISEÑO "CUERO Y PESPUNTE" EN TODO EL SITIO.
+   Lo mismo que la portada nueva, llevado a las demás páginas:
+   1. Tres letras: Nunito (títulos), Noto Sans (texto) y Source Sans 3 Black (cifras).
+   2. Fondo de cuero curtido en vez de las fotos (volcanes, lagos, patrón...).
+      Eso va en cada .module.css; aquí solo la costura y lo común.
+   3. La sub-barra repartida a lo ancho, con la costura de hilo al pasar el mouse.
+   4. La tarjeta o el panel principal de cada página lleva el pespunte de hilo
+      encerado, que se cose al cargar (una sola animación por página).
+   5. Botones que se hunden al presionarlos.
+   Se importa en app/layout.tsx después de tema.css.
+   ========================================================================== */
+:root {
+    --cuero-curtido: #3D170A;
+    --cuero-hilo: #E3B341;
+    --cuero-fondo: linear-gradient(rgba(74, 30, 14, .86), rgba(61, 23, 10, .9)), url('/textura.webp');
+}
+
+/* ---------------------------------------------------------------- 1. LETRA */
+/* Tres letras, cada una con su papel (las tres con next/font en app/layout.tsx: se ven igual
+   en cualquier computadora o celular):
+   - principal (títulos, logo y botones): Nunito, redondeada (--fuente-redonda);
+   - secundaria (todo el texto): Noto Sans (--fuente-texto);
+   - terciaria (precios, cifras y números grandes): Source Sans 3 en su peso Black (900),
+     --fuente-base. */
+:root {
+    --fuente-principal: var(--fuente-redonda), var(--fuente-base), sans-serif;
+    --fuente-secundaria: var(--fuente-texto), var(--fuente-base), sans-serif;
+    --fuente-terciaria: var(--fuente-base), 'Source Sans 3', sans-serif;
+}
+/* :where() deja esta regla con el menor peso posible, para que la de los títulos y la de
+   las cifras (más abajo) le ganen */
+body,
+body :where(*:not(.ti):not(svg):not(svg *)) {
+    font-family: var(--fuente-secundaria) !important;
+}
+body h1, body h2, body h3, body h4, body h5,
+body :is(h1, h2, h3, h4, h5) *:not(.ti),
+body .logo, body .logo *, body .footer-brand, body .footer-brand *,
+body .titulo, body .subtitulo, body .categoriaNombre, body .pasos li::before,
+body button, body .btn-primary, body .btn-nav-login, body .btn-nav-register, body .btn-sm, body .boton,
+body a[class*="boton"], body a[class*="btn"],
+body .sub-bar > a,
+body .sello-cuero span, body .sello, body .sello-taller {
+    font-family: var(--fuente-principal) !important;
+}
+/* Cifras: precios, totales, indicadores y números de los pasos */
+body .kpi-valor, body .mini-kpi .val, body .cifra strong,
+body .listing-price, body .bid-amount, body .mini-precio, body .price-tag,
+body .total .grande, body .total strong, body .numero,
+body .precios-consulta dd, body .lista-top .secundario,
+body [class*="precio"]:not(select):not(input) {
+    font-family: var(--fuente-terciaria) !important;
+    font-weight: 900 !important;
+}
+body { font-variant-numeric: lining-nums; }
+body p { line-height: 1.55; }
+
+/* ---------------------------------------------------------------- 3. SUB-BARRA */
+body .sub-bar {
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 !important;
+    padding: 0 !important;
+    font-size: 15px !important;
+    overflow: visible !important;
+}
+body .sub-bar > a {
+    position: relative;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 10px;
+    white-space: nowrap;
+}
+body .sub-bar > a + a { border-left: 1px solid rgba(235, 217, 203, .14); }
+body .sub-bar .ti { color: var(--cuero-hilo); font-size: 17px; }
+body .sub-bar > a::after {
+    content: "";
+    position: absolute;
+    left: 22%; right: 22%; bottom: 6px;
+    border-bottom: 2px dashed var(--cuero-hilo);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .3s ease;
+}
+body .sub-bar > a:hover::after,
+body .sub-bar > a:focus-visible::after,
+body .sub-bar > a.active::after { transform: scaleX(1); }
+
+@media (max-width: 700px) {
+    /* En el celular: el ícono arriba y el nombre abajo, para que quepan todas */
+    body .sub-bar { font-size: 12px !important; }
+    body .sub-bar > a { flex-direction: column; gap: 2px; padding: 8px 4px; white-space: normal; text-align: center; line-height: 1.15; }
+    body .sub-bar > a::after { bottom: 3px; }
+}
+
+/* ---------------------------------------------------------------- 4. PESPUNTE */
+/* Las tarjetas sueltas (entrar, registrarse, restablecer, verificar), el perfil
+   y el panel "Mi actividad" del dashboard */
+body .login-card,
+body .register-card,
+body .tarjeta,
+body .profile-card,
+body .mi-actividad {
+    position: relative;
+}
+body .login-card::after,
+body .register-card::after,
+body .tarjeta::after,
+body .profile-card::after,
+body .mi-actividad::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border: 2px dashed var(--cuero-hilo);
+    border-radius: 8px;
+    opacity: .9;
+    pointer-events: none;
+}
+/* En las tarjetas claras el hilo amarillo casi no se ve: ahí va café */
+html:not([data-tema="oscuro"]) .login-card::after,
+html:not([data-tema="oscuro"]) .register-card::after,
+html:not([data-tema="oscuro"]) .tarjeta::after,
+html:not([data-tema="oscuro"]) .profile-card::after {
+    border-color: #B07A4F;
+}
+
+@property --cosido {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 360deg;
+}
+@keyframes coser { from { --cosido: 0deg; } to { --cosido: 360deg; } }
+@keyframes asomarCuero { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+    body .login-card::after,
+    body .register-card::after,
+    body .tarjeta::after,
+    body .profile-card::after,
+    body .mi-actividad::after {
+        -webkit-mask: conic-gradient(from -90deg, #000 var(--cosido), transparent 0);
+        mask: conic-gradient(from -90deg, #000 var(--cosido), transparent 0);
+        animation: coser 1.6s cubic-bezier(.55, .1, .35, 1) .2s both;
+    }
+    /* La tarjeta aparece mientras se cose */
+    body .login-card,
+    body .register-card,
+    body .tarjeta,
+    body .profile-card { animation: asomarCuero .6s cubic-bezier(.2, .7, .2, 1) both; }
+
+    /* ------------------------------------------------------------ 5. BOTONES */
+    body button:not(:disabled):active,
+    body .btn-primary:active,
+    body .btn-nav-login:active,
+    body .btn-nav-register:active { transform: translateY(1px) scale(.98); }
+}
+
+/* ---------------------------------------------------------------- 6. ETIQUETAS DE CUERO */
+/* El precio de cada publicación y de cada subasta cuelga como una etiqueta de cuero:
+   punta a la izquierda con su ojal, costura de hilo por dentro y el número en blanco.
+   Al pasar el mouse por la tarjeta, la etiqueta se mece desde el ojal. */
+body .etiqueta-cuero {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 118px;
+    padding: 9px 14px 9px 34px;
+    margin: 4px 0 6px;
+    background: linear-gradient(rgba(125, 56, 27, .93), rgba(104, 43, 18, .95)), url('/textura.webp') center / cover;
+    color: #FFF5EA;
+    clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%);
+    transform: rotate(-3deg);
+    transform-origin: 14px 50%;
+    filter: drop-shadow(0 2px 3px rgba(61, 23, 10, .25));
+}
+/* El ojal: deja ver el fondo de la tarjeta */
+body .etiqueta-cuero::before {
+    content: "";
+    position: absolute;
+    left: 10px; top: 50%;
+    width: 9px; height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: var(--bg-card, #fff);
+    box-shadow: 0 0 0 2px var(--cuero-hilo);
+}
+/* La costura */
+body .etiqueta-cuero::after {
+    content: "";
+    position: absolute;
+    inset: 4px 5px 4px 26px;
+    border: 1.5px dashed var(--cuero-hilo);
+    border-radius: 3px;
+    opacity: .85;
+    pointer-events: none;
+}
+body .etiqueta-cuero .listing-price,
+body .etiqueta-cuero .listing-punit,
+body .bid-amount.etiqueta-cuero {
+    color: #FFF5EA !important;
+    position: relative;
+}
+body .etiqueta-cuero .listing-price { font-size: 21px; line-height: 1.15; }
+body .etiqueta-cuero .listing-punit { font-size: 12px; opacity: .9; }
+body .bid-amount.etiqueta-cuero { font-size: 21px; }
+
+@keyframes mecerEtiqueta {
+    0%   { transform: rotate(-3deg); }
+    25%  { transform: rotate(4deg); }
+    50%  { transform: rotate(-6deg); }
+    75%  { transform: rotate(1deg); }
+    100% { transform: rotate(-3deg); }
+}
+@keyframes etiquetaPujada {
+    0%   { transform: rotate(-3deg) scale(1.1); filter: brightness(1.35) drop-shadow(0 2px 3px rgba(61, 23, 10, .25)); }
+    100% { transform: rotate(-3deg) scale(1); filter: brightness(1) drop-shadow(0 2px 3px rgba(61, 23, 10, .25)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    body .listing-card:hover .etiqueta-cuero,
+    body .auction-card:hover .etiqueta-cuero { animation: mecerEtiqueta .9s ease-in-out; }
+    /* Puja nueva en tiempo real: la etiqueta se ilumina (en vez del fondo amarillo de antes) */
+    body .bid-amount.etiqueta-cuero.recien-pujado { animation: etiquetaPujada 1.6s ease; }
+}
+
+/* ---------------------------------------------------------------- 7. SELLO AL CONFIRMAR */
+/* Al completar un trato, enviar una compra o elegir una cotización: un sello de tinta
+   cae al centro de la pantalla con un golpe y se desvanece (lib/cliente/avisos.ts, estampar).
+   No bloquea clics; el texto que se lee es el del aviso de siempre. */
+.sello-cuero {
+    position: fixed;
+    inset: 0;
+    z-index: 10002;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+.sello-cuero span {
+    display: block;
+    padding: 14px 34px;
+    border: 5px double #8F2D14;
+    border-radius: 14px;
+    color: #8F2D14;
+    background: rgba(255, 248, 238, .82);
+    font-size: clamp(2.4rem, 7vw, 4.2rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: .02em;
+    transform: rotate(-8deg);
+    box-shadow: inset 0 0 0 3px rgba(143, 45, 20, .15);
+    animation: selloDesvanece 1.7s ease both;
+}
+html[data-tema="oscuro"] .sello-cuero span {
+    color: #FF9A73;
+    border-color: #FF9A73;
+    background: rgba(33, 25, 21, .88);
+}
+@keyframes selloDesvanece {
+    0%, 70% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+@keyframes selloGolpe {
+    0%   { opacity: 0; transform: rotate(-14deg) scale(2.2); }
+    55%  { opacity: 1; transform: rotate(-8deg) scale(.94); }
+    70%  { transform: rotate(-8deg) scale(1.03); }
+    82%  { transform: rotate(-8deg) scale(1); }
+    100% { opacity: 0; transform: rotate(-8deg) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sello-cuero span { animation: selloGolpe 1.7s cubic-bezier(.3, .7, .3, 1) both; }
+}
+
+/* Las estrellas de calificación en amarillo (#c98500) no llegaban al contraste mínimo con
+   en modo claro no llegaban al contraste mínimo: van en un dorado más oscuro */
+html:not([data-tema="oscuro"]) body .estrellas { color: #8A5A00; }
+
+/* ---------------------------------------------------------------- 8. KAN EN PANTALLAS VACÍAS */
+/* Kan (componentes/sitio/KanVacio.tsx) en la 404, los errores, el chat sin conversaciones, el
+   mercado sin resultados, favoritos vacío y la pantalla de carga. Aparece una vez, sin bucle. */
+.kan-vacio {
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+}
+.kan-vacio img { display: block; height: auto; }
+.kan-vacio-grande img { width: 220px; }
+.kan-vacio-chico img { width: 120px; }
+.kan-vacio figcaption { max-width: 40ch; line-height: 1.55; }
+@keyframes kanAparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+    .kan-vacio img { animation: kanAparece .5s cubic-bezier(.2, .7, .2, 1) both; }
+}
+
+/* Pantalla de carga: Kan y una costura que se cose una y otra vez mientras se espera */
+.carga-cuero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #7D381B;
+}
+html[data-tema="oscuro"] .carga-cuero { color: #E08A62; }
+.carga-cuero .costura-carga {
+    width: 160px;
+    height: 0;
+    border-bottom: 2px dashed #E3B341;
+}
+@keyframes coserCarga {
+    0%   { clip-path: inset(0 100% 0 0); }
+    60%  { clip-path: inset(0 0 0 0); }
+    100% { clip-path: inset(0 0 0 100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .carga-cuero .costura-carga { animation: coserCarga 1.4s ease-in-out infinite; }
+}
+
+/* En modo oscuro, el espacio vacío del chat se quedaba blanco y su texto claro casi no se veía */
+html[data-tema="oscuro"] .no-chat-placeholder { background-color: #211915 !important; }
+
+/* La flechita del selector de categoría del buscador quedaba pegada a la línea divisoria.
+   La del navegador no se puede mover, así que se dibuja con dos degradados (una «v») a 16 px
+   del borde y se deja espacio para ella. */
+body .search-category {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 0 36px 0 14px !important;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 21px) 50%, calc(100% - 16px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+@media (max-width: 768px) {
+    body .search-category { padding: 0 24px 0 6px !important; background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; }
+}
+
+/* ---------------------------------------------------------------- 9. MODO OSCURO DE CUERO */
+/* Una sola paleta para el modo oscuro, sacada del cuero curtido:
+     noche      #150d09  fondo de la página
+     cuero      #23160f  tarjetas            cuero alto  #2c1d14  cajas dentro de tarjetas
+     borde      #4b3123
+     texto      #f4e7da  texto 2  #cdb5a1    texto 3  #a88f7c
+     acento     #a9552a  botones (letra blanca, 5:1)
+     tostado    #eba574  enlaces y títulos de acento
+     hilo       #e3b341  costuras y lo que se resalta
+   Va después de tema.css, así que gana a sus colores (que eran grises casi negros). */
+html[data-tema="oscuro"] {
+    --bg-main: #150d09;
+    --bg-card: #23160f;
+    --border-color: #4b3123;
+    --borde: #4b3123;
+    --text-dark: #f4e7da;
+    --text-muted: #cdb5a1;
+    --texto-suave: #cdb5a1;
+    --color-secundario: #f4e7da;
+    --color-principal: #a9552a;
+    --color-terciario: #eba574;
+    --color-bg: #150d09;
+}
+html[data-tema="oscuro"] body { background-color: #150d09; color: #f4e7da; }
+
+/* Cabecera, sub-barra y pie: cuero muy oscuro, no negro */
+html[data-tema="oscuro"] .amazon-header,
+html[data-tema="oscuro"] header.amazon-header,
+html[data-tema="oscuro"] .login-header,
+html[data-tema="oscuro"] footer { background-color: #1d120c !important; }
+html[data-tema="oscuro"] .sub-bar { background-color: #170e0a !important; }
+html[data-tema="oscuro"] footer { border-top-color: #a9552a; }
+
+/* Tarjetas y paneles */
+html[data-tema="oscuro"] .dropdown-menu-nav,
+html[data-tema="oscuro"] .modal-content,
+html[data-tema="oscuro"] .amazon-card,
+html[data-tema="oscuro"] .products-shelf,
+html[data-tema="oscuro"] .distance-filter-card,
+html[data-tema="oscuro"] .profile-card,
+html[data-tema="oscuro"] .info-box,
+html[data-tema="oscuro"] .metric-card,
+html[data-tema="oscuro"] .panel-section,
+html[data-tema="oscuro"] .barra-filtros,
+html[data-tema="oscuro"] .chat-layout,
+html[data-tema="oscuro"] .chat-sidebar,
+html[data-tema="oscuro"] .contact-list,
+html[data-tema="oscuro"] .chat-header,
+html[data-tema="oscuro"] .chat-input-bar,
+html[data-tema="oscuro"] .panel-notif,
+html[data-tema="oscuro"] .kan-body,
+html[data-tema="oscuro"] .kan-footer,
+html[data-tema="oscuro"] .listing-card,
+html[data-tema="oscuro"] .auction-card,
+html[data-tema="oscuro"] .tab-bar,
+html[data-tema="oscuro"] .tarjeta,
+html[data-tema="oscuro"] .no-chat-placeholder {
+    background-color: #23160f !important;
+    border-color: #4b3123 !important;
+    color: #f4e7da;
+}
+html[data-tema="oscuro"] .login-card,
+html[data-tema="oscuro"] .register-card { background-color: rgba(35, 22, 15, .96) !important; }
+html[data-tema="oscuro"] .info-box,
+html[data-tema="oscuro"] .msg.them .msg-bubble,
+html[data-tema="oscuro"] .kan-msg.bot { background-color: #2c1d14 !important; border-color: #4b3123 !important; }
+
+/* Campos de formulario */
+html[data-tema="oscuro"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+html[data-tema="oscuro"] select,
+html[data-tema="oscuro"] textarea,
+html[data-tema="oscuro"] .toolbar select,
+html[data-tema="oscuro"] .btn-ghost,
+html[data-tema="oscuro"] .form-control {
+    background-color: #1a100b !important;
+    color: #f4e7da !important;
+    border-color: #4b3123 !important;
+}
+html[data-tema="oscuro"] input::placeholder,
+html[data-tema="oscuro"] textarea::placeholder { color: #9c8370 !important; }
+
+/* Enlaces y textos de acento: tostado */
+html[data-tema="oscuro"] .amazon-card-link,
+html[data-tema="oscuro"] .shelf-item-title,
+html[data-tema="oscuro"] .info-label,
+html[data-tema="oscuro"] .enlace-publico,
+html[data-tema="oscuro"] .range-val,
+html[data-tema="oscuro"] .enlaces a,
+html[data-tema="oscuro"] .publicacion-nombre,
+html[data-tema="oscuro"] .forgot-link,
+html[data-tema="oscuro"] .register-link,
+html[data-tema="oscuro"] .enlace,
+html[data-tema="oscuro"] .contact-item > div > span { color: #eba574 !important; }
+
+/* Dashboard y reportes: mismas superficies; las series, en tonos de taller (terracota,
+   ámbar y salvia) en lugar del verde azulado brillante */
+html[data-tema="oscuro"] .dash {
+    --surface: #23160f;
+    --surface-2: #2c1d14;
+    --borde: #4b3123;
+    --grid: #3a271c;
+    --texto: #f4e7da;
+    --texto-2: #cdb5a1;
+    --texto-3: #a88f7c;
+    --serie-1: #e0764f;
+    --serie-2: #8fbf95;
+    --serie-3: #e3b341;
+}
+html[data-tema="oscuro"] .toolbar { background: rgba(35, 22, 15, .96) !important; border-color: #4b3123 !important; }
+html[data-tema="oscuro"] .kpi-icono { background: #3a2519; color: #eba574; }
+html[data-tema="oscuro"] .btn-excel { background: #2f6b46 !important; }
+html[data-tema="oscuro"] .mi-actividad { background: linear-gradient(135deg, #2e140a, #4a1f0f) !important; }
+html[data-tema="oscuro"] .mini-kpi { background: rgba(255, 236, 220, .05) !important; border-color: #5a3826 !important; }
+html[data-tema="oscuro"] .profile-header-banner,
+html[data-tema="oscuro"] .kan-header { background: linear-gradient(135deg, #2e140a 0%, #5a2a14 100%) !important; }
+
+/* Estados de los tratos y chips: fondos de cuero teñido, letra clara del mismo tono */
+html[data-tema="oscuro"] .estado-trato.pendiente,
+html[data-tema="oscuro"] .chip-pronto { background: #3a2b10 !important; color: #f2cd7a !important; }
+html[data-tema="oscuro"] .estado-trato.proceso { background: #3d2315 !important; color: #f0b48a !important; }
+html[data-tema="oscuro"] .estado-trato.completado { background: #1f2f1f !important; color: #a8d5a0 !important; }
+html[data-tema="oscuro"] .estado-trato.cancelado,
+html[data-tema="oscuro"] .chip-normal { background: #2c1d14 !important; color: #bca89a !important; }
+html[data-tema="oscuro"] .chip-mia { background: #3d2315 !important; color: #f0b48a !important; }
+html[data-tema="oscuro"] .badge-mat { background: #2c1d14 !important; color: #e6cdb8 !important; border-color: #4b3123 !important; }
+
+/* Tablas */
+html[data-tema="oscuro"] table th,
+html[data-tema="oscuro"] thead th { background-color: #2c1d14 !important; color: #cdb5a1; border-color: #4b3123; }
+html[data-tema="oscuro"] table td { border-color: #4b3123; }
+html[data-tema="oscuro"] tbody tr:hover td { background-color: #2c1d14 !important; }
+
+/* La hoja clara de la portada y el inicio, en cuero oscuro */
+html[data-tema="oscuro"] .kan-vacio figcaption { color: #e6cdb8; }
+
+/* Cabecera en modo oscuro: la cabecera, la barra de distancia y la sub-barra eran tres franjas
+   de colores distintos (casi negro, rojizo y negro) y el buscador tenía borde naranja fuerte.
+   Ahora son el mismo cuero oscuro, separadas por líneas finas, con los acentos de la paleta. */
+html[data-tema="oscuro"] .amazon-header,
+html[data-tema="oscuro"] header.amazon-header,
+html[data-tema="oscuro"] .distance-filter-container { background-color: #24160f !important; }
+html[data-tema="oscuro"] .distance-filter-container { border-top: 1px solid #3a2519 !important; }
+html[data-tema="oscuro"] .sub-bar { background-color: #1c110b !important; border-top: 1px solid #3a2519; }
+html[data-tema="oscuro"] .amazon-header .logo span,
+html[data-tema="oscuro"] .login-header .logo span,
+html[data-tema="oscuro"] footer .footer-brand span { color: #eba574 !important; }
+
+/* Buscador: borde de cuero, campos oscuros y el botón con el acento */
+html[data-tema="oscuro"] .search-bar { border-color: #5a3a28 !important; }
+html[data-tema="oscuro"] .search-category,
+html[data-tema="oscuro"] .search-input { background-color: #1a100b !important; color: #f4e7da !important; }
+html[data-tema="oscuro"] .search-category { border-right: 1px solid #4b3123 !important; }
+html[data-tema="oscuro"] .search-btn { background-color: #a9552a !important; }
+html[data-tema="oscuro"] .search-btn:hover { background-color: #bd6334 !important; }
+
+/* Campana y botón de la cuenta: cuero un poco más claro que la cabecera */
+html[data-tema="oscuro"] .campana-ent,
+html[data-tema="oscuro"] .user-btn-nav { background: #2c1d14 !important; border-color: #4b3123 !important; color: #f4e7da !important; }
+html[data-tema="oscuro"] .campana-ent:hover,
+html[data-tema="oscuro"] .user-btn-nav:hover { background: #3a2519 !important; }
+html[data-tema="oscuro"] .user-nav-role { color: #cdb5a1 !important; }
+
+/* Barra de distancia: tarjeta del mismo cuero y control en tostado */
+html[data-tema="oscuro"] .distance-filter-card { background-color: #2c1d14 !important; border: 1px solid #4b3123 !important; box-shadow: none !important; }
+html[data-tema="oscuro"] .distance-filter-card label { color: #f4e7da !important; }
+html[data-tema="oscuro"] input[type="range"] { accent-color: #eba574; }
+html[data-tema="oscuro"] .distance-badge { background-color: #3a2519 !important; border-color: #5a3a28 !important; color: #f4e7da !important; }
+
+/* ---------------------------------------------------------------- 10. PUBLICACIONES SIN FOTO */
+/* Cuadro de cuero con el tono de la categoría, costura fina y el ícono en crema
+   (componentes/sitio/PortadaMaterial.tsx, lib/categoria-visual.ts) */
+.portada-material {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #FFF5EA;
+    background: linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, .32)), url('/textura.webp') center / cover, var(--tono, #6b4a32);
+    background-blend-mode: normal, soft-light, normal;
+    background-color: var(--tono, #6b4a32);
+}
+.portada-material::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px dashed rgba(227, 179, 65, .75);
+    border-radius: 4px;
+    pointer-events: none;
+}
+.portada-material i { font-size: 26px; opacity: .92; }
+.portada-material-grande i { font-size: 56px; }
+.portada-material-grande::after { inset: 10px; border-width: 2px; border-radius: 8px; }
+.portada-material span {
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    padding: 0 18px;
+    max-width: 90%;
+    line-height: 1.3;
+    color: #FFF5EA;
+}
+/* Que llene su caja (la tarjeta del mercado, la galería y las tarjetas del perfil) */
+body .listing-avatar:has(.portada-material),
+body .mini-foto:has(.portada-material),
+body .galeria-vacia:has(.portada-material) { padding: 0 !important; overflow: hidden; border: none !important; }
+body .galeria-vacia:has(.portada-material) { min-height: 280px; }
+html[data-tema="oscuro"] .portada-material { filter: brightness(.88); }
+
+/* Precio de las tarjetas del perfil público, también como etiqueta de cuero */
+body .mini-precio.etiqueta-cuero { color: #FFF5EA !important; margin-top: 6px; }
+body .mini-precio.etiqueta-cuero small { color: #EBD9CB !important; }

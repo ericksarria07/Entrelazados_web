@@ -33,46 +33,6 @@
     margin-bottom: 20px;
 }
 
-.pagina :global(.role-selector) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 25px;
-}
-
-.pagina :global(.role-option) {
-    background-color: #f8f6f2;
-    border: 2px solid #ddd;
-    border-radius: 6px;
-    padding: 12px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-secundario);
-}
-
-.pagina :global(.role-option i) {
-    font-size: 24px;
-    color: var(--color-principal);
-}
-
-.pagina :global(.role-option .role-name) {
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.pagina :global(.role-option.selected) {
-    border-color: var(--color-principal);
-    background-color: rgba(125, 56, 27, 0.08);
-}
-
-.pagina :global(.role-option.selected i) {
-    color: var(--color-terciario);
-}
-
 .pagina :global(.form-group) {
     margin-bottom: 18px;
     text-align: left;
@@ -131,12 +91,6 @@
     color: var(--color-terciario);
 }
 
-/* En React las opciones de perfil son <button> (se pueden elegir con el teclado) */
-.pagina :global(.role-option) {
-    font: inherit;
-    width: 100%;
-}
-
 /* Aceptar los términos */
 .pagina :global(.acepta-terminos) {
     text-align: left;
@@ -165,4 +119,19 @@
 
 .pagina :global(.acepta-terminos a) {
     text-decoration: underline;
+    /* En una sola línea: partido en dos, tocar entre las líneas marcaba la casilla en vez de abrir el enlace */
+    white-space: nowrap;
+}
+
+/* Campos cortos de dos en dos; lo largo (secciones, descripción, términos, botón) va a lo ancho */
+.pagina :global(.form-columnas) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.pagina :global(.form-columnas > :not(.form-group)) { grid-column: 1 / -1; }
+.pagina :global(.form-columnas .dynamic-section) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.pagina :global(.form-columnas .dynamic-section > h3),
+.pagina :global(.form-columnas .form-group:has(textarea)),
+.pagina :global(.form-columnas .form-group:has(#tipoMateriaPrimaPrincipal)),
+.pagina :global(.form-columnas .form-group:has(#capacidadProduccionMensual)) { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+    .pagina :global(.form-columnas),
+    .pagina :global(.form-columnas .dynamic-section) { grid-template-columns: 1fr; }
 }

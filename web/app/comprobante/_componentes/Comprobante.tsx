@@ -83,9 +83,16 @@ function Hoja({ c }: { c: DatosComprobante }) {
   const s = c.subasta;
   return (
     <article className="hoja" aria-label={`Comprobante ${c.folio}`}>
+      {/* Sello de tinta (decorativo; el estado se lee en .estado) */}
+      {c.estado === "Completado" && (
+        <div className="sello sello-completado" aria-hidden="true">
+          <span>Pagado y</span>
+          <span>entregado</span>
+        </div>
+      )}
       {c.estado === "Cancelado" && (
-        <div className="sello" aria-hidden="true">
-          ANULADO
+        <div className="sello sello-anulado" aria-hidden="true">
+          Anulado
         </div>
       )}
       <header className="cabecera">

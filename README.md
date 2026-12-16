@@ -722,7 +722,9 @@ Las 15 páginas están en React (detalle y orden en [ROADMAP](ROADMAP.md), secci
 | Pieza | Qué hace |
 |---|---|
 | `ProveedorSitio` | Usuario de la cookie; tiempo real con Ably (`@ably/pubsub-device` de npm): reenvía `puja:nueva`, `subastas:cambio`, `chat:mensaje` y `notificacion:nueva` como eventos `entrelazados:<evento>` que las páginas escuchan con `useEventoTiempoReal()`; mensajes sin leer cada 30 s (`useNoLeidos()`) |
-| `Cabecera`, `Buscador`, `MenuUsuario`, `PiePagina`, `EnlaceAdmin`, `GlobitoChat` | Lo que antes se copiaba en cada HTML |
+| `Cabecera`, `Buscador`, `MenuUsuario`, `PiePagina`, `GlobitoChat` | Lo que antes se copiaba en cada HTML |
+| `BarraSecciones` | La barra de secciones de todas las páginas (Inicio, Mercado, Chat, Dashboard, Reportes y, para el admin, Panel Admin), repartida a lo ancho; esconde la sección en la que ya se está (`usePathname`) |
+| `KanVacio`, `KanGlobo`, `PanelVentajas`, `PortadaMaterial` | Kan en pantallas vacías, de error y de carga; Kan con un globito de texto (login y registro); la tarjeta de cuero «Con tu cuenta podés» del login; el cuadro de cuero con el ícono de la categoría cuando una publicación no tiene foto (`lib/categoria-visual.ts`) |
 | `Campana` | Notificaciones: lista, no leídas, aviso flotante al llegar una nueva |
 | `Kan` | El asistente flotante, con sus preguntas por página y rol (`lib/cliente/kan-contenido.ts`) y su memoria entre páginas |
 
@@ -730,7 +732,19 @@ Ayudas del navegador en `web/lib/cliente/`: `api.ts`, `sesion.ts`, `categorias.t
 
 **Estilos.** Se reusa el CSS de siempre como CSS Modules: una clase raíz local (`.pagina`) y, por dentro, los nombres globales (`.pagina :global(.tarjeta)`), así el modo oscuro de `app/estilos/tema.css` los sigue encontrando. Las hojas compartidas son `app/estilos/comun.module.css` (sub-barra, logo, fondo oscuro), `mercado.module.css`, `panel.module.css`, `acceso.module.css` (lo común de `/login` y `/unirse`) y `tarjeta-sola.module.css` (`/verificar` y `/restablecer`); `/inicio` usa la de la portada y suma solo su barra de distancia. Cada página junta las que usa (`className={`${comun.pagina} ${estilos.pagina}`}`). La cabecera, el buscador y el menú del usuario tienen su propio CSS en `componentes/sitio/Cabecera.module.css`, y el pie en `PiePagina.module.css`: una página solo agrega lo que cambia (`.pagina :global(.search-bar) { … }`), y gana porque las reglas de adentro del componente van con `:where()`. Para ver si un cambio de CSS movió algo, conviene comparar el estilo calculado de cada página antes y después en vez de mirar a ojo. `node scripts/estilos-a-modulo.mjs <pagina.html|hoja.css> <salida.module.css>` hace la conversión (body → `.pagina`, `'Source Sans 3'` → `var(--fuente-base)`, imágenes a `/archivo`, y repite en modo oscuro las variables que la página redefine); después se revisa a mano. Las gráficas se redibujan solas al cambiar entre claro y oscuro.
 
-El layout raíz pone la letra (Source Sans 3 con `next/font`), los íconos Tabler (npm, versión fija), los colores base (`app/estilos/base.css`), el modo oscuro (`app/estilos/tema.css`) con su script antes de pintar, "Saltar al contenido" y el botón del tema (`componentes/BotonTema.tsx`).
+El layout raíz pone las letras (Nunito, Noto Sans y Source Sans 3, las tres con `next/font`), los íconos Tabler (npm, versión fija), los colores base (`app/estilos/base.css`), el modo oscuro (`app/estilos/tema.css`) con su script antes de pintar, "Saltar al contenido" y el botón del tema (`componentes/BotonTema.tsx`).
+
+**Diseño «cuero y pespunte»** (`app/estilos/diseno-cuero.css`, se carga en el layout después de `tema.css`)
+
+| Pieza | Cómo |
+|---|---|
+| Letras | Tres, con `next/font` (se sirven desde el sitio y se ven igual en cualquier computadora o celular): **Nunito**, redondeada, para títulos, logo y botones (`--fuente-redonda` → `--fuente-principal`); **Noto Sans** para todo el texto (`--fuente-texto` → `--fuente-secundaria`); y **Source Sans 3** en peso 900 para precios y cifras (`--fuente-terciaria`). La regla del texto va con `:where()` para que las de títulos y cifras le ganen |
+| Pespunte | Las tarjetas sueltas (login, registro, perfil, «Mi actividad»…) llevan una costura punteada de hilo encerado por dentro, que se cose una vez al cargar. Los botones se hunden al presionarlos. Todo respeta «reducir movimiento» |
+| Detalles | Precios en etiquetas de cuero (`.etiqueta-cuero`), sello de tinta al confirmar (`estampar()` en `lib/cliente/avisos.ts`), comprobante con sello «Pagado y entregado» o «Anulado», perfil público como banda de cuero con sello de verificado (`perfilPublico` devuelve `verificado`) y Kan en las pantallas vacías y de carga |
+| Modo oscuro | Paleta de cuero oscuro (noche `#150d09`, cuero `#23160f`, hilo `#e3b341`); la cabecera, la barra de distancia y la de secciones van del mismo tono |
+| Portada e inicio | `app/(sitio)/_componentes/ContenidoCuero.tsx` (lo usan `/` y `/inicio`): «Lo que encontrás», «Cómo comprás» y «Lo más buscado esta semana», en voseo y con **datos reales** de `lib/portada-datos.ts`: publicaciones disponibles por grupo de categorías y sus departamentos (`lib/portada-reglas.ts`), las 4 más guardadas en favoritos en los últimos 7 días y de qué departamentos son los proveedores. Solo cuentan publicaciones sin agotar de cuentas activas. Si la base no responde, salen los textos fijos. Los adornos son las imágenes de `public/` (`xo.webp`, `lagos.webp`, `volcan.webp`) |
+| Login | Kan saludando a la izquierda y la tarjeta «Con tu cuenta podés» a la derecha; en celular, Kan arriba en chico |
+| Registro (`/unirse`) | En **dos pantallas**: primero se elige el perfil con dos tarjetas grandes (lo que gana cada uno, `app/unirse/_componentes/perfiles.ts`); después, los campos de ese perfil de dos en dos, con «Cambiar» para volver sin perder lo escrito. A la izquierda, Kan da un consejo para el campo que se está llenando (`ConsejosKan.tsx`); a la derecha, «Así te van a ver» se llena mientras se escribe (`VistaPrevia.tsx`). En celular, Kan va pegado arriba con alto fijo (si cambiara de alto, el formulario se movería bajo el dedo) y la vista previa al final |
 
 ---
 

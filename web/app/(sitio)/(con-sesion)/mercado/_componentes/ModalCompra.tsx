@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
+import { estampar } from "@/lib/cliente/avisos";
 import { useFocoModal } from "@/lib/cliente/foco";
 import { CANTIDAD_MAXIMA, leerCantidad, totalCompra } from "@/lib/compras-reglas";
 import { leerPrecioPropuesto } from "@/lib/negociacion-reglas";
@@ -67,6 +68,7 @@ export default function ModalCompra({
         }));
       const r = (await res.json().catch(() => ({}))) as { message?: string; precio?: number; escalones?: Escalon[]; disponible?: number };
       if (res.ok) {
+        estampar("Enviado");
         setEnviada(true);
         alEnviar();
         return;

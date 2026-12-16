@@ -167,7 +167,7 @@ function VentanaAviso({ v }: { v: Ventana }) {
 }
 
 export default function Avisos() {
-  const { avisos, ventanas } = useSyncExternalStore(suscribir, leerEstado, leerEstadoServidor);
+  const { avisos, ventanas, sello } = useSyncExternalStore(suscribir, leerEstado, leerEstadoServidor);
   useEffect(mostrarPendiente, []);
   const ventana = ventanas[0];
   return (
@@ -178,6 +178,12 @@ export default function Avisos() {
         <div role="alert">{avisos.filter((a) => a.error).map((a) => <Mensaje key={a.id} aviso={a} />)}</div>
       </div>
       {ventana && <VentanaAviso key={ventana.id} v={ventana} />}
+      {/* Sello de tinta: solo se ve; el texto lo anuncia el aviso de al lado */}
+      {sello && (
+        <div key={sello.id} className="sello-cuero" aria-hidden="true">
+          <span>{sello.texto}</span>
+        </div>
+      )}
     </>
   );
 }

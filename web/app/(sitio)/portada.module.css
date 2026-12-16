@@ -1,40 +1,40 @@
-/* Estilos de preview.html, pasados a CSS Module con scripts/estilos-a-modulo.mjs.
-   Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
-   app/estilos/tema.css los siga encontrando. */
+/* Portada (/): panel de cuero con pespunte arriba y, debajo,
+   secciones sencillas sobre fondo claro. Los nombres de clase de la cabecera siguen
+   globales (:global) para que el modo oscuro de app/estilos/tema.css los encuentre. */
 .pagina {
-    --font-principal: 'Arial Rounded MT Pro', 'Arial Rounded MT Bold', var(--fuente-base), sans-serif;
-    --font-secundaria: 'Leelawadee', var(--fuente-base), sans-serif;
+    --curtido: #3D170A;      /* cuero curtido: el panel de arriba */
+    --suela: #7D381B;        /* color de la marca: enlaces y números */
+    --hilo: #E3B341;         /* hilo encerado: pespunte y botón principal */
+    --carton: #EDE5DA;       /* cartón de molde: franja de pasos */
+    --superficie: #FFFFFF;
+    --tinta: #24150F;
+    --tinta-suave: #66544A;
+    --sello: var(--fuente-principal);
+    --peso-sello: 700;
+    /* El fondo de producción (volcanes.webp con su capa oscura) en toda la página, fijo */
+    background-color: #3D170A;
     background-image: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url('/volcanes.webp');
     background-size: cover;
     background-position: center;
-    background-repeat: no-repeat;
     background-attachment: fixed;
-    background-color: #f4f1ea;
-    color: #1a1a1a;
-    font-family: var(--font-secundaria);
+    color: var(--tinta);
 }
 
-.pagina :global(h1), .pagina :global(h2), .pagina :global(h3), .pagina :global(.logo), .pagina :global(.hero-title), .pagina :global(.shelf-title) {
-    font-family: var(--font-principal);
-    font-weight: 900;
+:global(html[data-tema="oscuro"]) .pagina {
+    --curtido: #2B1008;
+    --suela: #EBA574;
+    --carton: #2C1D14;
+    --superficie: #23160F;
+    --tinta: #F4E7DA;
+    --tinta-suave: #CDB5A1;
 }
 
-.pagina :global(.auth-box) {
-    color: #fff;
-    text-decoration: none;
-    font-size: 12px;
-    line-height: 1.2;
-}
+/* ---- cabecera (sin cambios de estructura) ---- */
+.pagina :global(.logo) { font-family: var(--sello); font-weight: var(--peso-sello); }
 
-.pagina :global(.auth-box span) {
-    display: block;
-    color: #d1c2b8;
-}
-
-.pagina :global(.auth-box strong) {
-    font-size: 14px;
-    color: #fff;
-}
+.pagina :global(.auth-box) { color: #fff; font-size: 12px; line-height: 1.2; }
+.pagina :global(.auth-box span) { display: block; color: #d1c2b8; }
+.pagina :global(.auth-box strong) { font-size: 14px; color: #fff; }
 
 .pagina :global(.btn-nav-login) {
     background-color: var(--color-principal);
@@ -42,192 +42,514 @@
     padding: 8px 16px;
     border-radius: 4px;
     text-decoration: none;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    font-family: var(--font-secundaria);
-    transition: background 0.2s;
 }
-
-.pagina :global(.btn-nav-login:hover) {
-    background-color: var(--color-terciario);
-}
+.pagina :global(.btn-nav-login:hover) { background-color: var(--color-terciario); }
 
 .pagina :global(.btn-nav-register) {
-    background-color: transparent;
     color: #fff;
-    border: 1px solid var(--color-principal);
+    border: 1px solid #b98a73;
     padding: 7px 14px;
     border-radius: 4px;
     text-decoration: none;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    font-family: var(--font-secundaria);
-    transition: all 0.2s;
+}
+.pagina :global(.btn-nav-register:hover) { background-color: var(--color-principal); border-color: var(--color-principal); }
+
+/* ---- panel de cuero ---- */
+/* El panel de cuero y la hoja de abajo miden lo mismo y van sobre el fondo de la página */
+.cuero {
+    padding: 32px max(20px, calc((100% - 1320px) / 2)) 24px;
 }
 
-.pagina :global(.btn-nav-register:hover) {
-    background-color: var(--color-principal);
+.hoja {
+    width: min(1320px, calc(100% - 40px));
+    margin: 0 auto 48px;
+    background: var(--superficie);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    padding-bottom: 56px;
 }
+.hoja .seccion { max-width: none; padding: 56px 44px 0; }
+.hoja .franja { margin-top: 64px; }
 
-.pagina :global(.hero-banner) {
-    height: 320px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 40px;
-    text-align: center;
-    color: white;
+.pespunte {
     position: relative;
-}
-
-.pagina :global(.hero-title) {
-    font-size: 32px;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
-    letter-spacing: -0.5px;
-}
-
-.pagina :global(.main-content) {
-    max-width: 1380px;
-    margin: -140px auto 30px auto;
-    padding: 0 20px;
-    position: relative;
-    z-index: 10;
-}
-
-.pagina :global(.amazon-grid) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 20px;
-    margin-bottom: 30px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 32px;
+    align-items: center;
+    background: linear-gradient(rgba(74, 30, 14, .86), rgba(61, 23, 10, .9)), url('/textura.webp') center / cover;
+    border-radius: 22px;
+    padding: 36px 32px 36px 48px;
+    color: #FFF5EA;
 }
 
-.pagina :global(.amazon-card) {
-    background: #ffffff;
-    padding: 20px;
+/* El pespunte: una costura de hilo encerado a 12 px del borde, como la de un zapato */
+.pespunte::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 2px dashed var(--hilo);
+    border-radius: 14px;
+    pointer-events: none;
+    opacity: .85;
+}
+
+.texto { position: relative; }
+
+.titulo {
+    font-family: var(--sello);
+    font-weight: var(--peso-sello);
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+    max-width: 17ch;
+}
+
+.bajada {
+    margin-top: 18px;
+    font-size: 1.15rem;
+    line-height: 1.55;
+    max-width: 46ch;
+    color: #EBD9CB;
+}
+
+.acciones {
+    margin-top: 28px;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.botonClaro, .botonBorde, .botonOscuro {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.botonClaro { background: var(--hilo); color: #3D170A; }
+.botonClaro:hover { background: #F0C95E; }
+.botonBorde { border: 2px solid #EBD9CB; color: #FFF5EA; padding: 10px 20px; }
+.botonBorde:hover { background: #FFF5EA; color: #3D170A; }
+.botonOscuro { background: #3D170A; color: #fff; white-space: nowrap; }
+.botonOscuro:hover { background: #7D381B; }
+
+.fotoTaller {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+/* ---- secciones ---- */
+.seccion {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 64px 20px 0;
+}
+
+.subtitulo {
+    font-family: var(--sello);
+    font-weight: var(--peso-sello);
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+    line-height: 1.15;
+    color: var(--tinta);
+}
+
+.encabezadoFila {
+    display: flex;
     justify-content: space-between;
-    box-shadow: 0 3px 8px rgba(61, 23, 10, 0.08);
-    border-radius: 6px;
-    border-top: 3px solid var(--color-principal);
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
-.pagina :global(.amazon-card h2) {
-    font-size: 18px;
-    margin-bottom: 12px;
-    color: var(--color-secundario);
-}
-
-.pagina :global(.amazon-card-img) {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 4px;
-    margin-bottom: 12px;
-}
-
-.pagina :global(.amazon-card-link) {
-    color: var(--color-principal);
-    text-decoration: none;
-    font-size: 13px;
+.enlace {
+    color: var(--suela);
     font-weight: 700;
+    text-underline-offset: 3px;
 }
 
-.pagina :global(.amazon-card-link:hover) {
-    color: var(--color-terciario);
-    text-decoration: underline;
-}
+.categorias, .repisa, .pasos { list-style: none; }
 
-.pagina :global(.sub-grid) {
+.categorias {
+    margin-top: 24px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
 }
 
-.pagina :global(.sub-grid-item) {
-    text-align: center;
-}
-
-.pagina :global(.sub-grid-item img) {
+.categoria { display: block; text-decoration: none; color: inherit; }
+.categoria img {
     width: 100%;
-    height: 90px;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 2px;
-}
-
-.pagina :global(.sub-grid-item span) {
-    font-size: 11px;
-    color: #333;
+    border-radius: 12px;
     display: block;
-    margin-top: 4px;
+}
+.categoriaNombre {
+    display: block;
+    margin-top: 12px;
+    font-family: var(--sello);
+    font-weight: var(--peso-sello);
+    font-size: 1.3rem;
+    color: var(--suela);
+}
+.categoria:hover .categoriaNombre { text-decoration: underline; text-underline-offset: 4px; }
+.categoriaDetalle { display: block; margin-top: 2px; color: var(--tinta-suave); line-height: 1.4; }
+
+/* ---- pasos: sí son una secuencia, por eso van numerados ---- */
+.franja {
+    margin-top: 72px;
+    background: var(--carton);
+    padding-bottom: 64px;
 }
 
-.pagina :global(.products-shelf) {
-    background: #ffffff;
-    padding: 20px;
-    margin-bottom: 30px;
-    box-shadow: 0 3px 8px rgba(61, 23, 10, 0.08);
-    border-radius: 6px;
-    border-top: 3px solid var(--color-terciario);
+.pasos {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    counter-reset: paso;
 }
-
-.pagina :global(.shelf-title) {
-    font-size: 20px;
-    margin-bottom: 15px;
-    color: var(--color-secundario);
+.pasos li { counter-increment: paso; }
+.pasos li::before {
+    content: counter(paso);
+    display: block;
+    font-family: var(--sello);
+    font-weight: var(--peso-sello);
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--suela);
+    margin-bottom: 10px;
 }
+.pasos h3 { font-size: 1.2rem; font-weight: 700; }
+.pasos p { margin-top: 6px; line-height: 1.55; color: var(--tinta-suave); max-width: 34ch; }
 
-.pagina :global(.shelf-items) {
+/* ---- lo más buscado ---- */
+.repisa {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+}
+.producto { display: block; text-decoration: none; color: inherit; }
+.producto img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 12px;
+    display: block;
+}
+.productoNombre { display: block; margin-top: 10px; line-height: 1.35; font-weight: 600; }
+.producto:hover .productoNombre { text-decoration: underline; text-underline-offset: 3px; }
+.precio { display: block; margin-top: 4px; font-weight: 700; color: var(--suela); font-variant-numeric: tabular-nums; }
+
+/* ---- para proveedores ---- */
+.vender {
     display: flex;
-    gap: 20px;
-    overflow-x: auto;
-    padding-bottom: 10px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 36px;
+    border-radius: 16px;
+    background: var(--carton);
+}
+.vender p { margin-top: 6px; line-height: 1.55; color: var(--tinta-suave); max-width: 52ch; }
+
+
+
+:global(html[data-tema="oscuro"]) .botonOscuro { background: #E3B341; color: #3D170A; }
+:global(html[data-tema="oscuro"]) .botonOscuro:hover { background: #F0C95E; }
+
+/* ---- celular ---- */
+@media (max-width: 900px) {
+    .pespunte { grid-template-columns: 1fr; padding: 40px 32px; gap: 28px; }
+    .categorias, .repisa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .pasos { grid-template-columns: 1fr; gap: 24px; }
+    .pasos li { display: grid; grid-template-columns: 2.4rem 1fr; column-gap: 12px; }
+    .pasos li::before { grid-row: span 2; font-size: 2.2rem; margin: 0; }
 }
 
-.pagina :global(.shelf-item) {
-    min-width: 200px;
-    max-width: 200px;
+@media (max-width: 560px) {
+    .cuero { padding: 16px 12px 12px; }
+    .hoja { width: calc(100% - 24px); border-radius: 16px; padding-bottom: 36px; }
+    .hoja .seccion { padding: 40px 18px 0; }
+    .pespunte { padding: 32px 24px; border-radius: 16px; }
+    .pespunte::before { inset: 8px; border-radius: 10px; }
+    .fotoTaller { display: none; }
+    .seccion { padding-top: 48px; }
+    .vender { flex-direction: column; align-items: flex-start; padding: 24px; }
+    .pagina :global(.logo) { font-size: 22px; }
+}
+
+/* La letra de la portada es la del resto del sitio (app/estilos/diseno-cuero.css, sección 1) */
+
+/* Serif en párrafos: un poco más de interlineado que con la letra sin remates */
+.bajada, .categoriaDetalle, .pasos p, .vender p { line-height: 1.6; }
+
+/* ---- barra de secciones: las tres repartidas a lo ancho, no amontonadas a la izquierda ---- */
+.pagina .secciones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+    font-size: 15px;
+}
+.pagina .secciones a {
+    position: relative;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 12px;
+}
+.pagina .secciones a + a { border-left: 1px solid rgba(235, 217, 203, .14); }
+.pagina .secciones :global(.ti) { font-size: 18px; color: var(--hilo); }
+/* Al pasar el mouse, una costura de hilo se cose de izquierda a derecha bajo el enlace */
+.pagina .secciones a::after {
+    content: "";
+    position: absolute;
+    left: 24%; right: 24%; bottom: 6px;
+    border-bottom: 2px dashed var(--hilo);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .3s ease;
+}
+.pagina .secciones a:hover::after, .pagina .secciones a:focus-visible::after { transform: scaleX(1); }
+
+/* ---- animaciones ----
+   Un solo momento al cargar: el pespunte se cose alrededor del panel de cuero y, mientras,
+   aparecen el título, el texto, los botones y la foto. Después, solo lo que responde a la
+   persona (pasar el mouse) y los pasos de compra, que entran en orden al llegar a ellos. */
+@property --cosido {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 360deg;
+}
+
+@keyframes coser { from { --cosido: 0deg; } to { --cosido: 360deg; } }
+@keyframes asomar { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes revelarFoto { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes entrarPaso { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pespunte::before {
+        -webkit-mask: conic-gradient(from -90deg at 50% 50%, #000 var(--cosido), transparent 0);
+        mask: conic-gradient(from -90deg at 50% 50%, #000 var(--cosido), transparent 0);
+        animation: coser 1.6s cubic-bezier(.55, .1, .35, 1) .15s both;
+    }
+    .titulo { animation: asomar .7s cubic-bezier(.2, .7, .2, 1) .2s both; }
+    .bajada { animation: asomar .7s cubic-bezier(.2, .7, .2, 1) .4s both; }
+    .acciones { animation: asomar .7s cubic-bezier(.2, .7, .2, 1) .55s both; }
+    .fotoTaller { animation: revelarFoto 1.1s ease-out .3s both; }
+
+    /* Fotos de categorías y productos: acercamiento suave al pasar el mouse */
+    /* (el recorte crece igual que la foto, así el marco no cambia de tamaño) */
+    .categoria img, .producto img {
+        clip-path: inset(0 round 12px);
+        transition: transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.2, .7, .2, 1);
+    }
+    .categoria:hover img, .producto:hover img { transform: scale(1.04); clip-path: inset(1.923% round 11.5px); }
+
+    /* Botones: se hunden un poco al presionarlos */
+    .botonClaro, .botonBorde, .botonOscuro { transition: background-color .15s ease, color .15s ease, transform .12s ease; }
+    .botonClaro:active, .botonBorde:active, .botonOscuro:active { transform: translateY(1px) scale(.98); }
+
+    /* Los tres pasos entran uno tras otro cuando la franja llega a la pantalla */
+    @supports (animation-timeline: view()) {
+        .pasos li {
+            animation: entrarPaso linear both;
+            animation-timeline: view();
+            animation-range: entry 10% cover 30%;
+        }
+        .pasos li:nth-child(2) { animation-range: entry 20% cover 35%; }
+        .pasos li:nth-child(3) { animation-range: entry 30% cover 40%; }
+    }
+}
+
+
+@media (max-width: 700px) {
+    .pagina .secciones { font-size: 14px; }
+    .pagina .secciones a { padding: 10px 6px; gap: 6px; }
+    .pagina .secciones :global(.ti) { font-size: 16px; }
+}
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/volcanes.webp');
+}
+
+/* ==========================================================================
+   Identidad nicaragüense y espacios aprovechados
+   («Lo que encontrás», «Cómo comprás», «Lo más buscado»). Los adornos son las imágenes
+   de public/ (xo.webp y lagos.webp, patrones de inspiración precolombina, y volcan.webp).
+   ========================================================================== */
+.hoja .seccion { padding: 40px 28px 0; }
+.hoja { padding-bottom: 44px; }
+.bajadaSeccion { color: var(--tinta-suave); max-width: 52ch; line-height: 1.5; margin-top: 4px; }
+
+/* Fotos con orilla de tejido (franja de xo.webp abajo) */
+.marcoFoto { position: relative; display: block; border-radius: 12px; overflow: hidden; }
+.marcoFoto::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 10px;
+    background: url('/xo.webp') center / auto 40px repeat-x;
+    opacity: .9;
+}
+.marcoFoto img { border-radius: 0 !important; }
+.categoriaDato {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: .92rem;
+    font-weight: 700;
+    color: var(--suela);
+}
+
+/* Ribete de tejido entre secciones */
+.ribete {
+    height: 14px;
+    margin-top: 40px;
+    background: url('/xo.webp') center / auto 56px repeat-x;
+    opacity: .85;
+}
+.hoja .franja { margin-top: 0; }
+
+/* «Cómo comprás»: pasos a la izquierda, de dónde son los proveedores a la derecha */
+.franja {
+    position: relative;
+    padding-bottom: 44px;
+    background-color: var(--carton);
+    background-image: linear-gradient(rgba(237, 229, 218, .93), rgba(237, 229, 218, .93)), url('/lagos.webp');
+    background-size: auto, 520px auto;
+}
+.comoComprar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+/* Los pasos, en vertical, unidos por una costura que baja de un número al siguiente */
+.comoComprar .pasos {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-top: 22px;
+    position: relative;
+}
+.comoComprar .pasos li {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    column-gap: 16px;
+    position: relative;
+}
+.comoComprar .pasos li::before {
+    grid-row: span 2;
+    width: 56px; height: 56px;
+    margin: 0;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.9rem;
+    background: var(--curtido);
+    color: #FFF5EA;
+    box-shadow: 0 0 0 3px var(--carton), 0 0 0 5px #E3B341;
+    position: relative;
+    z-index: 1;
+}
+.comoComprar .pasos li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 27px;
+    top: 60px;
+    bottom: -22px;
+    border-left: 2px dashed #B07A4F;
+}
+.comoComprar .pasos h3 { align-self: end; }
+.comoComprar .pasos p { max-width: 46ch; }
+
+.origen {
+    position: relative;
+    margin-top: 6px;
+    padding: 26px 26px 22px;
+    border-radius: 18px;
+    color: #FFF5EA;
+    background: linear-gradient(rgba(74, 30, 14, .88), rgba(61, 23, 10, .92)), url('/textura.webp') center / cover;
+    box-shadow: 0 8px 20px rgba(61, 23, 10, .18);
+}
+.origen::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 2px dashed #E3B341;
+    border-radius: 12px;
+    opacity: .8;
+    pointer-events: none;
+}
+.volcan { display: block; width: 150px; height: auto; margin: -4px auto 6px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); }
+.origen h3 { text-align: center; font-size: 1.25rem; margin-bottom: 12px; }
+.lugares { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lugares li {
     display: flex;
     flex-direction: column;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 245, 234, .08);
+    border: 1px solid rgba(235, 217, 203, .25);
 }
+.lugares span { font-weight: 700; }
+.lugares strong { font-size: .85rem; font-weight: 600; color: #EBD9CB; }
+.notaOrigen { margin-top: 14px; font-size: .9rem; color: #EBD9CB; text-align: center; line-height: 1.45; }
 
-.pagina :global(.shelf-item img) {
-    width: 100%;
-    height: 160px;
-    object-fit: cover;
-    border-radius: 4px;
-    margin-bottom: 8px;
-}
-
-.pagina :global(.shelf-item-title) {
-    font-size: 13px;
-    color: var(--color-principal);
+/* «Lo más buscado»: departamento y precio en etiqueta de cuero */
+.producto .marcoFoto { aspect-ratio: 1; }
+.producto .marcoFoto img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; }
+.productoLugar { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: .9rem; color: var(--tinta-suave); }
+.productoPrecio { margin-top: 8px; }
+.productoPrecio small { font-size: 12px; opacity: .9; }
+/* Si faltan publicaciones, el espacio lo ocupa la invitación a pedir una cotización */
+.cotizar {
+    height: 100%;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 22px;
+    border-radius: 14px;
+    border: 2px dashed #B07A4F;
+    background: var(--carton);
+    color: var(--tinta);
     text-decoration: none;
-    font-weight: 700;
-    line-height: 1.3;
-    margin-bottom: 4px;
 }
+.cotizar i { font-size: 34px; color: var(--suela); }
+.cotizar strong { font-size: 1.15rem; }
+.cotizar span { color: var(--tinta-suave); line-height: 1.45; }
+.cotizar:hover strong { text-decoration: underline; }
 
-.pagina :global(.shelf-item-title:hover) {
-    color: var(--color-terciario);
-    text-decoration: underline;
+:global(html[data-tema="oscuro"]) .franja {
+    background-image: linear-gradient(rgba(44, 29, 20, .94), rgba(44, 29, 20, .94)), url('/lagos.webp');
 }
+:global(html[data-tema="oscuro"]) .comoComprar .pasos li::before { box-shadow: 0 0 0 3px var(--carton), 0 0 0 5px #E3B341; }
+:global(html[data-tema="oscuro"]) .ribete,
+:global(html[data-tema="oscuro"]) .marcoFoto::after { opacity: .55; }
 
-.pagina :global(.price-tag) {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--color-terciario);
+@media (max-width: 900px) {
+    .comoComprar { grid-template-columns: 1fr; }
 }
-
-@media (max-width: 768px) {
-    .pagina :global(.logo) {
-        font-size: 22px;
-    }
-    .pagina :global(.hero-banner) {
-        height: 220px;
-    }
-    .pagina :global(.main-content) {
-        margin-top: -60px;
-    }
+@media (max-width: 560px) {
+    .hoja .seccion { padding: 32px 18px 0; }
+    .lugares { grid-template-columns: 1fr 1fr; }
+    .comoComprar .pasos li { grid-template-columns: 44px 1fr; }
+    .comoComprar .pasos li::before { width: 44px; height: 44px; font-size: 1.5rem; }
+    .comoComprar .pasos li:not(:last-child)::after { left: 21px; top: 48px; }
 }

@@ -11,7 +11,7 @@ export function cargarChart(): Promise<typeof TipoChart> {
   if (!cargando) {
     cargando = import("chart.js/auto").then((m) => {
       const Chart = m.default;
-      Chart.defaults.font.family = "var(--fuente-base), 'Source Sans 3', 'Leelawadee', sans-serif";
+      Chart.defaults.font.family = "var(--fuente-base), 'Source Sans 3', sans-serif";
       Chart.defaults.font.size = 12;
       return Chart;
     });

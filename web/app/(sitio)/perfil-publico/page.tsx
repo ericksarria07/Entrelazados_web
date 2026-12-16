@@ -8,7 +8,6 @@ import FotoOferta from "@/componentes/FotoOferta";
 import BotonSeguir from "@/componentes/sitio/BotonSeguir";
 import Cabecera from "@/componentes/sitio/Cabecera";
 import PiePagina from "@/componentes/sitio/PiePagina";
-import BarraPublica from "@/app/(sitio)/_componentes/BarraPublica";
 import comun from "@/app/estilos/comun.module.css";
 import mercado from "@/app/estilos/mercado.module.css";
 import { ErrorHttp } from "@/lib/http";
@@ -20,6 +19,7 @@ import { estrellasFijas, plural } from "@/lib/cliente/formatos";
 import AccionesModeracion from "./_componentes/AccionesModeracion";
 import { BotonCompartir, Publicaciones, Resenas, Subastas } from "./_componentes/Secciones";
 import estilos from "./perfil-publico.module.css";
+import BarraSecciones from "@/componentes/sitio/BarraSecciones";
 
 type Perfil = Awaited<ReturnType<typeof perfilPublico>>;
 type Props = { searchParams: Promise<{ id?: string }> };
@@ -107,7 +107,14 @@ function VistaPerfil({ p, miId, miRol, seguimiento }: { p: Perfil; miId: number 
 
   return (
     <div id="perfil">
-      <section className="tarjeta" aria-labelledby="nombre-perfil">
+      <section className="tarjeta tarjeta-taller" aria-labelledby="nombre-perfil">
+        {/* Sello estampado si la administración lo verificó */}
+        {p.verificado && (
+          <div className="sello-taller" role="img" aria-label="Verificado por EntreLazados">
+            <i className="ti ti-rosette-discount-check" aria-hidden="true" />
+            <span>Verificado</span>
+          </div>
+        )}
         <div className="perfil-cabecera">
           {p.foto ? (
             <div className="perfil-avatar con-foto">
@@ -259,7 +266,7 @@ export default async function PaginaPerfilPublico({ searchParams }: Props) {
         <div style={{ flex: 1 }} />
       </Cabecera>
 
-      <BarraPublica conSesion={conSesion} />
+      <BarraSecciones />
 
       {/* "Saltar al contenido" llega aquí; #app es el id que usan los estilos */}
       <span id="contenido-principal" tabIndex={-1} />

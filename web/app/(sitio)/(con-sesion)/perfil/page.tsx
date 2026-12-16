@@ -5,8 +5,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Buscador from "@/componentes/sitio/Buscador";
 import Cabecera from "@/componentes/sitio/Cabecera";
-import EnlaceAdmin from "@/componentes/sitio/EnlaceAdmin";
-import GlobitoChat from "@/componentes/sitio/GlobitoChat";
 import PiePagina from "@/componentes/sitio/PiePagina";
 import comun from "@/app/estilos/comun.module.css";
 import { DEPARTAMENTOS, ubicarDepartamento } from "@/lib/departamentos";
@@ -20,6 +18,7 @@ import EditarPerfil, { type DatosEditables } from "./_componentes/EditarPerfil";
 import FotoPerfil from "./_componentes/FotoPerfil";
 import Verificacion from "./_componentes/Verificacion";
 import estilos from "./perfil.module.css";
+import BarraSecciones from "@/componentes/sitio/BarraSecciones";
 
 export const metadata: Metadata = { title: "Mi Perfil" };
 
@@ -74,22 +73,7 @@ export default async function PaginaPerfil() {
           <Buscador />
         </Cabecera>
 
-        <nav className="sub-bar" aria-label="Secciones">
-          <Link href="/inicio">
-            <i className="ti ti-home" aria-hidden="true" /> Inicio
-          </Link>
-          <Link href="/mercado">
-            <i className="ti ti-building-store" aria-hidden="true" /> Mercado Completo
-          </Link>
-          <Link href="/chat">
-            <i className="ti ti-message-circle" aria-hidden="true" /> Chat
-            <GlobitoChat />
-          </Link>
-          <Link href="/dashboard">
-            <i className="ti ti-chart-bar" aria-hidden="true" /> Dashboard
-          </Link>
-          <EnlaceAdmin />
-        </nav>
+        <BarraSecciones />
 
         {/* TARJETA DE PERFIL */}
         <main className="profile-container" id="contenido-principal" tabIndex={-1}>

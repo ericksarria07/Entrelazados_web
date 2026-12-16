@@ -3,8 +3,8 @@
    app/estilos/tema.css los siga encontrando. */
 .pagina {
     --color-bg: #f4f1ea;
-    --font-principal: 'Arial Rounded MT Pro', 'Arial Rounded MT Bold', var(--fuente-base), sans-serif;
-    --font-secundaria: 'Leelawadee', var(--fuente-base), sans-serif;
+    --font-principal: var(--fuente-redonda), var(--fuente-base), sans-serif;
+    --font-secundaria: var(--fuente-texto), var(--fuente-base), sans-serif;
     background-color: var(--color-bg);
     color: #1a1a1a;
     font-family: var(--font-secundaria);

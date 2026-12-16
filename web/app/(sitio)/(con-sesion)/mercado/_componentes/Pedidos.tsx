@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
-import { avisar, confirmar } from "@/lib/cliente/avisos";
+import { avisar, confirmar, estampar } from "@/lib/cliente/avisos";
 import type { Categoria } from "@/lib/cliente/categorias";
 import { ErrorCampo, useErrores } from "@/lib/cliente/errores";
 import { useFocoModal } from "@/lib/cliente/foco";
@@ -112,6 +112,7 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
       const res = await api(`/api/pedidos/${Number(p.id)}/elegir`, conJSON("POST", { cotizacionId: k.id, precioVisto: k.precio }));
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       avisar(r.message || (res.ok ? "Elegiste la cotización." : "No se pudo elegir."), !res.ok);
+      if (res.ok) estampar("Elegida");
     } catch {
       avisar("Error de conexión con el servidor.", true);
     }

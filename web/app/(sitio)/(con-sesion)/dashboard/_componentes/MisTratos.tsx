@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
-import { avisar, confirmar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
+import { avisar, confirmar, estampar, pedirCalificacion, pedirTexto } from "@/lib/cliente/avisos";
 import { textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { MAX_RONDAS, leerPrecioPropuesto, textoRonda } from "@/lib/negociacion-reglas";
 import { DIAS_CONFIRMAR, LARGO_FALTA, loteDelTrato } from "@/lib/tratos-estados";
@@ -175,6 +175,8 @@ export default function MisTratos({
       const res = await api(`/api/tratos/${id}/estado`, conJSON("PUT", cuerpo));
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       avisar(r.message || (res.ok ? "Trato actualizado." : "No se pudo actualizar el trato."), !res.ok);
+      // Sello: "Completado" si era la confirmación de la otra parte, "Marcado" si espera que confirme
+      if (res.ok && estado === "Completado") estampar(t.confirmacion ? "Completado" : "Marcado");
       // Cancelar o aceptar una compra cambia los totales de "Mi actividad": se recarga todo
       if (res.ok && (estado === "Cancelado" || esSolicitud(t))) alCambiarTotales();
       setVersion((v) => v + 1);

@@ -221,3 +221,9 @@
         font-size: 20px;
     }
 }
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/patron.webp');
+}

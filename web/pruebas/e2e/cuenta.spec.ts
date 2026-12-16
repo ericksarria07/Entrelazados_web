@@ -10,6 +10,8 @@ test.describe.serial("Cuenta y privacidad", () => {
 
   test("los términos y la privacidad se abren desde el registro sin perder lo escrito", async ({ page }) => {
     await page.goto("/unirse");
+    // Primero se elige el perfil (pantalla 1); después aparecen los campos
+    await page.click("#optProveedor");
     await page.fill("#nombreNegocio", "Taller a medias");
     const [otra] = await Promise.all([page.waitForEvent("popup"), page.click(".acepta-terminos a[href='/privacidad']")]);
     await expect(otra.getByRole("heading", { level: 1 })).toHaveText("Política de privacidad");

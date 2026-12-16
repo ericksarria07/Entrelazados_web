@@ -12,6 +12,7 @@ import Errores from "./_componentes/Errores";
 import PanelAdmin from "./_componentes/PanelAdmin";
 import Verificaciones from "./_componentes/Verificaciones";
 import estilos from "./admin.module.css";
+import BarraSecciones from "@/componentes/sitio/BarraSecciones";
 
 export const metadata: Metadata = { title: "Panel de Administración" };
 
@@ -32,17 +33,7 @@ export default async function PaginaAdmin() {
         <BotonCerrarSesion />
       </header>
 
-      <nav className="sub-bar" aria-label="Secciones">
-        <Link href="/inicio">
-          <i className="ti ti-home" aria-hidden="true" /> Ir a la Vista Pública
-        </Link>
-        <Link href="/dashboard">
-          <i className="ti ti-chart-bar" aria-hidden="true" /> Mi Dashboard
-        </Link>
-        <Link href="/reportes">
-          <i className="ti ti-report-analytics" aria-hidden="true" /> Reportes
-        </Link>
-      </nav>
+      <BarraSecciones />
 
       <main className="admin-container" id="contenido-principal" tabIndex={-1}>
         <Denuncias />

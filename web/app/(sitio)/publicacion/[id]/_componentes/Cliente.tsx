@@ -3,14 +3,15 @@
 import { useState } from "react";
 import FotoOferta from "@/componentes/FotoOferta";
 import { mostrarTexto } from "@/lib/cliente/avisos";
+import PortadaMaterial from "@/componentes/sitio/PortadaMaterial";
 
-export function Galeria({ fotos, titulo, icono }: { fotos: string[]; titulo: string; icono: string }) {
+export function Galeria({ fotos, titulo, categoria }: { fotos: string[]; titulo: string; categoria: string }) {
   const [actual, setActual] = useState(0);
   const [rota, setRota] = useState<Record<number, boolean>>({});
   if (!fotos.length) {
     return (
       <div className="galeria-vacia" aria-hidden="true">
-        <i className={`ti ${icono}`} />
+        <PortadaMaterial categoria={categoria} tamano="grande" />
       </div>
     );
   }

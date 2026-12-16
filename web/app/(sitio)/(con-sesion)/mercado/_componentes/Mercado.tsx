@@ -23,10 +23,12 @@ import ModalCompra from "./ModalCompra";
 import ModalOferta from "./ModalOferta";
 import ModalEditarSubasta from "./ModalEditarSubasta";
 import ModalSubasta from "./ModalSubasta";
-import SubBarra from "./SubBarra";
 import { tiempoRestante, type FiltroFijo, type Oferta, type Pagina, type Pestana, type Subasta } from "./tipos";
 import FotoOferta from "@/componentes/FotoOferta";
 import { leerCantidad } from "@/lib/compras-reglas";
+import KanVacio from "@/componentes/sitio/KanVacio";
+import BarraSecciones from "@/componentes/sitio/BarraSecciones";
+import PortadaMaterial from "@/componentes/sitio/PortadaMaterial";
 
 const POR_PAGINA_OFERTAS = 10;
 const POR_PAGINA_SUBASTAS = 8;
@@ -504,7 +506,7 @@ export default function Mercado() {
         </form>
       </Cabecera>
 
-      <SubBarra />
+      <BarraSecciones />
 
       <span id="contenido-principal" tabIndex={-1} />
       <main id="app">
@@ -619,14 +621,15 @@ export default function Mercado() {
                 Cargando materiales disponibles...
               </p>
             ) : !ofertas.datos.length ? (
-              <p className="vacio-oscuro">
-                <i className="ti ti-info-circle" aria-hidden="true" />{" "}
-                {filtroFijo
-                  ? filtroFijo.tipo === "oferta"
-                    ? "Esa publicación ya no está disponible."
-                    : "Este proveedor no tiene publicaciones por ahora."
-                  : `No hay ofertas disponibles que coincidan con tus filtros${km < RADIO.maximo ? ` a ${km} km o menos de ti` : ""}.`}
-              </p>
+              <div className="vacio-oscuro">
+                <KanVacio pose="dudando">
+                  {filtroFijo
+                    ? filtroFijo.tipo === "oferta"
+                      ? "Esa publicación ya no está disponible."
+                      : "Este proveedor no tiene publicaciones por ahora."
+                    : `No hay ofertas disponibles que coincidan con tus filtros${km < RADIO.maximo ? ` a ${km} km o menos de ti` : ""}.`}
+                </KanVacio>
+              </div>
             ) : (
               ofertas.datos.map(tarjeta)
             )}
@@ -714,17 +717,13 @@ export default function Mercado() {
                 Cargando subastas activas...
               </p>
             ) : !subastas.datos.length ? (
-              <p
-                style={{
-                  textAlign: "center",
-                  color: "var(--text-muted)",
-                  marginTop: 20,
-                }}
-              >
-                {hayBusqueda
-                  ? "No hay subastas activas que coincidan con tu búsqueda."
-                  : "No hay lotes en subasta activa actualmente."}
-              </p>
+              <div className="vacio-oscuro">
+                <KanVacio pose="durmiendo">
+                  {hayBusqueda
+                    ? "No hay subastas activas que coincidan con tu búsqueda."
+                    : "No hay lotes en subasta activa actualmente."}
+                </KanVacio>
+              </div>
             ) : (
               subastas.datos.map((s) => {
                 const esMia = Number(s.ProveedorID) === miId;
@@ -744,7 +743,7 @@ export default function Mercado() {
                         {s.Foto ? (
                           <FotoOferta src={s.Foto} alt={lote} width={60} height={60} sizes="60px" />
                         ) : (
-                          <i className="ti ti-gavel" aria-hidden="true" />
+                          s.NombreCategoria ? <PortadaMaterial categoria={s.NombreCategoria} /> : <i className="ti ti-gavel" aria-hidden="true" />
                         )}
                       </div>
                       <div className="auction-header">
@@ -796,7 +795,7 @@ export default function Mercado() {
                           <span className="bid-label">Precio base: C$ {parseFloat(String(s.PrecioBase)).toLocaleString()}</span>
                           <div
                             key={vivo?.vez ?? 0}
-                            className={`bid-amount${vivo ? " recien-pujado" : ""}`}
+                            className={`bid-amount etiqueta-cuero${vivo ? " recien-pujado" : ""}`}
                             id={`subasta-val-${s.SubastaID}`}
                             data-precio={precio}
                             aria-live="polite"

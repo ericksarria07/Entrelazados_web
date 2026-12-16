@@ -2,7 +2,8 @@
 // LAYOUT RAÍZ DE LAS PÁGINAS EN REACT (Fase 2)
 //
 // Todas las páginas pasan por aquí y reciben:
-//   - la letra Source Sans 3 (next/font, sin pedirla a Google en cada visita),
+//   - las letras Nunito (títulos y botones), Noto Sans (texto) y Source Sans 3 (cifras), con
+//     next/font: se sirven desde el sitio, sin pedirlas a Google en cada visita,
 //   - los íconos Tabler (npm, versión fija),
 //   - los colores base y el modo oscuro (app/estilos/tema.css, el mismo de siempre),
 //   - el script del tema antes de pintar (sin parpadeo), "Saltar al contenido"
@@ -12,7 +13,7 @@
 // ==========================================================================
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 import type { Metadata } from "next";
-import { Source_Sans_3 } from "next/font/google";
+import { Noto_Sans, Nunito, Source_Sans_3 } from "next/font/google";
 import AvisoCookies from "@/componentes/AvisoCookies";
 import Avisos from "@/componentes/Avisos";
 import BotonTema from "@/componentes/BotonTema";
@@ -23,6 +24,7 @@ import { SCRIPT_TEMA } from "@/lib/script-tema";
 import "./estilos/base.css";
 import "./estilos/tema.css";
 import "./estilos/avisos.css";
+import "./estilos/diseno-cuero.css"; // estilo de cuero y pespunte de todo el sitio
 
 const fuente = Source_Sans_3({
   subsets: ["latin"],
@@ -30,6 +32,10 @@ const fuente = Source_Sans_3({
   variable: "--fuente-base",
   display: "swap",
 });
+// Redondeada, para títulos, logo y botones (antes Arial Rounded, que no viene en Android)
+const redonda = Nunito({ subsets: ["latin"], variable: "--fuente-redonda", display: "swap" });
+// Para todo el texto (antes Leelawadee, que solo viene en Windows)
+const texto = Noto_Sans({ subsets: ["latin"], style: ["normal", "italic"], variable: "--fuente-texto", display: "swap" });
 
 // metadataBase: con él, las imágenes y enlaces de Open Graph salen con la dirección completa
 // (WhatsApp y Facebook no entienden rutas relativas). La imagen para compartir la arma
@@ -46,7 +52,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // El script cambia data-tema antes de que React hidrate
-    <html lang="es" className={fuente.variable} suppressHydrationWarning>
+    <html lang="es" className={`${fuente.variable} ${redonda.variable} ${texto.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
