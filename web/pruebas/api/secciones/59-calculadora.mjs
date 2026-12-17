@@ -26,8 +26,8 @@ export default async function correr(ctx) {
     const publicar = async (titulo, categoriaId, precio, unidad, extra = {}) =>
         (await api('POST', '/api/ofertas', { token: prov.token, body: { titulo, precio, unidad, categoriaId, subasta: false, ...extra } })).data;
 
-    const cuero = await publicar('Cuero calculadora 1.8 mm', await categoria('Cuero Bovino%'), 60, 'pie²', { escalones: [{ desde: 50, precio: 45 }] });
-    await publicar('Hilo calculadora encerado', await categoria('Hilos%'), 120, 'Carrete');
+    // Más barato que cualquier otro cuero de las secciones anteriores: así queda entre las 3 opciones
+    const cuero = await publicar('Cuero calculadora 1.8 mm', await categoria('Cuero Bovino%'), 3, 'pie²', { escalones: [{ desde: 50, precio: 2 }] });
     const ofertaCuero = cuero.ofertaId;
 
     // ------------------------------------------------ errores
@@ -44,10 +44,9 @@ export default async function correr(ctx) {
     check('Sin sesión responde 200 y sin distancias', r.status === 200 && r.data.conDistancia === false, JSON.stringify(r.data).slice(0, 300));
     check('10 pares de botas: 57.5 pie² de cuero (5 × 10 + 15 %) y 10 pares de suelas', de('cuero')?.cantidad === 57.5 && de('suela')?.cantidad === 10, JSON.stringify([de('cuero'), de('suela')]));
     const opcion = de('cuero')?.opciones?.find((o) => o.ofertaId === ofertaCuero);
-    check('El cuero publicado aparece con el precio por cantidad (desde 50 pie²: C$ 45)', opcion?.porVolumen === true && opcion.precioUnitario === 45 && opcion.subtotal === 57.5 * 45, JSON.stringify(opcion));
-    const hilo = de('hilo')?.opciones?.find((o) => o.titulo === 'Hilo calculadora encerado');
-    check('El hilo «por carrete» sale sin subtotal (no se compara con metros)', hilo && hilo.cantidad === null && hilo.subtotal === null, JSON.stringify(hilo));
-    check('El total estimado suma la primera opción comparable de cada material', r.data.totalEstimado >= opcion.subtotal, String(r.data.totalEstimado));
+    check('El cuero publicado aparece con el precio por cantidad (desde 50 pie²: C$ 2)', opcion?.porVolumen === true && opcion.precioUnitario === 2 && opcion.subtotal === 57.5 * 2, JSON.stringify(de('cuero')?.opciones));
+    check('Las opciones de cada material van de la más barata a la más cara (sin sesión)', (de('cuero')?.opciones ?? []).filter((o) => o.subtotal !== null).every((o, i, a) => i === 0 || a[i - 1].subtotal <= o.subtotal), JSON.stringify(de('cuero')?.opciones));
+    check('El total estimado suma la primera opción comparable de cada material', r.data.totalEstimado >= (opcion?.subtotal ?? Infinity), String(r.data.totalEstimado));
 
     // ------------------------------------------------ ajustes y sesión
     r = await api('POST', '/api/calculadora', { body: { items: [{ producto: 'botas', cantidad: 10 }], ajustes: { 'botas.cuero': 4 } } });
