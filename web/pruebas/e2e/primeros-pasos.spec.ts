@@ -22,8 +22,8 @@ test.describe.serial("Primeros pasos", () => {
     await expect(tarjeta.locator("[data-paso='ubicacion'] a")).toHaveAttribute("href", "/perfil?editar=ubicacion#ubicacion");
 
     await q(
-      `INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, agotada)
-       SELECT $1, 'Badana para primeros pasos', min(categoria_id), 100, 'por pie²', false FROM categorias_materiales`,
+      `INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, distancia_simulada_km)
+       SELECT $1, 'Badana para primeros pasos', min(categoria_id), 100, 'por pie²', 0 FROM categorias_materiales`,
       [yo.id]
     );
     await p.reload();
