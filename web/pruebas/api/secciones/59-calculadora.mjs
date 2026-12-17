@@ -22,7 +22,7 @@ export default async function correr(ctx) {
     };
     const prov = await crear('calc.prov@prueba.com', 'Proveedor', 'Curtiembre Calculadora');
     const emp = await crear('calc.emp@prueba.com', 'Emprendedor', 'Taller Calculadora');
-    const categoria = async (patron) => (await q(`SELECT categoria_id FROM categorias_materiales WHERE nombre_categoria ILIKE $1 LIMIT 1`, [patron]))[0].CategoriaId;
+    const categoria = async (patron) => (await q(`SELECT categoria_id FROM categorias_materiales WHERE nombre_categoria ILIKE $1 LIMIT 1`, [patron]))[0].CategoriaID;
     const publicar = async (titulo, categoriaId, precio, unidad, extra = {}) =>
         (await api('POST', '/api/ofertas', { token: prov.token, body: { titulo, precio, unidad, categoriaId, subasta: false, ...extra } })).data;
 
