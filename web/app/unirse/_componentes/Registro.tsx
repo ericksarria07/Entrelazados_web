@@ -90,9 +90,9 @@ export default function Registro() {
         </div>
 
         <p className={estilos.yaTengo}>
-          ¿Ya tienes cuenta?{" "}
+          ¿Ya tenés cuenta?{" "}
           <Link href="/login" className="register-link">
-            Inicia sesión aquí
+            Iniciá sesión aquí
           </Link>
         </p>
       </section>
@@ -144,11 +144,11 @@ export default function Registro() {
             />
 
             <div className="divider">
-              <span>¿Ya tienes cuenta?</span>
+              <span>¿Ya tenés cuenta?</span>
             </div>
             <p style={{ fontSize: 13 }}>
               <Link href="/login" className="register-link">
-                Inicia sesión aquí
+                Iniciá sesión aquí
               </Link>
             </p>
           </div>

@@ -31,14 +31,14 @@ const precio = (v: unknown) => Math.round(Number(typeof v === "string" ? v.trim(
 
 export function validarPedido(body: Record<string, unknown>): DatosPedido | Error {
   const titulo = texto(body.titulo);
-  if (!titulo) return { error: "Escribe qué material necesitas.", campo: "titulo" };
+  if (!titulo) return { error: "Escribí qué material necesitás.", campo: "titulo" };
   if (titulo.length > LARGO_TITULO) return { error: `El título puede tener como máximo ${LARGO_TITULO} caracteres.`, campo: "titulo" };
   const categoriaId = enteroPositivo(body.categoriaId);
-  if (!categoriaId) return { error: "Elige la categoría.", campo: "categoriaId" };
+  if (!categoriaId) return { error: "Elegí la categoría.", campo: "categoriaId" };
   const cantidad = leerCantidad(body.cantidad);
-  if (!cantidad) return { error: "Escribe una cantidad mayor que 0, con 2 decimales como máximo.", campo: "cantidad" };
+  if (!cantidad) return { error: "Escribí una cantidad mayor que 0, con 2 decimales como máximo.", campo: "cantidad" };
   const unidad = texto(body.unidad);
-  if (!unidad) return { error: "Escribe la unidad (por ejemplo: pie², metro, par).", campo: "unidad" };
+  if (!unidad) return { error: "Escribí la unidad (por ejemplo: pie², metro, par).", campo: "unidad" };
   if (unidad.length > 30) return { error: "La unidad puede tener como máximo 30 caracteres.", campo: "unidad" };
   let precioMaximo: number | null = null;
   if (!vacio(body.precioMaximo)) {
@@ -47,7 +47,7 @@ export function validarPedido(body: Record<string, unknown>): DatosPedido | Erro
   }
   const dias = vacio(body.dias) ? DIAS_PEDIDO.porDefecto : Number(body.dias);
   if (!Number.isInteger(dias) || dias < DIAS_PEDIDO.minimo || dias > DIAS_PEDIDO.maximo) {
-    return { error: `Elige de ${DIAS_PEDIDO.minimo} a ${DIAS_PEDIDO.maximo} días para recibir cotizaciones.`, campo: "dias" };
+    return { error: `Elegí de ${DIAS_PEDIDO.minimo} a ${DIAS_PEDIDO.maximo} días para recibir cotizaciones.`, campo: "dias" };
   }
   const descripcion = texto(body.descripcion);
   if (descripcion.length > LARGO_DESCRIPCION_PEDIDO) {
@@ -58,7 +58,7 @@ export function validarPedido(body: Record<string, unknown>): DatosPedido | Erro
 
 // La cotización de un proveedor: precio por unidad (no más que el máximo del pedido, si lo puso) y una nota opcional
 export function validarCotizacion(body: Record<string, unknown>, precioMaximo: number | null): { precio: number; nota: string | null } | Error {
-  if (vacio(body.precio)) return { error: "Escribe tu precio por unidad.", campo: "precio" };
+  if (vacio(body.precio)) return { error: "Escribí tu precio por unidad.", campo: "precio" };
   const p = precio(body.precio);
   if (!(p > 0) || p > PRECIO_MAXIMO) return { error: "El precio debe ser un número mayor que 0.", campo: "precio" };
   if (precioMaximo !== null && p > precioMaximo) {

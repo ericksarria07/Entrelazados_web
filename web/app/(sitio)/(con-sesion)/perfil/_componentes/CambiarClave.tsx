@@ -35,7 +35,7 @@ export default function CambiarClave() {
     e.preventDefault();
     if (
       mostrar({
-        "clave-actual": !datos.actual && "Escribe tu contraseña actual.",
+        "clave-actual": !datos.actual && "Escribí tu contraseña actual.",
         "clave-nueva": datos.nueva.length < MINIMO && `La contraseña nueva debe tener al menos ${MINIMO} caracteres.`,
         "clave-repetir": datos.nueva !== datos.repetir && "Las dos contraseñas nuevas no coinciden.",
       })
@@ -58,7 +58,7 @@ export default function CambiarClave() {
       }
       mostrar({ [d.campo ? `clave-${d.campo}` : "general"]: d.message || "No se pudo cambiar la contraseña." });
     } catch {
-      mostrar({ general: "No se pudo conectar al servidor. Intenta de nuevo en unos minutos." });
+      mostrar({ general: "No se pudo conectar al servidor. Intentá de nuevo en unos minutos." });
     } finally {
       setGuardando(false);
     }
@@ -100,7 +100,7 @@ export default function CambiarClave() {
       <p>Al cambiarla cerramos tus sesiones en otros dispositivos. En este sigues dentro.</p>
       {campo("actual", "Contraseña actual", "current-password")}
       {campo("nueva", "Contraseña nueva", "new-password", `Al menos ${MINIMO} caracteres.`)}
-      {campo("repetir", "Repite la contraseña nueva", "new-password")}
+      {campo("repetir", "Repetí la contraseña nueva", "new-password")}
       <ErrorCampo id="general" errores={errores} />
       <div className="cuenta-botones">
         <button type="button" className="btn-perfil btn-secundario" onClick={cerrar} disabled={guardando}>

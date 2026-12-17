@@ -5,7 +5,7 @@ import { datosDeSesion, exigirSesion } from "@/lib/sesion";
 
 export const GET = ruta(async (req) => {
   const datos = await datosDeSesion(await exigirSesion(req));
-  if (!datos) throw new ErrorHttp(401, "La cuenta ya no existe. Inicia sesión nuevamente.");
+  if (!datos) throw new ErrorHttp(401, "La cuenta ya no existe. Iniciá sesión nuevamente.");
   const { id, nombre, rol, email, departamento, estado, esAdmin } = datos;
   return json({ id, nombre, rol, email, departamento, estado, esAdmin });
 });

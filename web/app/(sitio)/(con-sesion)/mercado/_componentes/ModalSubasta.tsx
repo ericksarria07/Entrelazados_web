@@ -66,11 +66,11 @@ export default function ModalSubasta({
     const precioBase = parseFloat(form.precioBase);
     const precioMinimo = form.precioMinimo.trim() === "" ? null : parseFloat(form.precioMinimo);
     const hayErrores = mostrar({
-      subastaTitulo: !form.titulo.trim() && "Escribe el título del lote.",
-      subastaPrecioBase: !(precioBase > 0) && "Escribe un precio base mayor que 0.",
+      subastaTitulo: !form.titulo.trim() && "Escribí el título del lote.",
+      subastaPrecioBase: !(precioBase > 0) && "Escribí un precio base mayor que 0.",
       subastaPrecioMinimo:
-        precioMinimo !== null && !(precioMinimo > precioBase) && "El precio mínimo debe ser mayor que el precio base (o déjalo vacío).",
-      subastaCategoria: !form.categoriaId && "Elige una categoría.",
+        precioMinimo !== null && !(precioMinimo > precioBase) && "El precio mínimo debe ser mayor que el precio base (o dejalo vacío).",
+      subastaCategoria: !form.categoriaId && "Elegí una categoría.",
     });
     if (hayErrores) return;
     setEnviando(true);
@@ -94,7 +94,7 @@ export default function ModalSubasta({
         alCrear();
       } else mostrar({ [r.campo === "precioMinimo" ? "subastaPrecioMinimo" : "general"]: r.message || "No se pudo crear la subasta." });
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }
@@ -232,7 +232,7 @@ export default function ModalSubasta({
             {...atributos("subastaCategoria")}
           >
             <option value="" disabled>
-              -- Selecciona una categoría --
+              -- Seleccioná una categoría --
             </option>
             {categorias.map((c) => (
               <option key={c.CategoriaID} value={String(c.CategoriaID)}>

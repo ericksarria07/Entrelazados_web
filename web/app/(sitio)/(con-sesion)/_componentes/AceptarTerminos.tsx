@@ -22,14 +22,14 @@ export default function AceptarTerminos({ yaAcepto, esAdmin }: { yaAcepto: boole
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    if (mostrar({ acepta: !acepta && "Marca la casilla para continuar." })) return;
+    if (mostrar({ acepta: !acepta && "Marcá la casilla para continuar." })) return;
     setEnviando(true);
     try {
       const res = await api("/api/cuenta/terminos", conJSON("POST", { version: VERSION_LEGAL }));
       if (res.ok) return window.location.reload(); // el botón sigue bloqueado hasta que cambie la página
       mostrar({ general: await mensajeDeError(res, "No se pudo guardar tu aceptación.") });
     } catch {
-      mostrar({ general: "No se pudo conectar al servidor. Intenta de nuevo en unos minutos." });
+      mostrar({ general: "No se pudo conectar al servidor. Intentá de nuevo en unos minutos." });
     }
     setEnviando(false);
   }
@@ -45,7 +45,7 @@ export default function AceptarTerminos({ yaAcepto, esAdmin }: { yaAcepto: boole
       <main className="profile-container" id="contenido-principal" tabIndex={-1}>
         <div className="profile-card">
           <div className="profile-body">
-            <h1>{yaAcepto ? "Cambiamos los términos" : "Antes de seguir, acepta los términos"}</h1>
+            <h1>{yaAcepto ? "Cambiamos los términos" : "Antes de seguir, aceptá los términos"}</h1>
             <p>
               {yaAcepto
                 ? "Hay una versión nueva de las reglas del sitio y de la política de privacidad. Léelas y acéptalas para seguir usando tu cuenta."
@@ -89,8 +89,8 @@ export default function AceptarTerminos({ yaAcepto, esAdmin }: { yaAcepto: boole
             </form>
             <p className="si-no-acepta">
               {esAdmin
-                ? "Si no quieres aceptar, puedes cerrar sesión."
-                : "Si no quieres aceptar, puedes cerrar sesión o eliminar tu cuenta aquí abajo. Si tienes tratos a medias, escríbenos: el correo está en la política de privacidad."}
+                ? "Si no querés aceptar, podés cerrar sesión."
+                : "Si no querés aceptar, podés cerrar sesión o eliminar tu cuenta aquí abajo. Si tenés tratos a medias, escribinos: el correo está en la política de privacidad."}
             </p>
             <CuentaYDatos puedeEliminar={!esAdmin} />
           </div>

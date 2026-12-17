@@ -11,7 +11,7 @@ import { limite } from "@/lib/limites";
 
 export const MENSAJE_RECUPERACION = "Si el correo está registrado, recibirás un enlace de recuperación en unos minutos.";
 export const MENSAJE_REENVIO =
-  "Si la cuenta existe y falta confirmarla, te enviamos un enlace nuevo. Revisa también la carpeta Spam.";
+  "Si la cuenta existe y falta confirmarla, te enviamos un enlace nuevo. Revisá también la carpeta Spam.";
 export const LARGO_MAXIMO_BCRYPT = 72; // bcrypt ignora lo que pase de 72 bytes
 export const LARGO_MINIMO_CONTRASENA = 8;
 

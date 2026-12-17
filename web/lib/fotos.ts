@@ -53,7 +53,7 @@ export function detectarFormato(buffer: Buffer): Formato | null {
 // Revisa cantidad, tipo declarado y tamaño (lo que en Express hacía multer).
 // Devuelve un mensaje de error o null.
 export function revisarArchivos(archivos: File[]): string | null {
-  if (archivos.length > MAX_FOTOS) return `Puedes subir como máximo ${MAX_FOTOS} fotos por oferta.`;
+  if (archivos.length > MAX_FOTOS) return `Podés subir como máximo ${MAX_FOTOS} fotos por oferta.`;
   for (const a of archivos) {
     if (!TIPOS_PERMITIDOS.includes(a.type)) return "Solo se aceptan fotos en formato JPG, PNG o WebP.";
     if (a.size > MAX_BYTES) return `Cada foto puede pesar como máximo ${MAX_BYTES / 1024 / 1024} MB.`;

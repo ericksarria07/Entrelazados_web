@@ -39,7 +39,7 @@ function Ventana({ que, alCerrar }: { que: QueDenunciar; alCerrar: () => void })
     e.preventDefault();
     if (
       mostrar({
-        denunciaMotivo: !motivo && "Elige un motivo.",
+        denunciaMotivo: !motivo && "Elegí un motivo.",
         denunciaDetalle: motivo === "Otro" && !detalle.trim() && "Cuéntanos qué pasó.",
       })
     )
@@ -52,7 +52,7 @@ function Ventana({ que, alCerrar }: { que: QueDenunciar; alCerrar: () => void })
       cerrar();
       avisar(r.message || "Recibimos tu denuncia.");
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }

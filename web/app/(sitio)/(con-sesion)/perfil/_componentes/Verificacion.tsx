@@ -11,7 +11,7 @@ import { reducirFoto } from "@/lib/cliente/fotos";
 import type { MiVerificacion } from "@/lib/verificacion";
 import { TEXTO_ESTADO, puedeEnviar } from "@/lib/verificacion-reglas";
 
-const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
+const SIN_CONEXION = "No se pudo conectar al servidor. Intentá de nuevo en unos minutos.";
 const fecha = (f: string) => new Date(f).toLocaleDateString("es-NI", { dateStyle: "long" });
 
 const CLASE_ESTADO = {
@@ -68,12 +68,12 @@ export default function Verificacion({ inicial, disponible }: { inicial: MiVerif
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    if (!identidad || !selfie) return setError("Elige las dos fotos: tu cédula o RUC y la selfie.");
+    if (!identidad || !selfie) return setError("Elegí las dos fotos: tu cédula o RUC y la selfie.");
     setError(null);
     setEnviando(true);
     try {
       const reducidas = await Promise.all([identidad, selfie].map((f) => reducirFoto(f, 1600).catch(() => null)));
-      if (reducidas.some((b) => !b)) return setError("Una de las fotos no es una imagen que podamos usar. Elige fotos JPG, PNG o WebP.");
+      if (reducidas.some((b) => !b)) return setError("Una de las fotos no es una imagen que podamos usar. Elegí fotos JPG, PNG o WebP.");
       const datos = new FormData();
       reducidas.forEach((b, i) => datos.append("documento", b!, `${i ? "selfie" : "identidad"}.${b!.type === "image/webp" ? "webp" : "jpg"}`));
       const res = await api("/api/cuenta/verificacion", { method: "POST", body: datos });
@@ -111,12 +111,12 @@ export default function Verificacion({ inicial, disponible }: { inicial: MiVerif
       )}
       {estado.estado === "rechazado" && (
         <p className="verificacion-rechazo" role="note">
-          <strong>No pudimos verificar tu cuenta.</strong> Motivo: {estado.motivo || "sin detalle"}. Puedes mandar tus documentos otra vez.
+          <strong>No pudimos verificar tu cuenta.</strong> Motivo: {estado.motivo || "sin detalle"}. Podés mandar tus documentos otra vez.
         </p>
       )}
       {estado.estado === "sin-enviar" && (
         <p>
-          Es <strong>opcional</strong>: puedes publicar y vender sin ella. Si nos mandas una foto de tu cédula o RUC y una selfie sosteniéndola, revisamos que
+          Es <strong>opcional</strong>: podés publicar y vender sin ella. Si nos mandás una foto de tu cédula o RUC y una selfie sosteniéndola, revisamos que
           seas quien dices y tus publicaciones muestran la insignia «Verificado».
         </p>
       )}

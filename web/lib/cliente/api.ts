@@ -15,7 +15,7 @@ let cerrando = false;
 export async function api(url: string, opciones?: RequestInit): Promise<Response> {
   const res = await fetch(url, opciones);
   if (url.startsWith("/api/login") || cerrando) return res;
-  if (res.status === 401) await salir("Tu sesión expiró. Inicia sesión de nuevo.");
+  if (res.status === 401) await salir("Tu sesión expiró. Iniciá sesión de nuevo.");
   // La cuenta se suspendió con la sesión abierta: el motivo se lee en el login
   if (res.status === 403) {
     const datos = (await res

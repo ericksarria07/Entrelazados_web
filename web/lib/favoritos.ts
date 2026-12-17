@@ -89,7 +89,7 @@ export async function agregarFavorito(usuarioId: number, ofertaId: unknown) {
     ? (await pool.query<{ oferta_id: number; proveedor_id: number }>("SELECT oferta_id, proveedor_id FROM ofertas WHERE oferta_id = $1", [id])).rows[0]
     : undefined;
   if (!oferta) throw new ErrorHttp(404, "Esa publicación ya no existe.");
-  if (oferta.proveedor_id === usuarioId) throw new ErrorHttp(400, "No puedes guardar tu propia publicación en favoritos.");
+  if (oferta.proveedor_id === usuarioId) throw new ErrorHttp(400, "No podés guardar tu propia publicación en favoritos.");
   const r = await pool.query("INSERT INTO favoritos (usuario_id, oferta_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [usuarioId, id]);
   return { ofertaId: id!, nuevo: (r.rowCount ?? 0) > 0 };
 }
@@ -128,7 +128,7 @@ export async function crearAlerta(usuarioId: number, body: Record<string, unknow
   const {
     rows: [{ total }],
   } = await pool.query("SELECT count(*)::int AS total FROM alertas_busqueda WHERE usuario_id = $1", [usuarioId]);
-  if (total >= MAX_ALERTAS) throw new ErrorHttp(409, `Puedes tener como máximo ${MAX_ALERTAS} alertas. Borra alguna antes de crear otra.`);
+  if (total >= MAX_ALERTAS) throw new ErrorHttp(409, `Podés tener como máximo ${MAX_ALERTAS} alertas. Borrá alguna antes de crear otra.`);
   // IS NOT DISTINCT FROM compara también los NULL (como <=> en MySQL)
   const { rows: repetidas } = await pool.query(
     `SELECT alerta_id FROM alertas_busqueda
@@ -136,7 +136,7 @@ export async function crearAlerta(usuarioId: number, body: Record<string, unknow
        AND categoria_id IS NOT DISTINCT FROM $3::int AND precio_maximo IS NOT DISTINCT FROM $4::numeric`,
     [usuarioId, datos.palabraClave, datos.categoriaId, datos.precioMaximo]
   );
-  if (repetidas.length) throw new ErrorHttp(409, "Ya tienes una alerta igual.");
+  if (repetidas.length) throw new ErrorHttp(409, "Ya tenés una alerta igual.");
   try {
     const {
       rows: [nueva],
@@ -244,7 +244,7 @@ async function avisarSeguidores(oferta: OfertaParaAvisos, urlBase: string | null
         : {
             asunto: `${f.proveedor} publicó «${oferta.titulo}» en EntreLazados`,
             titulo: "Un proveedor que sigues publicó algo nuevo",
-            parrafos: [`${f.proveedor} publicó «${oferta.titulo}» por ${precio}.`, "Te avisamos porque lo sigues. Puedes dejar de seguirlo en Favoritos y Alertas."],
+            parrafos: [`${f.proveedor} publicó «${oferta.titulo}» por ${precio}.`, "Te avisamos porque lo seguís. Podés dejar de seguirlo en Favoritos y Alertas."],
             textoBoton: "Ver la publicación",
           },
     })),

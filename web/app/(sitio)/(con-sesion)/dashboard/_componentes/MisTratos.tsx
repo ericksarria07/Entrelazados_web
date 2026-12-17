@@ -39,7 +39,7 @@ type Pagina = { datos: Trato[]; total: number; pagina: number; paginas: number }
 
 // Por qué una compra completada ya no se puede pedir otra vez (GET /api/tratos, volverAPedir)
 const NO_SE_PUEDE_PEDIR: Record<string, string> = {
-  abierta: "Ya tienes otra solicitud abierta de esto",
+  abierta: "Ya tenés otra solicitud abierta de esto",
   agotada: "Agotada por ahora",
   "en-subasta": "Ahora se vende en subasta",
   "no-disponible": "Ya no está disponible",
@@ -264,7 +264,7 @@ export default function MisTratos({
         <span id="tituloMisTratos">{rol === "proveedor" ? "Mis ventas" : "Mis compras"}</span>
       </h3>
       <p className="nota-tratos" style={{ fontSize: 12, color: "#e3cfc4", margin: "-4px 0 8px" }}>
-        Marca cómo va cada trato: la otra parte recibe un aviso en el chat.
+        Marcá cómo va cada trato: la otra parte recibe un aviso en el chat.
       </p>
       <div id="listaMisTratos">
         {datos.datos.map((t) => {

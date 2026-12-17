@@ -148,7 +148,7 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
         <p className="nota-bloque">
           {esEmprendedor
             ? "¿No encuentras un material? Pídelo y los proveedores de esa categoría te mandan su precio. Solo tú ves los precios."
-            : "Emprendedores que buscan un material. Manda tu precio por unidad: solo quien pidió lo ve, y lo puedes cambiar mientras el pedido siga abierto."}
+            : "Emprendedores que buscan un material. Mandá tu precio por unidad: solo quien pidió lo ve, y lo podés cambiar mientras el pedido siga abierto."}
         </p>
         {esEmprendedor ? (
           <button type="button" className="btn-primary" id="btnPedirCotizacion" onClick={() => setPidiendo(true)}>
@@ -377,10 +377,10 @@ function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categori
 
   async function enviar() {
     const faltan = {
-      pedidoTitulo: !f.titulo.trim() && "Escribe qué material necesitas.",
-      pedidoCategoria: !f.categoriaId && "Elige la categoría.",
-      pedidoCantidad: !f.cantidad.trim() && "Escribe la cantidad.",
-      pedidoUnidad: !f.unidad.trim() && "Escribe la unidad (por ejemplo: pie², metro, par).",
+      pedidoTitulo: !f.titulo.trim() && "Escribí qué material necesitás.",
+      pedidoCategoria: !f.categoriaId && "Elegí la categoría.",
+      pedidoCantidad: !f.cantidad.trim() && "Escribí la cantidad.",
+      pedidoUnidad: !f.unidad.trim() && "Escribí la unidad (por ejemplo: pie², metro, par).",
     };
     if (mostrar(faltan)) return;
     setEnviando(true);
@@ -392,7 +392,7 @@ function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categori
         alGuardar();
       } else mostrar({ [(r.campo && CAMPOS_PEDIDO[r.campo]) || "general"]: r.message || "No se pudo enviar el pedido." });
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }
@@ -421,7 +421,7 @@ function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categori
         </p>
         <div className="form-group">
           <label className="form-label" htmlFor="pedidoTitulo">
-            ¿Qué material necesitas?
+            ¿Qué material necesitás?
           </label>
           <input className="form-input" id="pedidoTitulo" maxLength={120} placeholder="Ej. Cuero napa negro de 1.2 mm" {...campo("titulo")} />
           <ErrorCampo id="pedidoTitulo" errores={errores} />
@@ -431,7 +431,7 @@ function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categori
             Categoría
           </label>
           <select className="form-input" id="pedidoCategoria" style={{ height: 42 }} {...campo("categoriaId")}>
-            <option value="">Elige una categoría</option>
+            <option value="">Elegí una categoría</option>
             {categorias.map((c) => (
               <option key={c.CategoriaID} value={String(c.CategoriaID)}>
                 {c.NombreCategoria}
@@ -487,7 +487,7 @@ function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categori
             id="pedidoDescripcion"
             rows={3}
             maxLength={LARGO_DESCRIPCION_PEDIDO}
-            placeholder="Color, grosor, para cuándo lo necesitas…"
+            placeholder="Color, grosor, para cuándo lo necesitás…"
             {...campo("descripcion")}
           />
           <ErrorCampo id="pedidoDescripcion" errores={errores} />
@@ -513,7 +513,7 @@ function ModalCotizar({ pedido, alCerrar, alGuardar }: { pedido: PedidoAbierto; 
   const total = n > 0 ? totalCompra(Math.round(n * 100) / 100, pedido.cantidad) : null;
 
   async function enviar() {
-    if (mostrar({ cotizarPrecio: !(n > 0) && "Escribe tu precio por unidad, mayor que 0." })) return;
+    if (mostrar({ cotizarPrecio: !(n > 0) && "Escribí tu precio por unidad, mayor que 0." })) return;
     if (mostrar({ cotizarPrecio: pedido.precioMaximo !== null && n > pedido.precioMaximo && `Quien pide paga como máximo ${dinero(pedido.precioMaximo)} por unidad.` })) return;
     setEnviando(true);
     try {
@@ -524,7 +524,7 @@ function ModalCotizar({ pedido, alCerrar, alGuardar }: { pedido: PedidoAbierto; 
         alGuardar();
       } else mostrar({ [r.campo === "precio" ? "cotizarPrecio" : r.campo === "nota" ? "cotizarNota" : "general"]: r.message || "No se pudo enviar." });
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }

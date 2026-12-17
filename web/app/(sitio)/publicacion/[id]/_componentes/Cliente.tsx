@@ -55,7 +55,7 @@ export function Compartir({ titulo }: { titulo: string }) {
   const [copiado, setCopiado] = useState(false);
   async function compartir() {
     const url = `${window.location.origin}${window.location.pathname}`;
-    const datos = { title: `${titulo} en EntreLazados`, text: `Mira «${titulo}» en EntreLazados`, url };
+    const datos = { title: `${titulo} en EntreLazados`, text: `Mirá «${titulo}» en EntreLazados`, url };
     try {
       if (navigator.share) return await navigator.share(datos);
       await navigator.clipboard.writeText(url);

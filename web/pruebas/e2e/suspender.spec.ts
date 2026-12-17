@@ -35,7 +35,7 @@ test.describe.serial("Suspender con motivo", () => {
     await expect(v.getByRole("heading")).toHaveText(`¿Suspender la cuenta de ${cuenta.nombre}?`);
     // Sin motivo no se manda: el error queda junto al campo
     await v.getByRole("button", { name: "Suspender" }).click();
-    await expect(v).toContainText("Escribe al menos 10 caracteres.");
+    await expect(v).toContainText("Escribí al menos 10 caracteres.");
     await expect(admin.locator("#ventana-campo")).toBeFocused();
     await v.getByLabel("Motivo (lo verá la persona)").fill(motivo);
     await v.getByLabel("Duración").selectOption({ label: "7 días" });

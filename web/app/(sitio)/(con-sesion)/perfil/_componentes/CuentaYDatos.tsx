@@ -13,7 +13,7 @@ import AvisosCorreo from "./AvisosCorreo";
 import CambiarClave from "./CambiarClave";
 import DosPasos, { type EstadoDosPasos } from "./DosPasos";
 
-const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
+const SIN_CONEXION = "No se pudo conectar al servidor. Intentá de nuevo en unos minutos.";
 
 export default function CuentaYDatos({
   puedeEliminar,
@@ -63,7 +63,7 @@ export default function CuentaYDatos({
 
   async function eliminar(e: FormEvent) {
     e.preventDefault();
-    if (mostrar({ "eliminar-contrasena": !contrasena && "Escribe tu contraseña." })) return;
+    if (mostrar({ "eliminar-contrasena": !contrasena && "Escribí tu contraseña." })) return;
     setEliminando(true);
     try {
       const res = await api("/api/cuenta", conJSON("DELETE", { contrasena }));
@@ -87,7 +87,7 @@ export default function CuentaYDatos({
         <i className="ti ti-lock" aria-hidden="true" /> Tu cuenta y tus datos
       </h2>
       <p>
-        Puedes descargar una copia de todo lo que guardamos de ti. En la <Link href="/privacidad">política de privacidad</Link> explicamos para qué lo
+        Podés descargar una copia de todo lo que guardamos de vos. En la <Link href="/privacidad">política de privacidad</Link> explicamos para qué lo
         usamos.
       </p>
       {avisosChat !== undefined && <AvisosCorreo inicial={avisosChat} />}
@@ -111,7 +111,7 @@ export default function CuentaYDatos({
           <h3 id="titulo-eliminar" tabIndex={-1}>
             ¿Eliminar tu cuenta?
           </h3>
-          <p>No se puede deshacer. Si quieres una copia de tus datos, descárgala antes.</p>
+          <p>No se puede deshacer. Si querés una copia de tus datos, descargala antes.</p>
           <ul>
             <li>
               <strong>Se borra:</strong> tu nombre, correo, teléfono, ubicación y datos del negocio, tus publicaciones con sus fotos, tus favoritos y tus alertas.
@@ -122,7 +122,7 @@ export default function CuentaYDatos({
             </li>
           </ul>
           <label className="campo-perfil" htmlFor="eliminar-contrasena">
-            <span className="info-label">Escribe tu contraseña para confirmar</span>
+            <span className="info-label">Escribí tu contraseña para confirmar</span>
             <input
               id="eliminar-contrasena"
               type="password"

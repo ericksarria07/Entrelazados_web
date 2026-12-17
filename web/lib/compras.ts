@@ -61,7 +61,7 @@ export async function solicitarCompra(
   if (!ofertaId) throw noExiste;
   const cantidad = leerCantidad(pedida);
   if (!cantidad) {
-    throw new ErrorHttp(400, `Escribe una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
+    throw new ErrorHttp(400, `Escribí una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
   }
 
   const r = await enTransaccion(async (c) => {
@@ -75,7 +75,7 @@ export async function solicitarCompra(
       [ofertaId]
     );
     if (!oferta) throw noExiste;
-    if (oferta.proveedor_id === compradorId) throw new ErrorHttp(403, "No puedes comprar tu propia publicación.");
+    if (oferta.proveedor_id === compradorId) throw new ErrorHttp(403, "No podés comprar tu propia publicación.");
     if (String(oferta.estado_cuenta ?? "").toLowerCase() === "suspendido") {
       throw new ErrorHttp(409, "Este proveedor no está disponible en este momento.");
     }
@@ -91,7 +91,7 @@ export async function solicitarCompra(
        WHERE emprendedor_id = $1 AND tipo_origen = 'Oferta' AND origen_id = $2 AND estado_trato IN ('Pendiente', 'EnProceso') LIMIT 1`,
       [compradorId, ofertaId]
     );
-    if (abiertas.length) throw new ErrorHttp(409, "Ya tienes una solicitud abierta de esta publicación. Síguela en tu dashboard.");
+    if (abiertas.length) throw new ErrorHttp(409, "Ya tenés una solicitud abierta de esta publicación. Seguila en tu dashboard.");
 
     // Primero se bloquea la subasta y después se cuentan las pujas: si una estaba entrando, ya se ve.
     // Cuenta también la vencida que aún no se cierra: ese lote ya tiene ganador.
@@ -101,7 +101,7 @@ export async function solicitarCompra(
     );
     if (subastas.length) {
       const { rows: pujas } = await c.query("SELECT 1 FROM pujas WHERE subasta_id = ANY($1) LIMIT 1", [subastas.map((s) => s.subasta_id)]);
-      if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Puedes participar en Subastas Activas.");
+      if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Podés participar en Subastas Activas.");
     }
 
     const precioNormal = Number(oferta.precio);
@@ -111,13 +111,13 @@ export async function solicitarCompra(
     if ((vio(precioVisto) && Number(precioVisto) !== precioNormal) || (vio(precioUnitarioVisto) && Number(precioUnitarioVisto) !== precio)) {
       throw new ErrorHttp(
         409,
-        `El proveedor cambió el precio: para esa cantidad ahora es ${cordobas(precio)} por unidad. Revisa el total y vuelve a enviarla.`,
+        `El proveedor cambió el precio: para esa cantidad ahora es ${cordobas(precio)} por unidad. Revisá el total y volvé a enviarla.`,
         { precio: precioNormal, escalones }
       );
     }
     const total = totalCompra(precio, cantidad);
-    if (total > PRECIO_MAXIMO) throw new ErrorHttp(400, "El total es demasiado alto. Pide una cantidad menor.");
-    if (total <= 0) throw new ErrorHttp(400, "El total es demasiado bajo. Pide una cantidad mayor.");
+    if (total > PRECIO_MAXIMO) throw new ErrorHttp(400, "El total es demasiado alto. Pedí una cantidad menor.");
+    if (total <= 0) throw new ErrorHttp(400, "El total es demasiado bajo. Pedí una cantidad mayor.");
     let propuesto: number | null = null;
     if (propuestoPedido !== undefined && propuestoPedido !== null && propuestoPedido !== "") {
       const leido = leerPrecioPropuesto(propuestoPedido, precio);
@@ -154,9 +154,9 @@ export async function solicitarCompra(
       `🛒 [Aviso automático de EntreLazados] Quiero comprar «${titulo}». Cantidad: ${textoCantidad(cantidad, unidad)}. ` +
         (escalon ? `Precio por cantidad: ${cordobas(precio)} c/u (${textoEscalon(escalon).split(":")[0].toLowerCase()}). ` : "") +
         (propuesto === null
-          ? `Total: ${cordobas(total)}. Puedes aceptar o rechazar la solicitud en tu dashboard.`
+          ? `Total: ${cordobas(total)}. Podés aceptar o rechazar la solicitud en tu dashboard.`
           : `Te propongo ${cordobas(propuesto)} c/u en vez de ${cordobas(precio)} (total ${cordobas(totalCompra(propuesto, cantidad))}). ` +
-            "Puedes aceptar ese precio, rechazarlo o contraofertar en tu dashboard."),
+            "Podés aceptar ese precio, rechazarlo o contraofertar en tu dashboard."),
     ]);
     const {
       rows: [perfil],
@@ -188,7 +188,7 @@ export async function solicitarCompra(
         enlace: "/dashboard",
         correo: {
           asunto: `Solicitud de compra: ${r.titulo}`,
-          titulo: "Tienes una solicitud de compra",
+          titulo: "Tenés una solicitud de compra",
           parrafos: [`Sobre «${r.titulo}»: ${detalle}`, "Entra a tu dashboard para aceptarla o rechazarla. El pago y la entrega se acuerdan por el chat."],
           textoBoton: "Ver la solicitud",
         },

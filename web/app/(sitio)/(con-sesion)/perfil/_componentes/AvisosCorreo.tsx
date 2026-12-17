@@ -21,7 +21,7 @@ export default function AvisosCorreo({ inicial }: { inicial: boolean }) {
       avisar(((await res.json()) as { message: string }).message);
     } catch {
       setEncendido(!valor);
-      avisar("No se pudo conectar al servidor. Intenta de nuevo en unos minutos.", true);
+      avisar("No se pudo conectar al servidor. Intentá de nuevo en unos minutos.", true);
     } finally {
       setGuardando(false);
     }

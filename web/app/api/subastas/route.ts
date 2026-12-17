@@ -127,7 +127,7 @@ export const POST = ruta(async (req) => {
         titulo = titulo || oferta.titulo_material;
         categoriaId = oferta.categoria_id;
       }
-      if (!titulo || !categoriaId) throw new ErrorHttp(400, "Escribe el título del lote y elige una categoría.");
+      if (!titulo || !categoriaId) throw new ErrorHttp(400, "Escribí el título del lote y elegí una categoría.");
       if (titulo.length > 120) throw new ErrorHttp(400, "El título puede tener como máximo 120 caracteres.");
       return insertarSubasta(c, { proveedorId, ofertaId, categoriaId, titulo, precioBase, dias, precioMinimo: minimo.precioMinimo });
     });

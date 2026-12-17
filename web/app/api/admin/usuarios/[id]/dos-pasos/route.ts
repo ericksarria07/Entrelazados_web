@@ -29,7 +29,7 @@ export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]/dos-pasos">>(a
         titulo: "Verificación en dos pasos quitada",
         parrafos: [
           "Un administrador de EntreLazados quitó la verificación en dos pasos de tu cuenta, como pediste. Ahora basta tu contraseña para entrar.",
-          "Puedes volver a activarla en Mi perfil. Si no lo pediste, cambia tu contraseña y escríbenos.",
+          "Podés volver a activarla en Mi perfil. Si no lo pediste, cambiá tu contraseña y escribinos.",
         ],
       })
     );

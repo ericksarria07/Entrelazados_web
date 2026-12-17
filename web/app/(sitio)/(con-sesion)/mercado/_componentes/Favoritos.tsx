@@ -217,7 +217,7 @@ const Favoritos = forwardRef<
             </span>
           ) : alertas && !alertas.length ? (
             <span className="nota-bloque" style={{ margin: 0 }}>
-              Todavía no tienes alertas.
+              Todavía no tenés alertas.
             </span>
           ) : (
             alertas?.map((a) => (
@@ -272,7 +272,7 @@ const Favoritos = forwardRef<
           <span style={{ color: "var(--color-terciario)" }} aria-hidden="true">{CORAZON}</span> Publicaciones guardadas
         </div>
         <p className="nota-bloque" style={{ marginBottom: 0 }}>
-          Guarda una publicación con el corazón. Si baja de precio, te avisamos.
+          Guardá una publicación con el corazón. Si baja de precio, te avisamos.
         </p>
       </div>
       <div className="listings" id="contenedor-favoritos" ref={lista}>
@@ -285,7 +285,7 @@ const Favoritos = forwardRef<
         ) : favoritos.total === 0 ? (
           <div className="vacio-oscuro">
             <KanVacio pose="saludando">
-              Todavía no guardaste publicaciones. Toca el corazón de una oferta para guardarla aquí.
+              Todavía no guardaste publicaciones. Tocá el corazón de una oferta para guardarla aquí.
             </KanVacio>
           </div>
         ) : (

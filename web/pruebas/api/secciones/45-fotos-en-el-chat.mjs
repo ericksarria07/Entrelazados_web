@@ -58,7 +58,7 @@ export default async function correr(ctx) {
     // Bloqueo: tampoco se mandan fotos
     await api('PUT', `/api/bloqueos/${ana.id}`, { token: beto.token });
     r = await mandar(ana, beto);
-    check('Con bloqueo no se manda la foto', r.status === 403 && /No puedes hacer esto/.test(r.data?.message), JSON.stringify(r));
+    check('Con bloqueo no se manda la foto', r.status === 403 && /No podés hacer esto/.test(r.data?.message), JSON.stringify(r));
     await api('DELETE', `/api/bloqueos/${ana.id}`, { token: beto.token });
 
     // Denunciar la conversación: la copia lleva el enlace de la foto

@@ -214,11 +214,11 @@ export async function actualizarPerfil(usuarioId: number, rol: string, cuerpo: R
   if (nombre.length < 2 || nombre.length > 150) throw new ErrorHttp(400, "El nombre debe tener entre 2 y 150 caracteres.");
   const telefono = textoLimpio(cuerpo.telefono);
   if (!telefono || telefono.length > 20 || !TELEFONO.test(telefono)) {
-    throw new ErrorHttp(400, "Escribe un teléfono válido (solo números, espacios y + - ( ), hasta 20 caracteres).");
+    throw new ErrorHttp(400, "Escribí un teléfono válido (solo números, espacios y + - ( ), hasta 20 caracteres).");
   }
   // Uno de los 17 departamentos; se guarda con su nombre oficial ("leon" → "León")
   const departamento = ubicarDepartamento(textoLimpio(cuerpo.departamento));
-  if (!departamento) throw new ErrorHttp(400, "Elige uno de los departamentos de Nicaragua.");
+  if (!departamento) throw new ErrorHttp(400, "Elegí uno de los departamentos de Nicaragua.");
 
   // Punto en el mapa, opcional: sin el campo no se toca, null lo borra
   const tocaUbicacion = cuerpo.ubicacion !== undefined;

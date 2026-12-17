@@ -10,7 +10,7 @@ const error = (r: ReturnType<typeof validarAlerta>): string => ("error" in r && 
 
 // ---------------------------------------------------------------- ALERTAS
 test("validarAlerta pide la palabra clave o la categoría", () => {
-  assert.match(error(validarAlerta({})), /palabra clave o elige una categoría/);
+  assert.match(error(validarAlerta({})), /palabra clave o elegí una categoría/);
   assert.match(error(validarAlerta({ palabraClave: "   ", categoriaId: "" })), /palabra clave/);
   assert.match(error(validarAlerta({ precioMaximo: 300 })), /palabra clave/, "solo el precio no basta");
   assert.deepEqual(validarAlerta({ palabraClave: "  cuero   café " }), { palabraClave: "cuero café", categoriaId: null, precioMaximo: null });

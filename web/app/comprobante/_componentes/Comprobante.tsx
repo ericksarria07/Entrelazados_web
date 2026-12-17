@@ -169,7 +169,7 @@ function Hoja({ c }: { c: DatosComprobante }) {
       {AVISOS[c.estado] && <p className="aviso-estado">{AVISOS[c.estado]}</p>}
 
       <p className="nota">
-        Este comprobante resume un acuerdo entre las partes registrado en EntreLazados. <strong>No es una factura fiscal</strong>: si necesitas una
+        Este comprobante resume un acuerdo entre las partes registrado en EntreLazados. <strong>No es una factura fiscal</strong>: si necesitás una
         factura válida ante la DGI, solicítala directamente al proveedor. Emitido el {fecha(c.emitido, true)} · Trato #{Number(c.tratoId)}.
       </p>
     </article>

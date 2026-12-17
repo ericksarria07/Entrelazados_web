@@ -49,7 +49,7 @@ export default function ModalCompra({
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (!cantidad) {
-      setError(`Escribe una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
+      setError(`Escribí una cantidad mayor que 0 y de hasta ${CANTIDAD_MAXIMA.toLocaleString("es-NI")}, con 2 decimales como máximo.`);
       return;
     }
     if (propuestaLeida && "error" in propuestaLeida) {
@@ -78,7 +78,7 @@ export default function ModalCompra({
       if (typeof r.disponible === "number") setDisponible(r.disponible);
       setError(r.message || "No se pudo enviar la solicitud.");
     } catch {
-      setError("Error de conexión con el servidor. Inténtalo de nuevo.");
+      setError("Error de conexión con el servidor. Intentalo de nuevo.");
     } finally {
       setEnviando(false);
     }

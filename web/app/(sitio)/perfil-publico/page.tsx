@@ -42,7 +42,7 @@ async function cargar(id: string | undefined): Promise<Perfil | { error: [string
   } catch (e) {
     if (e instanceof ErrorHttp && e.status === 404)
       return { error: ["Perfil no disponible", "Este perfil no existe o la cuenta ya no está activa."] };
-    return { error: ["No se pudo cargar el perfil", "Revisa tu conexión e inténtalo de nuevo."] };
+    return { error: ["No se pudo cargar el perfil", "Revisá tu conexión e intentalo de nuevo."] };
   }
 }
 
@@ -151,7 +151,7 @@ function VistaPerfil({ p, miId, miRol, seguimiento }: { p: Perfil; miId: number 
                   </Link>
                 ) : (
                   <Link className="btn-primary" href="/login">
-                    <i className="ti ti-login" aria-hidden="true" /> Inicia sesión para escribirle
+                    <i className="ti ti-login" aria-hidden="true" /> Iniciá sesión para escribirle
                   </Link>
                 ))}
               {esProveedor && p.estadisticas.publicaciones > 0 && (

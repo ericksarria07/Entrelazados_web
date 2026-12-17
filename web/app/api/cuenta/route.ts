@@ -20,7 +20,7 @@ export const DELETE = ruta(async (req) => {
         parrafos: [
           "Borramos tu perfil, tus publicaciones y tus datos de contacto de EntreLazados, como pediste.",
           "Los tratos, mensajes y calificaciones que compartiste con otras personas se conservan sin tu nombre.",
-          "Puedes volver a registrarte con este correo cuando quieras.",
+          "Podés volver a registrarte con este correo cuando quieras.",
         ],
       }).catch((err) => console.error("⚠️ Confirmación de cuenta eliminada no enviada:", (err as Error).message))
     );

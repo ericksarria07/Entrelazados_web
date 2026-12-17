@@ -19,7 +19,7 @@ export function leerPrecioMinimo(valor: unknown, precioBase: number): { precioMi
   const n = Number(valor);
   if (!Number.isFinite(n) || n <= 0) return { error: "El precio mínimo debe ser un número mayor que 0." };
   if (n > PRECIO_MAXIMO) return { error: "El precio mínimo es demasiado alto." };
-  if (n <= precioBase) return { error: "El precio mínimo debe ser mayor que el precio base (o déjalo vacío)." };
+  if (n <= precioBase) return { error: "El precio mínimo debe ser mayor que el precio base (o dejalo vacío)." };
   return { precioMinimo: Math.round(n * 100) / 100 };
 }
 
@@ -32,7 +32,7 @@ export function nuevaFechaFin(dias: unknown, fechaInicio: Date, ahora = new Date
   }
   const fechaFin = new Date(fechaInicio.getTime() + n * DIA_MS);
   if (fechaFin.getTime() - ahora.getTime() < MARGEN_MINIMO_MS) {
-    return { error: "Con esa duración cerraría en menos de 1 hora. Elige más días." };
+    return { error: "Con esa duración cerraría en menos de 1 hora. Elegí más días." };
   }
   return { fechaFin };
 }

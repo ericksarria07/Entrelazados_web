@@ -46,8 +46,8 @@ async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
   const emailLimpio = textoLimpio(b.email);
   const passIngresada = b.password || b.contrasena;
 
-  if (!emailLimpio || !REGEX_EMAIL.test(emailLimpio)) throw new ErrorHttp(400, "Ingresa un correo electrónico válido.");
-  if (!passIngresada) throw new ErrorHttp(400, "Ingresa tu contraseña.");
+  if (!emailLimpio || !REGEX_EMAIL.test(emailLimpio)) throw new ErrorHttp(400, "Ingresá un correo electrónico válido.");
+  if (!passIngresada) throw new ErrorHttp(400, "Ingresá tu contraseña.");
 
   const usuario = await cuentaParaEntrar("correo", emailLimpio);
 
@@ -74,22 +74,22 @@ async function iniciarSesion(b: Awaited<ReturnType<typeof leerCuerpo>>) {
   if (usuario.correo_verificado === false) {
     throw new ErrorHttp(
       403,
-      "Antes de entrar, confirma tu correo: abre el enlace que te enviamos al registrarte. Si no te llegó (revisa también Spam), pide otro aquí.",
+      "Antes de entrar, confirmá tu correo: abrí el enlace que te enviamos al registrarte. Si no te llegó (revisá también Spam), pedí otro aquí.",
       { verificacionPendiente: true }
     );
   }
 
   if (usuario.dos_pasos_metodo) {
     (await cookies()).set(COOKIE_DOS_PASOS, firmarDesafio(usuario), opcionesCookieDesafio());
-    let message = usuario.dos_pasos_metodo === "app" ? "Escribe el código de 6 dígitos de tu app de autenticación." : "";
+    let message = usuario.dos_pasos_metodo === "app" ? "Escribí el código de 6 dígitos de tu app de autenticación." : "";
     if (usuario.dos_pasos_metodo === "correo") {
       // Si el correo no sale (o ya se mandaron muchos), igual se puede usar un código de respaldo
       message = await mandarCodigoCorreo(usuario, "entrar").then(
-        () => "Te enviamos un código de 6 dígitos a tu correo. Revisa también la carpeta de Spam.",
+        () => "Te enviamos un código de 6 dígitos a tu correo. Revisá también la carpeta de Spam.",
         (err: unknown) => {
-          if (err instanceof ErrorHttp && err.status === 429) return "Ya te enviamos varios códigos: usa el último que te llegó o un código de respaldo.";
+          if (err instanceof ErrorHttp && err.status === 429) return "Ya te enviamos varios códigos: usá el último que te llegó o un código de respaldo.";
           console.error("❌ No se pudo enviar el código de dos pasos:", (err as Error)?.message);
-          return "No pudimos enviarte el código por correo. Usa un código de respaldo o inténtalo en unos minutos.";
+          return "No pudimos enviarte el código por correo. Usá un código de respaldo o intentalo en unos minutos.";
         }
       );
     }

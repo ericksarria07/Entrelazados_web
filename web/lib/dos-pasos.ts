@@ -118,7 +118,7 @@ function enviarCodigo(destino: string, codigo: string, proposito: Proposito) {
     parrafos: [
       `Tu código es ${codigo}. Vence en ${MINUTOS_CODIGO} minutos.`,
       proposito === "entrar"
-        ? "Alguien escribió bien tu contraseña. Si no fuiste tú, no compartas este código y cambia tu contraseña."
+        ? "Alguien escribió bien tu contraseña. Si no fuiste vos, no compartas este código y cambiá tu contraseña."
         : "Si no estabas activando la verificación en dos pasos en Mi perfil, ignora este correo.",
     ],
   });
@@ -126,7 +126,7 @@ function enviarCodigo(destino: string, codigo: string, proposito: Proposito) {
 
 // Manda un código nuevo por correo (como mucho 5 por hora por cuenta)
 export async function mandarCodigoCorreo(cuenta: { usuario_id: number; correo_electronico: string }, proposito: Proposito) {
-  if (!correoConfigurado()) throw new ErrorHttp(503, "El envío de correos no está disponible ahora. Usa un código de respaldo.");
+  if (!correoConfigurado()) throw new ErrorHttp(503, "El envío de correos no está disponible ahora. Usá un código de respaldo.");
   await limite("envioCodigo", `u${cuenta.usuario_id}`).consumir();
   const codigo = await guardarCodigo(cuenta.usuario_id, proposito);
   await enviarCodigo(cuenta.correo_electronico, codigo, proposito);
@@ -189,7 +189,7 @@ export async function verificarSegundoPaso(cuenta: CuentaDosPasos, codigo: unkno
 // status: 401 al entrar; 403 con la sesión abierta (Mi perfil), porque las páginas cierran la
 // sesión al recibir un 401 (lib/cliente/api.ts).
 export async function exigirSegundoPaso(cuenta: CuentaDosPasos, codigo: unknown, status: 401 | 403 = 401): Promise<"metodo" | "respaldo"> {
-  if (!limpiarCodigo(codigo)) throw new ErrorHttp(400, "Escribe el código.", { campo: "codigo" });
+  if (!limpiarCodigo(codigo)) throw new ErrorHttp(400, "Escribí el código.", { campo: "codigo" });
   const intentos = limite("codigoDosPasos", `u${cuenta.usuario_id}`);
   await intentos.comprobar();
   const resultado = await verificarSegundoPaso(cuenta, codigo);
@@ -237,11 +237,11 @@ export async function estadoDosPasos(usuarioId: number) {
 
 // Paso 1 de activar: con app devuelve el QR y la clave; con correo manda un código
 export async function iniciarActivacion(usuarioId: number, metodo: unknown) {
-  if (!esMetodo(metodo)) throw new ErrorHttp(400, "Elige cómo quieres recibir el código: app o correo.");
+  if (!esMetodo(metodo)) throw new ErrorHttp(400, "Elegí cómo querés recibir el código: app o correo.");
   const cuenta = await cuentaDosPasos(usuarioId);
   if (cuenta.dos_pasos_metodo) throw new ErrorHttp(409, "La verificación en dos pasos ya está activa. Desactívala primero para cambiar el método.");
   if (metodo === "correo") {
-    if (!correoConfigurado()) throw new ErrorHttp(503, "El envío de correos no está disponible ahora. Elige la app.");
+    if (!correoConfigurado()) throw new ErrorHttp(503, "El envío de correos no está disponible ahora. Elegí la app.");
     await limite("envioCodigo", `u${usuarioId}`).consumir();
     const codigo = await guardarCodigo(usuarioId, "activar");
     await enviarCodigo(cuenta.correo_electronico, codigo, "activar");
@@ -269,7 +269,7 @@ async function guardarCodigosRespaldo(c: PoolClient, usuarioId: number) {
 // códigos de respaldo (se muestran una sola vez)
 export async function confirmarActivacion(usuarioId: number, codigo: unknown): Promise<{ cuenta: CuentaSesion; codigos: string[] }> {
   const limpio = limpiarCodigo(codigo);
-  if (!limpio) throw new ErrorHttp(400, "Escribe el código.", { campo: "codigo" });
+  if (!limpio) throw new ErrorHttp(400, "Escribí el código.", { campo: "codigo" });
   const intentos = limite("codigoDosPasos", `u${usuarioId}`);
   await intentos.comprobar();
   const {
@@ -287,7 +287,7 @@ export async function confirmarActivacion(usuarioId: number, codigo: unknown): P
     paso = verificarTotp(pendiente.secreto_pendiente, limpio);
     if (paso === null) {
       await intentos.sumarFallo();
-      throw new ErrorHttp(403, "El código no coincide. Revisa que la hora de tu teléfono esté bien y escribe el código que se ve ahora.", { campo: "codigo" });
+      throw new ErrorHttp(403, "El código no coincide. Revisá que la hora de tu teléfono esté bien y escribí el código que se ve ahora.", { campo: "codigo" });
     }
   } else {
     metodo = "correo";
@@ -318,7 +318,7 @@ export async function confirmarActivacion(usuarioId: number, codigo: unknown): P
 export async function desactivar(usuarioId: number, contrasena: unknown, codigo: unknown): Promise<CuentaSesion> {
   const cuenta = await cuentaDosPasos(usuarioId);
   if (!cuenta.dos_pasos_metodo) throw new ErrorHttp(409, "La verificación en dos pasos no está activa.");
-  if (esObligatoria(cuenta)) throw new ErrorHttp(403, "Las cuentas de administrador deben tener la verificación en dos pasos. Puedes crear códigos de respaldo nuevos, pero no desactivarla.");
+  if (esObligatoria(cuenta)) throw new ErrorHttp(403, "Las cuentas de administrador deben tener la verificación en dos pasos. Podés crear códigos de respaldo nuevos, pero no desactivarla.");
   await comprobarContrasena(usuarioId, contrasena);
   await exigirSegundoPaso(cuenta, codigo, 403);
   return quitar(usuarioId);

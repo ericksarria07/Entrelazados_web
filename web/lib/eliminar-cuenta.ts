@@ -31,7 +31,7 @@ const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}
 // Devuelve el correo que tenía la cuenta, para mandarle la confirmación
 export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Promise<string> {
   if (esRolAdmin(usuario.rol)) throw new ErrorHttp(403, "Una cuenta de administrador no se elimina desde aquí.");
-  if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribe tu contraseña.", { campo: "contrasena" });
+  if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribí tu contraseña.", { campo: "contrasena" });
   const intentos = limite("clave", `u${usuario.id}`);
   await intentos.comprobar();
   const yo = usuario.id;
@@ -87,7 +87,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
       ganando && `${cuantos(ganando, "subasta que vas ganando", "subastas que vas ganando")}: espera a que cierren`,
     ].filter((x): x is string => !!x);
     if (pendientes.length) {
-      throw new ErrorHttp(409, `Todavía no puedes eliminar tu cuenta. Tienes ${pendientes.join("; y ")}.`, { tratos: abiertos, subastasConPujas: conPujas, subastasGanando: ganando });
+      throw new ErrorHttp(409, `Todavía no podés eliminar tu cuenta. Tenés ${pendientes.join("; y ")}.`, { tratos: abiertos, subastasConPujas: conPujas, subastasGanando: ganando });
     }
 
     const idsOfertas = ofertas.map((o) => o.oferta_id);

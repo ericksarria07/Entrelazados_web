@@ -32,7 +32,7 @@ function Formulario({ subasta, alCerrar, alGuardar }: { subasta: Subasta; alCerr
         alGuardar();
       } else mostrar({ [r.campo === "precioMinimo" ? "editarMinimo" : r.campo === "dias" ? "editarDias" : "general"]: r.message || "No se pudo guardar." });
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }

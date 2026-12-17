@@ -133,7 +133,7 @@ export default function Bitacora() {
       </div>
       {!usuarioValido && (
         <p id="bitacoraUsuario-error" className="error-campo" role="alert">
-          Escribe solo el número de la cuenta (por ejemplo, 42).
+          Escribí solo el número de la cuenta (por ejemplo, 42).
         </p>
       )}
       {error && <p role="alert">No se pudo cargar la bitácora.</p>}

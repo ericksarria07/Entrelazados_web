@@ -184,7 +184,7 @@ async function notificarCierre(cerradas: SubastaCerrada[], participantes: Map<nu
           tipo: "SubastaTerminada",
           referenciaId: x.subastaId,
           titulo: `Terminó la subasta «${x.lote}»`,
-          mensaje: `Ganó una puja de ${cordobas(x.monto)}. Puedes buscar otros lotes en el Mercado.`,
+          mensaje: `Ganó una puja de ${cordobas(x.monto)}. Podés buscar otros lotes en el Mercado.`,
           enlace: "/mercado#tab-auctions",
         });
       }
@@ -194,7 +194,7 @@ async function notificarCierre(cerradas: SubastaCerrada[], participantes: Map<nu
         tipo: "SubastaTerminada",
         referenciaId: x.subastaId,
         titulo: `Tu subasta «${x.lote}» no llegó a tu precio mínimo`,
-        mensaje: `La puja más alta fue de ${cordobas(x.monto)}. No se vendió; puedes abrir otra subasta o escribirle a quien pujó.`,
+        mensaje: `La puja más alta fue de ${cordobas(x.monto)}. No se vendió; podés abrir otra subasta o escribirle a quien pujó.`,
         enlace: "/mercado",
       });
       for (const id of participantes.get(x.subastaId) || []) {
@@ -203,7 +203,7 @@ async function notificarCierre(cerradas: SubastaCerrada[], participantes: Map<nu
           tipo: "SubastaTerminada",
           referenciaId: x.subastaId,
           titulo: `Terminó la subasta «${x.lote}» sin venta`,
-          mensaje: "Ninguna puja llegó al precio mínimo del proveedor, así que no se vendió y no tienes nada que pagar.",
+          mensaje: "Ninguna puja llegó al precio mínimo del proveedor, así que no se vendió y no tenés nada que pagar.",
           enlace: "/mercado#tab-auctions",
         });
       }
@@ -213,7 +213,7 @@ async function notificarCierre(cerradas: SubastaCerrada[], participantes: Map<nu
         tipo: "SubastaTerminada",
         referenciaId: x.subastaId,
         titulo: `Tu subasta «${x.lote}» terminó sin pujas`,
-        mensaje: "Puedes volver a publicar el material desde el Mercado para abrir una nueva subasta.",
+        mensaje: "Podés volver a publicar el material desde el Mercado para abrir una nueva subasta.",
         enlace: "/mercado",
       });
     }
@@ -266,7 +266,7 @@ async function avisarPorCorreo(cerradas: SubastaCerrada[], urlBase: string | nul
           titulo: "Tu subasta terminó sin venta",
           parrafos: [
             `La puja más alta en «${x.lote}» fue de ${cordobas(x.monto)} y no llegó al precio mínimo que pusiste, así que no se vendió.`,
-            "Puedes abrir otra subasta desde el Mercado o escribirle por el chat a quien pujó.",
+            "Podés abrir otra subasta desde el Mercado o escribirle por el chat a quien pujó.",
           ],
           boton: enlaceDashboard,
         })
@@ -278,7 +278,7 @@ async function avisarPorCorreo(cerradas: SubastaCerrada[], urlBase: string | nul
           titulo: "Tu subasta terminó",
           parrafos: [
             `La subasta «${x.lote}» llegó a su fecha de cierre sin recibir pujas.`,
-            "Puedes volver a publicar el material desde el Mercado para abrir una nueva subasta.",
+            "Podés volver a publicar el material desde el Mercado para abrir una nueva subasta.",
           ],
           boton: enlaceDashboard,
         })

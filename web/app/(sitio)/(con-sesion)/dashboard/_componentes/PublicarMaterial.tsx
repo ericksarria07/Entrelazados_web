@@ -20,10 +20,10 @@ export default function PublicarMaterial({ alPublicar }: { alPublicar: () => voi
   async function publicar(e: FormEvent) {
     e.preventDefault();
     const hayErrores = mostrar({
-      pubTitulo: !form.titulo.trim() && "Escribe el título del material.",
-      pubCategoria: !form.categoriaId && "Elige una categoría.",
-      pubPrecio: !(parseFloat(form.precio) > 0) && "Escribe un precio mayor que 0.",
-      pubUnidad: !form.unidad.trim() && "Escribe la unidad de medida.",
+      pubTitulo: !form.titulo.trim() && "Escribí el título del material.",
+      pubCategoria: !form.categoriaId && "Elegí una categoría.",
+      pubPrecio: !(parseFloat(form.precio) > 0) && "Escribí un precio mayor que 0.",
+      pubUnidad: !form.unidad.trim() && "Escribí la unidad de medida.",
     });
     if (hayErrores) return;
     setEnviando(true);
@@ -49,7 +49,7 @@ export default function PublicarMaterial({ alPublicar }: { alPublicar: () => voi
         mostrar({ general: r.message || "Error al publicar el material." });
       }
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setEnviando(false);
     }
@@ -88,7 +88,7 @@ export default function PublicarMaterial({ alPublicar }: { alPublicar: () => voi
               <option value="">Cargando categorías…</option>
             ) : categorias.length ? (
               <>
-                <option value="">Selecciona una categoría</option>
+                <option value="">Seleccioná una categoría</option>
                 {categorias.map((c) => (
                   <option key={c.CategoriaID} value={String(c.CategoriaID)}>
                     {c.NombreCategoria}

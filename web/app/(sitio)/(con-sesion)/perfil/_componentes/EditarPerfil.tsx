@@ -171,7 +171,7 @@ export default function EditarPerfil({
             onChange={(e) => cambiar("departamento", e.target.value)}
             required
           >
-            {!c.departamento && <option value="">Elige tu departamento</option>}
+            {!c.departamento && <option value="">Elegí tu departamento</option>}
             {departamentos.map((d) => (
               <option key={d.nombre} value={d.nombre}>
                 {d.nombre}

@@ -260,7 +260,7 @@ export async function cambiarEstado(
           ? `La otra parte aceptó ${cordobas(acuerdo.precio)} c/u (total ${cordobas(acuerdo.total)}). El trato queda en proceso.`
           : solicitud ? `La otra parte ${solicitud.frase}${conMotivo}` : paso === "pedir" ? MENSAJE_PEDIDO : {
           EnProceso: "La otra parte marcó el trato como en proceso: ya acordaron el pago y la entrega.",
-          Completado: "La otra parte confirmó que el trato está completado. Ya puedes calificarla.",
+          Completado: "La otra parte confirmó que el trato está completado. Ya podés calificarla.",
           Cancelado: "La otra parte canceló el trato." + conMotivo,
         }[estado],
         enlace: "/dashboard",
@@ -447,7 +447,7 @@ export async function calificar(
       [tratoId, usuarioId]
     );
     if (!trato) throw new ErrorHttp(404, NO_EXISTE);
-    if (trato.estado_trato !== "Completado") throw new ErrorHttp(409, "Solo puedes calificar un trato completado.");
+    if (trato.estado_trato !== "Completado") throw new ErrorHttp(409, "Solo podés calificar un trato completado.");
     const calificadoId = trato.proveedor_id === usuarioId ? trato.emprendedor_id : trato.proveedor_id;
     // ON CONFLICT: la llave única (trato, autor) impide calificar dos veces
     const insertada = await c.query(

@@ -37,5 +37,5 @@ export const POST = ruta(async (req) => {
      WHERE usuario_id = $2`,
     [await bcrypt.hash(nuevaContrasena, rondasBcrypt), usuario.usuario_id]
   );
-  return json({ message: "¡Contraseña actualizada con éxito! Ahora puedes iniciar sesión." });
+  return json({ message: "¡Contraseña actualizada con éxito! Ahora podés iniciar sesión." });
 });

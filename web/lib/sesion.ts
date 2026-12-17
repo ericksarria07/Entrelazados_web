@@ -31,7 +31,7 @@ import { suspensionVigente, textoSuspension } from "@/lib/suspension-reglas";
 // con sesión muestran la pantalla para activarla.
 export type Usuario = { id: number; rol: string; esAdmin: boolean; dosPasosPendiente?: boolean };
 
-const MENSAJE_DOS_PASOS_ADMIN = "Activa la verificación en dos pasos para usar las funciones de administrador.";
+const MENSAJE_DOS_PASOS_ADMIN = "Activá la verificación en dos pasos para usar las funciones de administrador.";
 
 export const COOKIE_SESION = "sesion";
 
@@ -116,7 +116,7 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
     // Solo un token malo o vencido es "sesión inválida"; cualquier otro error sigue su camino
     // (p. ej. Next interrumpe un prerender que llega aquí: no es un token inválido)
     if (!(err instanceof jwt.JsonWebTokenError)) throw err;
-    throw new ErrorHttp(401, "Tu sesión expiró o no es válida. Inicia sesión nuevamente.");
+    throw new ErrorHttp(401, "Tu sesión expiró o no es válida. Iniciá sesión nuevamente.");
   }
 
   type Fila = EstadoCuenta & { usuario_id: number; tipo_rol: string | null; version_sesion: number; dos_pasos_metodo: string | null };
@@ -131,9 +131,9 @@ async function usuarioDelToken(token: string | null): Promise<Usuario> {
     console.error("❌ Error al verificar la sesión:", (err as Error).message);
     throw new ErrorHttp(500, "Error al verificar la sesión.");
   }
-  if (!usuario) throw new ErrorHttp(401, "La cuenta ya no existe. Inicia sesión nuevamente.");
+  if (!usuario) throw new ErrorHttp(401, "La cuenta ya no existe. Iniciá sesión nuevamente.");
   if (usuario.version_sesion !== version) {
-    throw new ErrorHttp(401, "Tu sesión se cerró (saliste o cambiaste la contraseña). Inicia sesión nuevamente.");
+    throw new ErrorHttp(401, "Tu sesión se cerró (saliste o cambiaste la contraseña). Iniciá sesión nuevamente.");
   }
   exigirNoSuspendida(usuario);
   const rol = (usuario.tipo_rol ?? "").toLowerCase();

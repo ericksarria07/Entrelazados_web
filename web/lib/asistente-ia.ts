@@ -22,7 +22,7 @@ import { estadisticas, normalizarUnidad, precioRazonable, redondearPrecio } from
 import { enteroPositivo, textoLimpio } from "@/lib/utilidades";
 
 export const NO_DISPONIBLE =
-  "El asistente de IA no está disponible en este momento. Puedes llenar el formulario a mano.";
+  "El asistente de IA no está disponible en este momento. Podés llenar el formulario a mano.";
 const MAX_COMPARABLES = 25;
 
 // Lo que tiene que devolver Gemini en cada caso. El AI SDK se lo pasa como esquema
@@ -82,7 +82,7 @@ export async function describirPublicacion({
   if (!foto && !tituloActual)
     throw new ErrorHttp(
       400,
-      "Sube una foto del material o escribe al menos el título.",
+      "Subí una foto del material o escribí al menos el título.",
     );
   const { rows: categorias } = await obtenerPool().query<{
     categoria_id: number;
@@ -93,9 +93,9 @@ export async function describirPublicacion({
 
   const instrucciones = `Eres el asistente de EntreLazados, un mercado de Nicaragua donde proveedores venden materia prima
 para calzado y marroquinería (cuero, suelas, herrajes, hilos, pegamentos...) a talleres y emprendedores.
-Ayuda a un proveedor a publicar un material. ${foto ? "Mira la foto del material." : ""}
+Ayuda a un proveedor a publicar un material. ${foto ? "Mirá la foto del material." : ""}
 ${tituloActual ? `El proveedor ya escribió este título: "${tituloActual}".` : ""}
-Responde en español de Nicaragua, sin inventar datos que no se vean o no se digan (no inventes medidas, marcas ni cantidades).
+Responde en español de Nicaragua (si le hablás al proveedor, con voseo: «podés», «tenés»), sin inventar datos que no se vean o no se digan (no inventes medidas, marcas ni cantidades).
 - titulo: corto y concreto (máximo 80 caracteres), p. ej. "Cuero vacuno curtido café, 1.8 mm".
 - descripcion: 2 a 4 oraciones útiles para un comprador: material, color, acabado, usos recomendados en calzado o marroquinería. Máximo 500 caracteres.
 - categoriaId: el número de la categoría que mejor corresponde de esta lista:
@@ -198,7 +198,7 @@ export async function sugerirPrecio({
   if (!categoria)
     throw new ErrorHttp(
       400,
-      "Elige la categoría del material para comparar precios.",
+      "Elegí la categoría del material para comparar precios.",
     );
   const {
     rows: [cat],

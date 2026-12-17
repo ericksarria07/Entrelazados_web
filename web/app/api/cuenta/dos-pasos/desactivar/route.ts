@@ -20,7 +20,7 @@ export const POST = ruta(async (req) => {
         titulo: "Verificación en dos pasos desactivada",
         parrafos: [
           "Desde ahora, para entrar a EntreLazados basta tu contraseña. Cerramos las sesiones abiertas en otros dispositivos.",
-          "Si no fuiste tú, cambia tu contraseña y escríbenos.",
+          "Si no fuiste vos, cambiá tu contraseña y escribinos.",
         ],
       })
     );

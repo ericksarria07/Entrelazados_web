@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const REGEX_TOKEN = /^[a-f0-9]{64}$/i;
 const ERROR_POR_DEFECTO =
-  "El enlace no es válido o ya venció (dura 24 horas). Pide uno nuevo con el correo con el que te registraste.";
+  "El enlace no es válido o ya venció (dura 24 horas). Pedí uno nuevo con el correo con el que te registraste.";
 
 type Vista = "cargando" | "exito" | "error";
 type Aviso = { tipo: "exito" | "error"; texto: string } | null;
@@ -45,7 +45,7 @@ export default function Verificacion() {
         }
         if (datos.message) setTextoError(datos.message);
       } catch {
-        if (vigente) setTextoError("No se pudo conectar con el servidor. Intenta de nuevo en unos minutos.");
+        if (vigente) setTextoError("No se pudo conectar con el servidor. Intentá de nuevo en unos minutos.");
       }
       if (vigente) setVista("error");
     })();
@@ -63,7 +63,7 @@ export default function Verificacion() {
           <i className="ti ti-mail-check" aria-hidden="true" />
         </div>
         <h1>¡Correo confirmado!</h1>
-        <p className="subtitulo">Tu cuenta ya está activa. Ahora puedes iniciar sesión en EntreLazados.</p>
+        <p className="subtitulo">Tu cuenta ya está activa. Ahora podés iniciar sesión en EntreLazados.</p>
         <Link href="/login" className="boton" id="btn-login">
           <i className="ti ti-login" aria-hidden="true" /> Iniciar sesión
         </Link>
@@ -99,7 +99,7 @@ function PedirEnlaceNuevo() {
     evento.preventDefault();
     const limpio = correo.trim();
     if (!REGEX_EMAIL.test(limpio)) {
-      setAviso({ tipo: "error", texto: "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com)." });
+      setAviso({ tipo: "error", texto: "Escribí un correo válido con su dominio completo (ejemplo: usuario@gmail.com)." });
       return;
     }
     setEnviando(true);
@@ -112,7 +112,7 @@ function PedirEnlaceNuevo() {
       const datos = await res.json().catch(() => ({}));
       setAviso({
         tipo: res.ok ? "exito" : "error",
-        texto: datos.message || (res.ok ? "Listo. Revisa tu correo." : "No se pudo enviar el enlace."),
+        texto: datos.message || (res.ok ? "Listo. Revisá tu correo." : "No se pudo enviar el enlace."),
       });
     } catch {
       setAviso({ tipo: "error", texto: "No se pudo conectar con el servidor." });

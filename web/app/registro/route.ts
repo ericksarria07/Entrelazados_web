@@ -39,14 +39,14 @@ export const POST = ruta(async (req) => {
   }
 
   // La página manda la versión que mostró: se guarda como constancia de qué aceptó y cuándo
-  if (!b.terminosVersion) throw new ErrorHttp(400, "Para crear la cuenta, acepta los términos y la política de privacidad.");
+  if (!b.terminosVersion) throw new ErrorHttp(400, "Para crear la cuenta, aceptá los términos y la política de privacidad.");
   if (b.terminosVersion !== VERSION_LEGAL) {
-    throw new ErrorHttp(409, "Los términos cambiaron mientras llenabas el formulario. Recarga la página para ver la versión nueva.");
+    throw new ErrorHttp(409, "Los términos cambiaron mientras llenabas el formulario. Recargá la página para ver la versión nueva.");
   }
 
   // Uno de los 17 departamentos, con su nombre oficial ("leon" → "León")
   const departamento = ubicarDepartamento(nombreDepartamento);
-  if (!departamento) throw new ErrorHttp(400, "Elige uno de los departamentos de Nicaragua.");
+  if (!departamento) throw new ErrorHttp(400, "Elegí uno de los departamentos de Nicaragua.");
 
   // La contraseña se guarda cifrada con bcrypt, nunca en texto plano
   const passwordHash = await bcrypt.hash(passwordPlano, rondasBcrypt);
@@ -106,7 +106,7 @@ export const POST = ruta(async (req) => {
   if (!confirmar) return json({ message: "¡Registro exitoso en la plataforma!" });
   enviarEnlaceVerificacion(emailLimpio, tokenVerificacion!, urlPublica(req));
   return json({
-    message: `¡Registro exitoso! Te enviamos un correo a ${emailLimpio} para confirmar tu cuenta. Abre el enlace antes de iniciar sesión.`,
+    message: `¡Registro exitoso! Te enviamos un correo a ${emailLimpio} para confirmar tu cuenta. Abrí el enlace antes de iniciar sesión.`,
     verificacionPendiente: true,
   });
 });

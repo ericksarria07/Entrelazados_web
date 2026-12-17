@@ -26,7 +26,7 @@ test.describe.serial("Bitácora de administración", () => {
     // La bitácora no se recarga sola: se filtra por la cuenta y aparece la acción
     const seccion = admin.locator("#bitacora");
     await seccion.getByLabel("Usuario (ID)").fill("abc");
-    await expect(seccion.getByRole("alert")).toContainText("Escribe solo el número de la cuenta");
+    await expect(seccion.getByRole("alert")).toContainText("Escribí solo el número de la cuenta");
     await seccion.getByLabel("Usuario (ID)").fill(String(cuenta.id));
     const filas = seccion.locator("#tabla-bitacora-body tr");
     await expect(filas).toHaveCount(1);

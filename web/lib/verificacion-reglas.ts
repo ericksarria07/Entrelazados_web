@@ -30,7 +30,7 @@ export const puedeEnviar = (estado: EstadoVerificacion) => estado === "sin-envia
 // Devuelve el texto limpio o un mensaje de error.
 export function leerMotivoRechazo(valor: unknown): { motivo: string } | { error: string } {
   const motivo = typeof valor === "string" ? valor.trim().replace(/\s+/g, " ") : "";
-  if (motivo.length < 5) return { error: "Escribe el motivo del rechazo (al menos 5 letras): el proveedor lo verá." };
+  if (motivo.length < 5) return { error: "Escribí el motivo del rechazo (al menos 5 letras): el proveedor lo verá." };
   if (motivo.length > LARGO_MOTIVO_RECHAZO) return { error: `El motivo puede tener como máximo ${LARGO_MOTIVO_RECHAZO} caracteres.` };
   return { motivo };
 }

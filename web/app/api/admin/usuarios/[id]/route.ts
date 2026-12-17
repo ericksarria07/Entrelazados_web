@@ -18,7 +18,7 @@ const MOTIVO_BAJA = "porque la cuenta del proveedor fue dada de baja";
 export const DELETE = ruta<RouteContext<"/api/admin/usuarios/[id]">>(async (req, ctx) => {
   const admin = await exigirAdmin(req);
   const usuarioId = Number((await ctx.params).id);
-  if (usuarioId === admin.id) throw new ErrorHttp(400, "No puedes eliminar tu propia cuenta de administrador.");
+  if (usuarioId === admin.id) throw new ErrorHttp(400, "No podés eliminar tu propia cuenta de administrador.");
   if (!enteroPositivo(usuarioId)) throw new ErrorHttp(404, "El usuario a eliminar no existe.");
 
   const pasos: [string, unknown[]][] = [

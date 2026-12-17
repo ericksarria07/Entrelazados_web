@@ -9,7 +9,7 @@ import { borrarFotos, guardarFotos, leerArchivos, revisarArchivos, validarFotos 
 import { ErrorHttp } from "@/lib/http";
 
 export async function cambiarFotoPerfil(usuarioId: number, archivos: File[]): Promise<string> {
-  if (archivos.length !== 1) throw new ErrorHttp(400, "Elige una foto.");
+  if (archivos.length !== 1) throw new ErrorHttp(400, "Elegí una foto.");
   const errorArchivos = revisarArchivos(archivos);
   if (errorArchivos) throw new ErrorHttp(400, errorArchivos);
   const fotos = await leerArchivos(archivos);

@@ -90,7 +90,7 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       const antiguasQuedan = antiguas.filter((u) => !quitar.includes(u));
       const totalFinal = filasFotos.length - borradas.length + antiguasQuedan.length + fotos.length;
       if (totalFinal > MAX_FOTOS) {
-        throw new ErrorHttp(400, `Puedes tener como máximo ${MAX_FOTOS} fotos por publicación. Quita alguna antes de agregar más.`);
+        throw new ErrorHttp(400, `Podés tener como máximo ${MAX_FOTOS} fotos por publicación. Quitá alguna antes de agregar más.`);
       }
 
       urlsNuevas = await guardarFotos(fotos);
@@ -172,7 +172,7 @@ export const DELETE = ruta<Contexto>(async (req, ctx) => {
       { pujas: resultado.pujas }
     );
   }
-  if (!resultado.borrada) throw new ErrorHttp(403, "No tienes permiso para eliminar esta oferta o no existe.");
+  if (!resultado.borrada) throw new ErrorHttp(403, "No tenés permiso para eliminar esta oferta o no existe.");
   return json({
     success: true,
     message: mensajeOfertaBorrada(resultado, "Oferta eliminada correctamente."),

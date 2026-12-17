@@ -12,7 +12,7 @@ import { estaSuspendida } from "@/lib/sesion";
 export const POST = ruta(async (req) => {
   const almacen = await cookies();
   const desafio = leerDesafio(almacen.get(COOKIE_DOS_PASOS)?.value);
-  const vencido = new ErrorHttp(401, "Pasó el tiempo para escribir el código. Vuelve a escribir tu correo y contraseña.", { reiniciar: true });
+  const vencido = new ErrorHttp(401, "Pasó el tiempo para escribir el código. Volvé a escribir tu correo y contraseña.", { reiniciar: true });
   if (!desafio) throw vencido;
   const cuenta = await cuentaParaEntrar("id", desafio.id);
   // La contraseña cambió, la cuenta se suspendió o ya no tiene dos pasos: se empieza de nuevo

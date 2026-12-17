@@ -18,7 +18,7 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 export function leerPrecioPropuesto(valor: unknown, precioLista: number): { precio: number } | { error: string } {
   const n = Number(typeof valor === "string" ? valor.trim().replace(",", ".") : valor);
   if (valor === null || valor === undefined || valor === "" || !Number.isFinite(n) || n <= 0) {
-    return { error: "Escribe un precio por unidad mayor que 0." };
+    return { error: "Escribí un precio por unidad mayor que 0." };
   }
   const precio = redondear(n);
   if (precio >= precioLista) return { error: "El precio que propones debe ser menor que el de la publicación." };
@@ -39,7 +39,7 @@ export function impedimentoPropuesta(n: Negociacion, accion: Accion, yo: number)
   if (n.precioPropuesto === null) return "No hay ninguna propuesta de precio esperando respuesta.";
   if (n.propuestoPor === yo) return "Esta propuesta es tuya: espera a que la otra parte responda.";
   if (accion === "contraofertar" && n.rondas >= MAX_RONDAS) {
-    return `Ya van ${MAX_RONDAS} propuestas: solo puedes aceptar o rechazar esta.`;
+    return `Ya van ${MAX_RONDAS} propuestas: solo podés aceptar o rechazar esta.`;
   }
   return null;
 }

@@ -13,7 +13,7 @@ export type DatosSuspension = { motivo: string; dias: number | null };
 export function validarSuspension(body: Record<string, unknown>): DatosSuspension | { error: string } {
   const motivo = typeof body.motivo === "string" ? body.motivo.trim().replace(/\s+/g, " ") : "";
   if (motivo.length < LARGO_MOTIVO.minimo) {
-    return { error: `Escribe el motivo de la suspensión (al menos ${LARGO_MOTIVO.minimo} caracteres): la persona lo verá al entrar.` };
+    return { error: `Escribí el motivo de la suspensión (al menos ${LARGO_MOTIVO.minimo} caracteres): la persona lo verá al entrar.` };
   }
   if (motivo.length > LARGO_MOTIVO.maximo) return { error: `El motivo puede tener como máximo ${LARGO_MOTIVO.maximo} caracteres.` };
   const crudo = body.dias;

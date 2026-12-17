@@ -194,7 +194,7 @@ export async function revisarVerificacion(
     if ("error" in leido) throw new ErrorHttp(400, leido.error, { campo: "motivo" });
     motivo = leido.motivo;
   }
-  if (usuarioId === autor.adminId) throw new ErrorHttp(400, "No puedes revisar tu propia verificación.");
+  if (usuarioId === autor.adminId) throw new ErrorHttp(400, "No podés revisar tu propia verificación.");
   const estado = cuerpo.aprobar ? "Verificado" : "Rechazado";
   await enTransaccion(async (c) => {
     const { rowCount } = await c.query(
@@ -210,7 +210,7 @@ export async function revisarVerificacion(
 
   const mensaje = cuerpo.aprobar
     ? "Revisamos tus documentos: tu cuenta ya tiene la insignia «Verificado» y se ve en tus publicaciones."
-    : `No pudimos verificar tu cuenta. Motivo: ${motivo} Puedes mandar tus documentos otra vez desde Mi perfil.`;
+    : `No pudimos verificar tu cuenta. Motivo: ${motivo} Podés mandar tus documentos otra vez desde Mi perfil.`;
   await enviarNotificaciones(
     [
       {

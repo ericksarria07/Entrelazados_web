@@ -53,6 +53,6 @@ test.describe.serial("Volver a pedir", () => {
 
     // Con la solicitud nueva abierta, el dashboard dice por qué no se puede pedir otra vez
     await pc.goto("/dashboard");
-    await expect(pc.locator(`[data-volver-a-pedir="${tratoId}"]`)).toHaveText("Ya tienes otra solicitud abierta de esto");
+    await expect(pc.locator(`[data-volver-a-pedir="${tratoId}"]`)).toHaveText("Ya tenés otra solicitud abierta de esto");
   });
 });

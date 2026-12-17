@@ -17,7 +17,7 @@ export default function FotoPerfil({ inicial, icono, nombre }: { inicial: string
     setOcupado(true);
     try {
       const blob = await reducirFoto(archivo, 512, true).catch(() => null);
-      if (!blob) return avisar("Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.", true);
+      if (!blob) return avisar("Ese archivo no es una imagen que podamos usar. Elegí una foto JPG, PNG o WebP.", true);
       const datos = new FormData();
       datos.append("foto", blob, `perfil.${blob.type === "image/webp" ? "webp" : "jpg"}`);
       const res = await api("/api/cuenta/foto", { method: "PUT", body: datos });
@@ -26,7 +26,7 @@ export default function FotoPerfil({ inicial, icono, nombre }: { inicial: string
       setFoto(r.foto);
       avisar(r.message);
     } catch {
-      avisar("No se pudo conectar al servidor. Intenta de nuevo en unos minutos.", true);
+      avisar("No se pudo conectar al servidor. Intentá de nuevo en unos minutos.", true);
     } finally {
       setOcupado(false);
       if (entrada.current) entrada.current.value = "";
@@ -42,7 +42,7 @@ export default function FotoPerfil({ inicial, icono, nombre }: { inicial: string
       setFoto(null);
       avisar("Quitamos tu foto de perfil.");
     } catch {
-      avisar("No se pudo conectar al servidor. Intenta de nuevo en unos minutos.", true);
+      avisar("No se pudo conectar al servidor. Intentá de nuevo en unos minutos.", true);
     } finally {
       setOcupado(false);
     }

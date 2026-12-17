@@ -27,7 +27,7 @@ export default function Verificaciones() {
     if (aprobar) {
       const ok = await confirmar({
         titulo: `¿Verificar a ${v.nombre}?`,
-        texto: "Sus publicaciones mostrarán la insignia «Verificado». Revisa que el nombre del documento coincida con la cuenta y con la selfie.",
+        texto: "Sus publicaciones mostrarán la insignia «Verificado». Revisá que el nombre del documento coincida con la cuenta y con la selfie.",
         aceptar: "Verificar",
       });
       if (!ok) return;
@@ -49,7 +49,7 @@ export default function Verificaciones() {
       avisar(((await res.json()) as { message: string }).message);
       recargar();
     } catch {
-      avisar("No se pudo conectar al servidor. Intenta de nuevo en unos minutos.", true);
+      avisar("No se pudo conectar al servidor. Intentá de nuevo en unos minutos.", true);
     } finally {
       setOcupado(null);
     }

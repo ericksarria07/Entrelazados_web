@@ -55,7 +55,7 @@ function textosDe(rol: Resumen["rol"]) {
         loQueMas: "Lo que más vendes",
         conQuien: "Tus mejores clientes",
         conQuienSub: "Quienes más te compran en el periodo",
-        vacio: "Todavía no tienes ventas en este periodo. Publica tus materiales para que te encuentren.",
+        vacio: "Todavía no tenés ventas en este periodo. Publicá tus materiales para que te encuentren.",
         tuPrecio: "Tú vendiste en promedio a",
       }
     : {
@@ -67,7 +67,7 @@ function textosDe(rol: Resumen["rol"]) {
         loQueMas: "Lo que más compras",
         conQuien: "Tus proveedores",
         conQuienSub: "A quienes más les compras en el periodo",
-        vacio: "Todavía no tienes compras en este periodo. Busca materiales en el mercado.",
+        vacio: "Todavía no tenés compras en este periodo. Buscá materiales en el mercado.",
         tuPrecio: "Tú pagaste en promedio",
       };
 }
@@ -278,7 +278,7 @@ export default function DashboardPerfil() {
       avisar(`Reporte descargado: ${nombre}`);
     } catch (err) {
       console.error("Error al exportar:", err);
-      avisar("No se pudo generar el archivo de Excel. Inténtalo de nuevo.", true);
+      avisar("No se pudo generar el archivo de Excel. Intentalo de nuevo.", true);
     } finally {
       setExcel(false);
     }
@@ -317,7 +317,7 @@ export default function DashboardPerfil() {
           <span>
             {d
               ? "No se pudo actualizar tu resumen. Se muestran los últimos datos cargados."
-              : "No se pudo cargar tu resumen. Revisa tu conexión e inténtalo de nuevo."}
+              : "No se pudo cargar tu resumen. Revisá tu conexión e intentalo de nuevo."}
           </span>
           <button className="btn btn-ghost" type="button" onClick={() => cargar(meses)}>
             <i className="ti ti-refresh" aria-hidden="true" /> Reintentar
@@ -475,7 +475,7 @@ export default function DashboardPerfil() {
               <label className="consulta-precio" htmlFor="consultaCategoria">
                 Material
                 <select id="consultaCategoria" value={categoriaPrecio} onChange={(e) => setCategoriaPrecio(e.target.value)}>
-                  <option value="">Elige una categoría…</option>
+                  <option value="">Elegí una categoría…</option>
                   {d?.precios.map((p) => (
                     <option key={p.categoriaId} value={p.categoriaId}>
                       {p.categoria}
@@ -560,7 +560,7 @@ export default function DashboardPerfil() {
                 {[
                   { href: "/mercado", icono: "building-store", titulo: "Mercado y subastas", texto: "Explora materiales y puja por lotes" },
                   { href: "/chat", icono: "messages", titulo: "Mensajes", texto: "Conversa con proveedores y talleres" },
-                  { href: "/perfil", icono: "id", titulo: "Mi perfil", texto: "Revisa y actualiza tus datos" },
+                  { href: "/perfil", icono: "id", titulo: "Mi perfil", texto: "Revisá y actualizá tus datos" },
                 ].map((a) => (
                   <Link className="acceso" href={a.href} key={a.href}>
                     <i className={`ti ti-${a.icono}`} aria-hidden="true" />

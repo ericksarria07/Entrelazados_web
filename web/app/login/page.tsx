@@ -28,17 +28,17 @@ export default function PaginaLogin() {
             <ImagenFija src={LOGO} alt="Logo EntreLazados" className="login-logo logo-marca" width={110} height={101} />
 
             <h2>Iniciar Sesión</h2>
-            <p className="subtitle">Ingresa tu correo y contraseña para ingresar a la plataforma</p>
+            <p className="subtitle">Ingresá tu correo y contraseña para entrar a la plataforma</p>
 
             <FormularioLogin />
 
             <div className="divider">
-              <span>¿No tienes cuenta?</span>
+              <span>¿No tenés cuenta?</span>
             </div>
 
             <p style={{ fontSize: 13 }}>
               <Link href="/unirse" className="register-link">
-                Regístrate aquí
+                Registrate aquí
               </Link>
             </p>
           </div>
