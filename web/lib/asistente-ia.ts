@@ -242,7 +242,7 @@ export async function sugerirPrecio({
       ...base,
       sugerido: null,
       fuente: "sin-datos",
-      explicacion: `Todavía no hay publicaciones de ${cat.nombre_categoria} para comparar. Pon el precio al que vendes normalmente; cuando haya más publicaciones podremos sugerirte uno.`,
+      explicacion: `Todavía no hay publicaciones de ${cat.nombre_categoria} para comparar. Poné el precio al que vendés normalmente; cuando haya más publicaciones podremos sugerirte uno.`,
     };
   }
   const avisoUnidad = mismaUnidad

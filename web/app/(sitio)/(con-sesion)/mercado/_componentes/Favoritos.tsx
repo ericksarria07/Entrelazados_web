@@ -241,11 +241,11 @@ const Favoritos = forwardRef<
           <div className="lista-alertas" id="lista-seguidos" aria-live="polite">
             {errorSeguidos ? (
               <span className="nota-bloque" style={{ margin: 0 }}>
-                No se pudieron cargar los proveedores que sigues.
+                No se pudieron cargar los proveedores que seguís.
               </span>
             ) : seguidos && !seguidos.length ? (
               <span className="nota-bloque" style={{ margin: 0 }}>
-                Todavía no sigues a ningún proveedor.
+                Todavía no seguís a ningún proveedor.
               </span>
             ) : (
               seguidos?.map((s) => (

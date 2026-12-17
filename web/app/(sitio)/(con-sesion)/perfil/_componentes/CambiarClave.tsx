@@ -97,7 +97,7 @@ export default function CambiarClave() {
   return (
     <form className="cambiar-clave" id="form-cambiar-clave" onSubmit={guardar} noValidate aria-labelledby="titulo-cambiar-clave">
       <h3 id="titulo-cambiar-clave">Cambiar contraseña</h3>
-      <p>Al cambiarla cerramos tus sesiones en otros dispositivos. En este sigues dentro.</p>
+      <p>Al cambiarla cerramos tus sesiones en otros dispositivos. En este seguís dentro.</p>
       {campo("actual", "Contraseña actual", "current-password")}
       {campo("nueva", "Contraseña nueva", "new-password", `Al menos ${MINIMO} caracteres.`)}
       {campo("repetir", "Repetí la contraseña nueva", "new-password")}

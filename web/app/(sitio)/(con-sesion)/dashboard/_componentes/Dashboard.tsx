@@ -868,7 +868,7 @@ function DashboardAdmin() {
                       <h2>
                         <i className="ti ti-bolt" aria-hidden="true" /> Accesos rápidos
                       </h2>
-                      <p className="card-sub">Lo que más usas en EntreLazados</p>
+                      <p className="card-sub">Lo que más usás en EntreLazados</p>
                     </div>
                   </div>
                   <div className="accesos" id="listaAccesos">

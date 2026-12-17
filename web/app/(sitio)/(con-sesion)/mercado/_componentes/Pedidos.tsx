@@ -147,7 +147,7 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
         </div>
         <p className="nota-bloque">
           {esEmprendedor
-            ? "¿No encuentras un material? Pídelo y los proveedores de esa categoría te mandan su precio. Solo tú ves los precios."
+            ? "¿No encontrás un material? Pedilo y los proveedores de esa categoría te mandan su precio. Solo tú ves los precios."
             : "Emprendedores que buscan un material. Mandá tu precio por unidad: solo quien pidió lo ve, y lo podés cambiar mientras el pedido siga abierto."}
         </p>
         {esEmprendedor ? (

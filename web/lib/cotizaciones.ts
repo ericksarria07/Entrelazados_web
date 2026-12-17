@@ -104,7 +104,7 @@ async function avisarPedidoNuevo(pedidoId: number, emprendedorId: number, d: Dat
         ? undefined
         : {
             asunto: `Piden cotización de «${d.titulo}» en EntreLazados`,
-            titulo: "Un emprendedor busca un material que vendes",
+            titulo: "Un emprendedor busca un material que vendés",
             parrafos: [`«${d.titulo}» (${categoria}): ${detalle}.`, `Tenés ${d.dias} ${d.dias === 1 ? "día" : "días"} para mandar tu precio.`],
             textoBoton: "Ver el pedido",
           },

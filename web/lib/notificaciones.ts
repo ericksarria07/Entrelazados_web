@@ -31,7 +31,7 @@ export const TIPOS: Record<string, string> = {
   CalificacionRecibida: "Recibiste una calificación",
   AlertaBusqueda: "Se publicó algo que buscabas",
   FavoritoRebajado: "Un favorito bajó de precio",
-  ProveedorSeguidoPublico: "Un proveedor que sigues publicó",
+  ProveedorSeguidoPublico: "Un proveedor que seguís publicó",
   PropuestaPrecio: "Te respondieron sobre el precio",
   PedidoNuevo: "Piden una cotización",
   CotizacionRecibida: "Recibiste una cotización",

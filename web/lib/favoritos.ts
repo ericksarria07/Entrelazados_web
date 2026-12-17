@@ -237,13 +237,13 @@ async function avisarSeguidores(oferta: OfertaParaAvisos, urlBase: string | null
       tipo: "ProveedorSeguidoPublico",
       referenciaId: oferta.ofertaId,
       titulo: `${f.proveedor} publicó: ${oferta.titulo}`.slice(0, 120),
-      mensaje: `Un proveedor que sigues publicó algo nuevo. Precio: ${precio}.`,
+      mensaje: `Un proveedor que seguís publicó algo nuevo. Precio: ${precio}.`,
       enlace: `/publicacion/${oferta.ofertaId}`,
       correo: f.correo_hoy
         ? undefined
         : {
             asunto: `${f.proveedor} publicó «${oferta.titulo}» en EntreLazados`,
-            titulo: "Un proveedor que sigues publicó algo nuevo",
+            titulo: "Un proveedor que seguís publicó algo nuevo",
             parrafos: [`${f.proveedor} publicó «${oferta.titulo}» por ${precio}.`, "Te avisamos porque lo seguís. Podés dejar de seguirlo en Favoritos y Alertas."],
             textoBoton: "Ver la publicación",
           },

@@ -52,7 +52,7 @@ function textosDe(rol: Resumen["rol"]) {
         enProceso: "Por cobrar",
         tratos: "Ventas completadas",
         promedio: "Venta promedio",
-        loQueMas: "Lo que más vendes",
+        loQueMas: "Lo que más vendés",
         conQuien: "Tus mejores clientes",
         conQuienSub: "Quienes más te compran en el periodo",
         vacio: "Todavía no tenés ventas en este periodo. Publicá tus materiales para que te encuentren.",
@@ -64,7 +64,7 @@ function textosDe(rol: Resumen["rol"]) {
         enProceso: "En proceso",
         tratos: "Compras completadas",
         promedio: "Gasto promedio por compra",
-        loQueMas: "Lo que más compras",
+        loQueMas: "Lo que más comprás",
         conQuien: "Tus proveedores",
         conQuienSub: "A quienes más les compras en el periodo",
         vacio: "Todavía no tenés compras en este periodo. Buscá materiales en el mercado.",
@@ -553,7 +553,7 @@ export default function DashboardPerfil() {
                   <h2>
                     <i className="ti ti-bolt" aria-hidden="true" /> Accesos rápidos
                   </h2>
-                  <p className="card-sub">Lo que más usas en EntreLazados</p>
+                  <p className="card-sub">Lo que más usás en EntreLazados</p>
                 </div>
               </div>
               <div className="accesos" id="listaAccesos">
