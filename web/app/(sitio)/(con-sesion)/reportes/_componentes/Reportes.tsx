@@ -520,7 +520,7 @@ export default function Reportes() {
       avisar(`Reporte descargado: ${nombre}`);
     } catch (err) {
       console.error("Error al exportar:", err);
-      avisar("No se pudo generar el archivo de Excel. Inténtalo de nuevo.", true);
+      avisar("No se pudo generar el archivo de Excel. Intentalo de nuevo.", true);
     } finally {
       setExcel(false);
     }

@@ -5,7 +5,7 @@ import { obtenerPool } from "@/lib/db";
 import { json, ruta } from "@/lib/http";
 import { esTokenValido } from "@/lib/utilidades";
 
-const INVALIDO = { ok: false, message: "El enlace no es válido o ya venció. Inicia sesión y pide uno nuevo." };
+const INVALIDO = { ok: false, message: "El enlace no es válido o ya venció. Iniciá sesión y pedí uno nuevo." };
 
 export const GET = ruta(async (req) => {
   const token = new URL(req.url).searchParams.get("token");
@@ -16,5 +16,5 @@ export const GET = ruta(async (req) => {
     [hashToken(token)]
   );
   if (!rowCount) return json(INVALIDO, 400);
-  return json({ ok: true, message: "¡Listo! Tu correo quedó confirmado. Ya puedes iniciar sesión." });
+  return json({ ok: true, message: "¡Listo! Tu correo quedó confirmado. Ya podés iniciar sesión." });
 });

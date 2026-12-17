@@ -233,7 +233,7 @@ export default function Campana() {
                 {lista.length === 0 ? (
                   <li className="panel-notif-vacio">
                     <i className="ti ti-bell-off" aria-hidden="true" />
-                    {cargado ? "No tienes notificaciones todavía." : "Cargando…"}
+                    {cargado ? "No tenés notificaciones todavía." : "Cargando…"}
                   </li>
                 ) : (
                   lista.map((n) => (

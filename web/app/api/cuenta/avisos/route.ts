@@ -7,11 +7,11 @@ import { exigirSesion } from "@/lib/sesion";
 export const PUT = ruta(async (req) => {
   const usuario = await exigirSesion(req);
   const { chatPorCorreo } = await leerCuerpo(req);
-  if (typeof chatPorCorreo !== "boolean") throw new ErrorHttp(400, "Falta decir si quieres el aviso (true o false).");
+  if (typeof chatPorCorreo !== "boolean") throw new ErrorHttp(400, "Falta decir si querés el aviso (true o false).");
   await cambiarAvisosChat(usuario.id, chatPorCorreo);
   return json({
     success: true,
     chatPorCorreo,
-    message: chatPorCorreo ? "Te avisaremos por correo si tienes mensajes sin leer." : "Ya no te avisaremos por correo de los mensajes sin leer.",
+    message: chatPorCorreo ? "Te avisaremos por correo si tenés mensajes sin leer." : "Ya no te avisaremos por correo de los mensajes sin leer.",
   });
 });

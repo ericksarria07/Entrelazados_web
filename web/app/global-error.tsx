@@ -20,7 +20,7 @@ export default function ErrorGeneral({ error, retry }: { error: unknown; retry: 
         <PantallaAviso
           icono="alert-triangle"
           titulo="Algo salió mal"
-          texto="EntreLazados no pudo cargar. Puedes intentarlo de nuevo en un momento."
+          texto="EntreLazados no pudo cargar. Podés intentarlo de nuevo en un momento."
         >
           <button type="button" className="boton" onClick={() => retry()}>
             <i className="ti ti-refresh" aria-hidden="true" /> Reintentar

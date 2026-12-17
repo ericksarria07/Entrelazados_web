@@ -74,7 +74,7 @@ export default async function ContenidoCuero({ usuario, enInicio = false }: { us
                 </h1>
                 <p className={estilos.bajada}>
                   {enInicio
-                    ? "Busca cerca de tu taller, revisa tus pedidos y conversa con proveedores."
+                    ? "Buscá cerca de tu taller, revisá tus pedidos y conversá con proveedores."
                     : "Tus tratos, pedidos y mensajes te esperan en tu panel."}
                 </p>
                 <div className={estilos.acciones}>

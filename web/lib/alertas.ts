@@ -42,7 +42,7 @@ export function validarAlerta(body: Record<string, unknown> = {}) {
   const precioMaximo = sinPrecio ? null : Number(body.precioMaximo);
 
   if (!vacio(body.categoriaId) && !categoriaId) return { error: "La categoría elegida no es válida." };
-  if (!palabra && !categoriaId) return { error: "Escribe una palabra clave o elige una categoría para la alerta." };
+  if (!palabra && !categoriaId) return { error: "Escribí una palabra clave o elegí una categoría para la alerta." };
   if (palabra.length > LARGO_PALABRA) return { error: `La palabra clave puede tener como máximo ${LARGO_PALABRA} caracteres.` };
   if (!sinPrecio && (!(precioMaximo! > 0) || precioMaximo! > PRECIO_MAXIMO)) return { error: "El precio máximo debe ser un número mayor que 0." };
   return { palabraClave: palabra || null, categoriaId, precioMaximo };

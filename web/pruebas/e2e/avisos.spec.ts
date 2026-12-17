@@ -20,7 +20,7 @@ test.describe.serial("Avisos propios", () => {
     await expect(correo).toBeFocused();
     await expect(correo).toHaveAttribute("aria-invalid", "true");
     await expect(correo).toHaveAccessibleDescription(/correo válido/);
-    await expect(page.locator("#login-password-error")).toContainText("Escribe tu contraseña");
+    await expect(page.locator("#login-password-error")).toContainText("Escribí tu contraseña");
     await correo.fill(proveedor.email);
     await expect(page.locator("#login-email-error")).toHaveCount(0);
     await page.fill("#login-password", "no-es-esta");
@@ -50,7 +50,7 @@ test.describe.serial("Avisos propios", () => {
     await page.fill("#confirmPassword", CLAVE);
     await page.click("#registerForm button[type=submit]");
     await expect(page.locator("#acepta")).toBeFocused();
-    await expect(page.locator("#acepta-error")).toContainText("acepta los términos");
+    await expect(page.locator("#acepta-error")).toContainText("aceptá los términos");
     await page.check("#acepta");
     await page.click("#registerForm button[type=submit]");
     await ventana(page).getByRole("button", { name: "Ir a iniciar sesión" }).click();

@@ -9,12 +9,12 @@ const RESPUESTAS_ADMIN = [
   {
     frases: ["reporte", "usuarios de hoy", "métricas"],
     respuesta:
-      "Puedes consultar las estadísticas globales y la lista completa de usuarios registrados ingresando a tu Panel de Administración (`/admin`).",
+      "Podés consultar las estadísticas globales y la lista completa de usuarios registrados ingresando a tu Panel de Administración (`/admin`).",
   },
   {
     frases: ["modero", "elimino", "lote", "publicación"],
     respuesta:
-      "Como administrador, puedes suspender usuarios o eliminar publicaciones inapropiadas/agotadas directamente desde la sección de Moderación en el panel administrativo.",
+      "Como administrador, podés suspender usuarios o eliminar publicaciones inapropiadas/agotadas directamente desde la sección de Moderación en el panel administrativo.",
   },
 ];
 
@@ -22,7 +22,7 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["generan las subastas", "publicar un insumo"],
     respuesta:
-      "Cada vez que publicas un nuevo material desde tu formulario en el dashboard, puedes dejar marcada la casilla para abrir también una subasta: EntreLazados crea el lote con el precio que pusiste y los emprendedores pueden pujar durante 7 días. Si la desmarcas, solo queda como oferta directa.",
+      "Cada vez que publicás un nuevo material desde tu formulario en el dashboard, podés dejar marcada la casilla para abrir también una subasta: EntreLazados crea el lote con el precio que pusiste y los emprendedores pueden pujar durante 7 días. Si la desmarcás, solo queda como oferta directa.",
   },
   {
     frases: ["edito o elimino", "material que ya se agotó"],
@@ -33,7 +33,7 @@ const RESPUESTAS_GENERALES = [
     // (no usar solo "materia prima": taparía la respuesta de "cómo busco materia prima")
     frases: ["talleres están interesados", "interesados en mi materia prima"],
     respuesta:
-      "Puedes revisar el apartado de Chat en la barra de navegación superior. Ahí recibirás de forma directa los mensajes y consultas de los emprendedores que han visto tus ofertas de cuero, suelas o herrajes.",
+      "Podés revisar el apartado de Chat en la barra de navegación superior. Ahí recibirás de forma directa los mensajes y consultas de los emprendedores que han visto tus ofertas de cuero, suelas o herrajes.",
   },
   {
     frases: ["contactan los compradores", "compradores"],
@@ -43,7 +43,7 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["cómo busco materia prima", "buscar materia prima"],
     respuesta:
-      "Para buscar materia prima, ve a la pestaña **'Mercado'** en la plataforma. Ahí encontrarás categorías como cuero, suelas, herrajes e hilos publicadas por proveedores nicaragüenses, con su distancia hasta ti.",
+      "Para buscar materia prima, andá a la pestaña **'Mercado'** en la plataforma. Ahí encontrarás categorías como cuero, suelas, herrajes e hilos publicadas por proveedores nicaragüenses, con su distancia hasta ti.",
   },
   {
     frases: [
@@ -57,19 +57,19 @@ const RESPUESTAS_GENERALES = [
   {
     frases: ["insumos cerca", "radio de envíos", "distancia"],
     respuesta:
-      "EntreLazados mide los kilómetros **por carretera** desde tu ubicación hasta la del proveedor. Marca tu punto en el mapa de tu **Perfil** para que sea exacta; si no, se usa la cabecera de tu departamento. El costo del envío se acuerda con el proveedor. Con el control 'Radio de Cercanía' ves solo a los más próximos.",
+      "EntreLazados mide los kilómetros **por carretera** desde tu ubicación hasta la del proveedor. Marcá tu punto en el mapa de tu **Perfil** para que sea exacta; si no, se usa la cabecera de tu departamento. El costo del envío se acuerda con el proveedor. Con el control 'Radio de Cercanía' ves solo a los más próximos.",
   },
   {
     frases: ["funcionan las pujas", "pujas en las subastas"],
     respuesta:
-      "En la sección de Subastas verás los lotes activos publicados por los proveedores. Puedes ingresar una oferta económica superior a la puja actual en córdobas (C$) para competir por el lote y adquirir insumos a un precio más competitivo.",
+      "En la sección de Subastas verás los lotes activos publicados por los proveedores. Podés ingresar una oferta económica superior a la puja actual en córdobas (C$) para competir por el lote y adquirir insumos a un precio más competitivo.",
   },
 ];
 
 const SALUDO =
   "¡Hola! 🤝 Soy Kan, tu guía en EntreLazados. ¿En qué te puedo ayudar hoy con la materia prima para calzado o marroquinería?";
 export const SIN_CONEXION_IA =
-  "¡Hola! Estoy experimentando problemas temporales al consultar los servidores de IA, pero recuerda que en EntreLazados puedes explorar las pestañas de Mercado y Subastas para gestionar tus insumos con total normalidad.";
+  "¡Hola! Estoy experimentando problemas temporales al consultar los servidores de IA, pero recordá que en EntreLazados podés explorar las pestañas de Mercado y Subastas para gestionar tus insumos con total normalidad.";
 
 const buscarEn = (
   lista: { frases: string[]; respuesta: string }[],

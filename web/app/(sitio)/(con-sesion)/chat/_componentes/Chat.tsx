@@ -37,22 +37,22 @@ type MensajeKan = { texto: string; mio: boolean; hora: string };
 
 type Pose = Exclude<PoseKan, "durmiendo">;
 
-const SEGUIMIENTO_KAN = "¿Tienes alguna otra pregunta o duda?";
+const SEGUIMIENTO_KAN = "¿Tenés alguna otra pregunta o duda?";
 
 // Preguntas rápidas de Kan en el chat: [botón, pregunta, respuesta]
 const OPCIONES_KAN: Record<"proveedor" | "emprendedor", { saludo: string; opciones: [string, string, string][] }> = {
   proveedor: {
-    saludo: "¡Hola! 👋 Soy **Kan**. ¿Quieres ayuda para saber cómo publicar ofertas de materia prima o abrir una subasta?",
+    saludo: "¡Hola! 👋 Soy **Kan**. ¿Querés ayuda para saber cómo publicar ofertas de materia prima o abrir una subasta?",
     opciones: [
       [
         "➕ ¿Cómo publicar ofertas?",
         "¿Cómo publico mi materia prima?",
-        "Si eres proveedor, dirígete al **Mercado** y presiona el botón **+ Publicar Oferta** arriba a la derecha. Añade el título, precio, categoría y fotos.",
+        "Si sos proveedor, andá al **Mercado** y presioná el botón **+ Publicar Oferta** arriba a la derecha. Añadí el título, precio, categoría y fotos.",
       ],
       [
         "🔨 ¿Cómo crear subastas?",
         "¿Cómo abro una subasta de lotes?",
-        "En el Mercado, ve a la pestaña **Subastas Activas** y presiona **+ Crear Subasta** para ofrecer materiales al mejor postor.",
+        "En el Mercado, andá a la pestaña **Subastas Activas** y presioná **+ Crear Subasta** para ofrecer materiales al mejor postor.",
       ],
       [
         "📍 Envíos y entregas",
@@ -62,22 +62,22 @@ const OPCIONES_KAN: Record<"proveedor" | "emprendedor", { saludo: string; opcion
     ],
   },
   emprendedor: {
-    saludo: "¡Hola! 👋 Soy **Kan**. ¿Quieres ayuda para encontrar insumos de calzado, pujar en subastas o contactar proveedores?",
+    saludo: "¡Hola! 👋 Soy **Kan**. ¿Querés ayuda para encontrar insumos de calzado, pujar en subastas o contactar proveedores?",
     opciones: [
       [
         "🛍️ ¿Cómo comprar insumos?",
         "¿Cómo puedo comprar materiales de calzado?",
-        "Para comprar, ingresa a la sección **Mercado**. Ahí verás los lotes e insumos publicados. Puedes seleccionar **Contactar Proveedor** para coordinar detalles directamente por este chat.",
+        "Para comprar, entrá a la sección **Mercado**. Ahí verás los lotes e insumos publicados. Podés seleccionar **Contactar Proveedor** para coordinar detalles directamente por este chat.",
       ],
       [
         "🔨 ¿Cómo pujar en subastas?",
         "¿Cómo realizo una puja en las subastas?",
-        "Dirígete a la pestaña **Subastas Activas** dentro del Mercado, coloca un monto superior a la oferta actual y presiona **Pujar**.",
+        "Andá a la pestaña **Subastas Activas** dentro del Mercado, poné un monto superior a la oferta actual y presioná **Pujar**.",
       ],
       [
         "🗺️ Ver mapa de proveedores",
         "¿Cómo ubico curtiembres o talleres cercanos?",
-        "Ingresa a la pestaña **Mapa de Proveedores** en el Mercado para ver los talleres y curtiembres en Nicaragua.",
+        "Entrá a la pestaña **Mapa de Proveedores** en el Mercado para ver los talleres y curtiembres en Nicaragua.",
       ],
     ],
   },
@@ -235,7 +235,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
       }
       setConversacion((c) => conAnteriores(c, pagina, antes));
     } catch {
-      avisar("No se pudieron cargar los mensajes anteriores. Inténtalo de nuevo.", true);
+      avisar("No se pudieron cargar los mensajes anteriores. Intentalo de nuevo.", true);
     } finally {
       setCargandoAnteriores(false);
     }
@@ -258,7 +258,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
         if (persona && abierta.current === null) abrir(persona);
         else if (!persona) avisar("No encontramos a esa persona.", true);
       } catch {
-        avisar("No se pudo abrir la conversación. Inténtalo de nuevo.", true);
+        avisar("No se pudo abrir la conversación. Intentalo de nuevo.", true);
       }
     }, 0);
     return () => clearTimeout(t);
@@ -356,7 +356,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
         mostrar(await preguntarAKan(t, historial, mostrar));
       } catch (err) {
         console.error("Error al conectar con Kan IA:", err);
-        mostrar("¡Ups! Ocurrió un error al intentar conectarme con mi servidor. Inténtalo de nuevo.");
+        mostrar("¡Ups! Ocurrió un error al intentar conectarme con mi servidor. Intentalo de nuevo.");
       } finally {
         setKanEscribiendo(false);
       }
@@ -377,7 +377,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
         if (!contactos?.some((c) => c.UsuarioID === seleccion)) cargarContactos();
       } else if (res.status !== 401) avisar(await mensajeDeError(res, "No se pudo enviar el mensaje."), true);
     } catch {
-      avisar("No se pudo enviar el mensaje. Revisa tu conexión e inténtalo de nuevo.", true);
+      avisar("No se pudo enviar el mensaje. Revisá tu conexión e intentalo de nuevo.", true);
     } finally {
       setEnviando(false);
     }
@@ -392,7 +392,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
     estabaAbajo.current = true;
     try {
       const blob = await reducirFoto(archivo, 1600).catch(() => null);
-      if (!blob) return avisar("Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.", true);
+      if (!blob) return avisar("Ese archivo no es una imagen que podamos usar. Elegí una foto JPG, PNG o WebP.", true);
       const datos = new FormData();
       datos.append("destinatarioId", String(seleccion));
       if (t) datos.append("texto", t);
@@ -404,7 +404,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
         if (!contactos?.some((c) => c.UsuarioID === seleccion)) cargarContactos();
       } else if (res.status !== 401) avisar(await mensajeDeError(res, "No se pudo enviar la foto."), true);
     } catch {
-      avisar("No se pudo enviar la foto. Revisa tu conexión e inténtalo de nuevo.", true);
+      avisar("No se pudo enviar la foto. Revisá tu conexión e intentalo de nuevo.", true);
     } finally {
       setEnviando(false);
     }
@@ -477,7 +477,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
 
             {fallo ? (
               <p className="nota-contactos" role="status">
-                {buscando ? "No se pudo buscar. Inténtalo de nuevo." : "No se pudieron cargar tus conversaciones. Recarga la página."}
+                {buscando ? "No se pudo buscar. Intentalo de nuevo." : "No se pudieron cargar tus conversaciones. Recargá la página."}
               </p>
             ) : !lista ? (
               <p className="nota-contactos" role="status">{buscando ? "Buscando…" : "Cargando tus conversaciones…"}</p>
@@ -487,7 +487,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
               ) : (
                 <div className="nota-contactos" role="status">
                   <KanVacio pose="durmiendo" tamano="chico">
-                    Todavía no tienes conversaciones. Busca a alguien por su nombre para escribirle.
+                    Todavía no tenés conversaciones. Buscá a alguien por su nombre para escribirle.
                   </KanVacio>
                 </div>
               )
@@ -544,7 +544,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
             <div className="no-chat-placeholder" id="pantalla-vacia">
               <KanVacio pose="saludando">
                 <strong style={{ display: "block", fontSize: 17, color: "var(--color-secundario)" }}>Tus mensajes directos</strong>
-                <span style={{ fontSize: 14, color: "var(--text-muted)" }}>Elige una conversación o busca a alguien por su nombre.</span>
+                <span style={{ fontSize: 14, color: "var(--text-muted)" }}>Elegí una conversación o buscá a alguien por su nombre.</span>
               </KanVacio>
             </div>
           ) : (
@@ -734,7 +734,7 @@ export default function Chat({ fotos = false }: { fotos?: boolean }) {
                   className="chat-input"
                   id="chat-text"
                   type="text"
-                  placeholder="Escribe un mensaje..."
+                  placeholder="Escribí un mensaje..."
                   aria-label="Mensaje"
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}

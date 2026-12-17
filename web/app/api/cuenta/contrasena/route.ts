@@ -19,7 +19,7 @@ export const PUT = ruta(async (req) => {
         titulo: "Tu contraseña cambió",
         parrafos: [
           "La contraseña de tu cuenta en EntreLazados se cambió desde Mi perfil. Cerramos las sesiones abiertas en otros dispositivos.",
-          "Si no fuiste tú, recupera tu cuenta con «¿Olvidaste tu contraseña?» en la página para entrar y escríbenos.",
+          "Si no fuiste vos, recuperá tu cuenta con «¿Olvidaste tu contraseña?» en la página para entrar y escribinos.",
         ],
       })
     );

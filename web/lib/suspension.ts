@@ -99,7 +99,7 @@ function correoReactivada(urlBase: string) {
   return {
     asunto: "Tu cuenta de EntreLazados está activa otra vez",
     titulo: "Cuenta reactivada",
-    parrafos: ["Terminó la suspensión de tu cuenta: ya puedes volver a entrar al sitio."],
+    parrafos: ["Terminó la suspensión de tu cuenta: ya podés volver a entrar al sitio."],
     boton: { texto: "Iniciar sesión", enlace: `${urlBase}/login` },
   };
 }

@@ -65,7 +65,7 @@ test.describe.serial("Verificación con documentos", () => {
     // Sin fotos: el error se anuncia y no se manda nada
     await pp.click("#btn-abrir-verificacion");
     await pp.click("#btn-enviar-verificacion");
-    await expect(pp.locator("#error-verificacion")).toContainText("Elige las dos fotos");
+    await expect(pp.locator("#error-verificacion")).toContainText("Elegí las dos fotos");
     await pp.getByRole("button", { name: "Cancelar" }).click();
 
     await mandarDocumentos();

@@ -11,7 +11,7 @@ export const POST = ruta(async (req) => {
   const remitenteId = (await exigirSesion(req)).id;
   if (!fotosChatDisponibles()) throw new ErrorHttp(503, "Las fotos en el chat todavía no están disponibles.");
   const { campos, archivos } = await leerFormulario(req, "foto");
-  if (archivos.length !== 1) throw new ErrorHttp(400, "Elige una foto.");
+  if (archivos.length !== 1) throw new ErrorHttp(400, "Elegí una foto.");
   const errorArchivos = revisarArchivos(archivos);
   if (errorArchivos) throw new ErrorHttp(400, errorArchivos);
   const [foto] = await leerArchivos(archivos);

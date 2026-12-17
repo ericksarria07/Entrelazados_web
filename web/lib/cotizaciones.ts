@@ -55,7 +55,7 @@ export async function crearPedido(yo: number, body: Record<string, unknown>, url
     [yo]
   );
   if (abiertos >= MAX_PEDIDOS_ABIERTOS) {
-    throw new ErrorHttp(409, `Ya tienes ${MAX_PEDIDOS_ABIERTOS} pedidos abiertos. Cancela alguno o espera a que venzan.`);
+    throw new ErrorHttp(409, `Ya tenés ${MAX_PEDIDOS_ABIERTOS} pedidos abiertos. Cancelá alguno o esperá a que venzan.`);
   }
   const vence = fechaLimite(datos.dias);
   const {
@@ -98,14 +98,14 @@ async function avisarPedidoNuevo(pedidoId: number, emprendedorId: number, d: Dat
       tipo: "PedidoNuevo",
       referenciaId: pedidoId,
       titulo: `Piden cotización: ${d.titulo}`.slice(0, 120),
-      mensaje: `En ${categoria}: ${detalle}. Manda tu precio en la pestaña Pedidos del Mercado.`.slice(0, 300),
+      mensaje: `En ${categoria}: ${detalle}. Mandá tu precio en la pestaña Pedidos del Mercado.`.slice(0, 300),
       enlace: ENLACE,
       correo: f.correo_hoy
         ? undefined
         : {
             asunto: `Piden cotización de «${d.titulo}» en EntreLazados`,
-            titulo: "Un emprendedor busca un material que vendes",
-            parrafos: [`«${d.titulo}» (${categoria}): ${detalle}.`, `Tienes ${d.dias} ${d.dias === 1 ? "día" : "días"} para mandar tu precio.`],
+            titulo: "Un emprendedor busca un material que vendés",
+            parrafos: [`«${d.titulo}» (${categoria}): ${detalle}.`, `Tenés ${d.dias} ${d.dias === 1 ? "día" : "días"} para mandar tu precio.`],
             textoBoton: "Ver el pedido",
           },
     })),
@@ -456,7 +456,7 @@ export async function cerrarPedidosVencidos(urlBase: string | null): Promise<num
         titulo: `Terminó el plazo de «${p.titulo}»`.slice(0, 120),
         mensaje:
           p.cotizaciones === 0
-            ? "No llegó ninguna cotización. Puedes pedirlo otra vez con otra categoría o un precio máximo distinto."
+            ? "No llegó ninguna cotización. Podés pedirlo otra vez con otra categoría o un precio máximo distinto."
             : `Recibiste ${p.cotizaciones === 1 ? "1 cotización" : `${p.cotizaciones} cotizaciones`}. Revísalas en la pestaña Pedidos y escríbele por el chat a quien elijas.`,
         enlace: ENLACE,
       })),

@@ -17,7 +17,7 @@ export default async function ActivarDosPasos({ usuarioId }: { usuarioId: number
       <main className="profile-container" id="contenido-principal" tabIndex={-1}>
         <div className="profile-card">
           <div className="profile-body">
-            <h1>Activa la verificación en dos pasos</h1>
+            <h1>Activá la verificación en dos pasos</h1>
             <p>
               Las cuentas de administrador pueden ver y cambiar los datos de todo el sitio, así que necesitan algo más que la contraseña
               para entrar. Actívala para seguir: después, cada vez que entres te pediremos también un código.

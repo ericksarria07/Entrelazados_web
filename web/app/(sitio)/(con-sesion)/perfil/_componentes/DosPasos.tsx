@@ -23,7 +23,7 @@ type Paso =
   | { tipo: "desactivar" }
   | { tipo: "regenerar" };
 
-const SIN_CONEXION = "No se pudo conectar al servidor. Intenta de nuevo en unos minutos.";
+const SIN_CONEXION = "No se pudo conectar al servidor. Intentá de nuevo en unos minutos.";
 const NOMBRE_METODO: Record<Metodo, string> = { app: "una app de autenticación", correo: "un código por correo" };
 
 async function leer<T>(res: Response): Promise<T & { message?: string; campo?: string }> {
@@ -97,7 +97,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
-    if (mostrar({ "dos-pasos-codigo": !codigo.trim() && "Escribe el código." })) return;
+    if (mostrar({ "dos-pasos-codigo": !codigo.trim() && "Escribí el código." })) return;
     void enviar("/api/cuenta/dos-pasos/confirmar", { codigo }, async (d) => {
       guardarFechas(d.sesion as { inicio: number; vence: number });
       ir({ tipo: "codigos", codigos: d.codigos as string[] });
@@ -107,7 +107,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
 
   const desactivar = (e: FormEvent) => {
     e.preventDefault();
-    if (mostrar({ "dos-pasos-contrasena": !contrasena && "Escribe tu contraseña.", "dos-pasos-codigo": !codigo.trim() && "Escribe un código." })) return;
+    if (mostrar({ "dos-pasos-contrasena": !contrasena && "Escribí tu contraseña.", "dos-pasos-codigo": !codigo.trim() && "Escribí un código." })) return;
     void enviar("/api/cuenta/dos-pasos/desactivar", { contrasena, codigo }, async (d) => {
       guardarFechas(d.sesion as { inicio: number; vence: number });
       ir({ tipo: "reposo" });
@@ -118,7 +118,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
 
   const regenerar = (e: FormEvent) => {
     e.preventDefault();
-    if (mostrar({ "dos-pasos-contrasena": !contrasena && "Escribe tu contraseña." })) return;
+    if (mostrar({ "dos-pasos-contrasena": !contrasena && "Escribí tu contraseña." })) return;
     void enviar("/api/cuenta/dos-pasos/codigos-respaldo", { contrasena }, async (d) => {
       ir({ tipo: "codigos", codigos: d.codigos as string[] });
       await cargar();
@@ -129,7 +129,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
     void enviar("/api/cuenta/dos-pasos/enviar-codigo", {}, (d) => avisar((d.message as string) || "Te enviamos un código."));
 
   function descargarCodigos(codigos: string[]) {
-    const texto = `Códigos de respaldo de EntreLazados\nCada uno sirve una sola vez para entrar si no tienes tu ${
+    const texto = `Códigos de respaldo de EntreLazados\nCada uno sirve una sola vez para entrar si no tenés tu ${
       estado?.metodo === "correo" ? "correo" : "teléfono"
     }.\n\n${codigos.join("\n")}\n`;
     const enlace = document.createElement("a");
@@ -245,7 +245,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
       {paso.tipo === "elegir" && (
         <form onSubmit={iniciar} noValidate>
           <fieldset className="dos-pasos-metodos">
-            <legend className="info-label">¿Cómo quieres recibir el código?</legend>
+            <legend className="info-label">¿Cómo querés recibir el código?</legend>
             <label>
               <input type="radio" name="dos-pasos-metodo" value="app" checked={metodo === "app"} onChange={() => setMetodo("app")} />
               <span>
@@ -275,19 +275,19 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
         <form onSubmit={confirmar} noValidate>
           {paso.metodo === "app" ? (
             <>
-              <p>Abre tu app de autenticación, toca «Agregar» y escanea este código:</p>
+              <p>Abrí tu app de autenticación, tocá «Agregar» y escaneá este código:</p>
               {paso.qr && (
                 // eslint-disable-next-line @next/next/no-img-element -- QR generado en el servidor (data:)
                 <img className="dos-pasos-qr" src={paso.qr} alt="Código QR para agregar EntreLazados a tu app de autenticación" width={220} height={220} />
               )}
               <p>
-                ¿No puedes escanearlo? Escribe esta clave en la app: <code className="dos-pasos-clave">{paso.secreto}</code>
+                ¿No podés escanearlo? Escribí esta clave en la app: <code className="dos-pasos-clave">{paso.secreto}</code>
               </p>
               {campoCodigo("Código de 6 dígitos que muestra la app")}
             </>
           ) : (
             <>
-              <p>{paso.mensaje || "Te enviamos un código a tu correo."} Revisa también la carpeta de Spam.</p>
+              <p>{paso.mensaje || "Te enviamos un código a tu correo."} Revisá también la carpeta de Spam.</p>
               {campoCodigo("Código de 6 dígitos del correo", "Vence en 10 minutos.")}
             </>
           )}
@@ -298,7 +298,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
       {paso.tipo === "codigos" && (
         <div className="dos-pasos-respaldo">
           <p>
-            <strong>Guarda estos códigos de respaldo.</strong> Cada uno sirve una sola vez para entrar si pierdes tu teléfono o tu correo. No los
+            <strong>Guardá estos códigos de respaldo.</strong> Cada uno sirve una sola vez para entrar si perdés tu teléfono o tu correo. No los
             volveremos a mostrar.
           </p>
           <ul className="dos-pasos-lista" aria-label="Códigos de respaldo">
@@ -328,7 +328,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
 
       {paso.tipo === "desactivar" && (
         <form onSubmit={desactivar} noValidate>
-          <p>Para desactivarla, escribe tu contraseña y un código{estado.metodo === "app" ? " de tu app" : " de tu correo"} o uno de respaldo.</p>
+          <p>Para desactivarla, escribí tu contraseña y un código{estado.metodo === "app" ? " de tu app" : " de tu correo"} o uno de respaldo.</p>
           {campoContrasena}
           {campoCodigo("Código", "De 6 dígitos, o un código de respaldo como ABCD-EFGH.")}
           {estado.metodo === "correo" && (
@@ -344,7 +344,7 @@ export default function DosPasos({ inicial, alTerminar }: { inicial: Estado; alT
 
       {paso.tipo === "regenerar" && (
         <form onSubmit={regenerar} noValidate>
-          <p>Los códigos de respaldo que tienes dejarán de servir.</p>
+          <p>Los códigos de respaldo que tenés dejarán de servir.</p>
           {campoContrasena}
           {botones("Crear códigos nuevos")}
         </form>

@@ -227,7 +227,7 @@ export function BotonCompartir({ perfilId, nombre }: { perfilId: number; nombre:
   const [copiado, setCopiado] = useState(false);
   async function compartir() {
     const url = `${window.location.origin}${window.location.pathname}?id=${perfilId}`;
-    const datos = { title: `${nombre} en EntreLazados`, text: `Mira el perfil de ${nombre} en EntreLazados`, url };
+    const datos = { title: `${nombre} en EntreLazados`, text: `Mirá el perfil de ${nombre} en EntreLazados`, url };
     try {
       if (navigator.share) return await navigator.share(datos);
       await navigator.clipboard.writeText(url);

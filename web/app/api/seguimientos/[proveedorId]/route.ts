@@ -12,7 +12,7 @@ export const POST = ruta<Contexto>(async (req, ctx) => {
   await limite("seguir", `u${usuario.id}`).consumir();
   const r = await seguir(usuario.id, (await ctx.params).proveedorId);
   return json(
-    { message: r.nuevo ? "Ahora sigues a este proveedor: te avisaremos cuando publique algo." : "Ya seguías a este proveedor.", ...r },
+    { message: r.nuevo ? "Ahora seguís a este proveedor: te avisaremos cuando publique algo." : "Ya seguías a este proveedor.", ...r },
     r.nuevo ? 201 : 200
   );
 });

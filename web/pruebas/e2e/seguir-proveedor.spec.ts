@@ -70,6 +70,6 @@ test.describe.serial("Seguir a un proveedor", () => {
     await pc.goto("/mercado#tab-favorites");
     await pc.reload();
     await pc.getByRole("button", { name: "Dejar de seguir a Curtiembre Seguida" }).click();
-    await expect(pc.locator("#lista-seguidos")).toContainText("Todavía no sigues a ningún proveedor.");
+    await expect(pc.locator("#lista-seguidos")).toContainText("Todavía no seguís a ningún proveedor.");
   });
 });

@@ -19,7 +19,7 @@ export async function exigirSinBloqueo(c: Pool | PoolClient, yo: number, otra: n
   if (!rows.length) return;
   throw new ErrorHttp(
     403,
-    rows.some((f) => f.bloqueador_id === yo) ? "Bloqueaste a esta persona. Desbloquéala para hacer esto." : "No puedes hacer esto con esta persona."
+    rows.some((f) => f.bloqueador_id === yo) ? "Bloqueaste a esta persona. Desbloqueala para hacer esto." : "No podés hacer esto con esta persona."
   );
 }
 
@@ -30,7 +30,7 @@ export async function laBloquee(yo: number, otra: number): Promise<boolean> {
 // La persona de la dirección, si se puede bloquear
 async function persona(yo: number, id: unknown): Promise<number> {
   const otra = enteroPositivo(id);
-  if (otra === yo) throw new ErrorHttp(400, "No puedes bloquearte.");
+  if (otra === yo) throw new ErrorHttp(400, "No podés bloquearte.");
   const {
     rows: [u],
   } = await obtenerPool().query<{ tipo_rol: string }>("SELECT tipo_rol FROM usuarios WHERE usuario_id = $1::bigint AND eliminada_en IS NULL", [otra]);

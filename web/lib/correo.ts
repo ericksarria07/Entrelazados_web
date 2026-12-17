@@ -61,7 +61,7 @@ export function explicarError(error: unknown): string {
     return "La cuenta tiene verificación en 2 pasos: crea una contraseña de aplicación y ponla en EMAIL_PASS.";
   }
   if (/ETIMEDOUT|ECONNECTION|ECONNREFUSED|ENOTFOUND|ESOCKET/i.test(texto)) {
-    return "No se pudo conectar con el servidor de correo. Revisa la conexión a internet o que el firewall permita los puertos 465 / 587.";
+    return "No se pudo conectar con el servidor de correo. Revisá la conexión a internet o que el firewall permita los puertos 465 / 587.";
   }
   if (/550|5\.1\.1|does not exist|User unknown|recipient/i.test(texto)) {
     return "El correo de destino no existe o lo rechazó el servidor.";
@@ -82,7 +82,7 @@ function plantillaRecuperacion(enlace: string, base: string, logo: boolean) {
       <div style="max-width:480px;margin:0 auto;background:#ffffff;border-top:4px solid #993D24;border-radius:8px;padding:28px 24px;color:#3D170A">
         <img src="${logo ? "cid:logo@entrelazados" : base + "/logo.png"}" alt="EntreLazados" height="48" style="display:block;margin:0 auto 16px">
         <h1 style="font-size:20px;text-align:center;margin:0 0 12px">Restablece tu contraseña</h1>
-        <p style="font-size:15px;line-height:1.5;margin:0 0 20px">Recibimos una solicitud para cambiar la contraseña de tu cuenta en EntreLazados. Presiona el botón para elegir una nueva:</p>
+        <p style="font-size:15px;line-height:1.5;margin:0 0 20px">Recibimos una solicitud para cambiar la contraseña de tu cuenta en EntreLazados. Presioná el botón para elegir una nueva:</p>
         <p style="text-align:center;margin:0 0 20px">
           <a href="${enlace}" style="display:inline-block;background:#7D381B;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:4px">Restablecer contraseña</a>
         </p>
@@ -153,7 +153,7 @@ export function enviarAviso(destino: string, aviso: Aviso) {
 // Confirmación del correo al registrarse (el enlace vence en 24 horas)
 export function enviarVerificacion(destino: string, enlace: string) {
   return enviarAviso(destino, {
-    asunto: "Confirma tu correo",
+    asunto: "Confirmá tu correo",
     titulo: "¡Bienvenido a EntreLazados!",
     parrafos: [
       "Solo falta un paso: confirma que este correo es tuyo para activar tu cuenta.",

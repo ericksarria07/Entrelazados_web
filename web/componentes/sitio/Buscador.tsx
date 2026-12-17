@@ -42,7 +42,7 @@ export default function Buscador({ radio }: { radio?: number }) {
         params.set("depto", departamento);
       } catch (error) {
         console.error("Error comprobando ofertas:", error);
-        avisar("No se pudo comprobar si hay ofertas en tu zona. Inténtalo de nuevo.", true);
+        avisar("No se pudo comprobar si hay ofertas en tu zona. Intentalo de nuevo.", true);
         return;
       }
     }

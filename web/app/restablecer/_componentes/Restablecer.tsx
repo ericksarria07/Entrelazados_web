@@ -55,7 +55,7 @@ async function enviarSolicitud(correo: string) {
     body: JSON.stringify({ email: correo }),
   });
   const data = await leerJSON<{ message?: string }>(res);
-  if (!res.ok) throw new Error(data.message || "No se pudo enviar el enlace. Intenta de nuevo.");
+  if (!res.ok) throw new Error(data.message || "No se pudo enviar el enlace. Intentá de nuevo.");
 }
 
 export default function Restablecer() {
@@ -89,7 +89,7 @@ export default function Restablecer() {
         // Sin conexión: se deja intentar igual, el servidor validará el token al guardar
         if (!vigente) return;
         setVista("nueva");
-        setMensajeNueva({ texto: "No pudimos comprobar el enlace, revisa tu conexión.", tipo: "error" });
+        setMensajeNueva({ texto: "No pudimos comprobar el enlace, revisá tu conexión.", tipo: "error" });
       }
     })();
     return () => {
@@ -155,7 +155,7 @@ export default function Restablecer() {
       </div>
       <h1>El enlace ya no es válido</h1>
       <p className="subtitulo">
-        Puede que haya vencido (dura 1 hora), que ya lo hayas usado o que esté incompleto. Pide uno nuevo, solo toma un momento.
+        Puede que haya vencido (dura 1 hora), que ya lo hayas usado o que esté incompleto. Pedí uno nuevo, solo toma un momento.
       </p>
       <button
         type="button"
@@ -189,7 +189,7 @@ function Solicitar({ correo, setCorreo, alEnviar }: { correo: string; setCorreo:
     if (!REGEX_EMAIL.test(limpio)) {
       setInvalido(true);
       campo.current?.focus();
-      setMensaje({ texto: "Escribe un correo válido, por ejemplo usuario@gmail.com.", tipo: "error" });
+      setMensaje({ texto: "Escribí un correo válido, por ejemplo usuario@gmail.com.", tipo: "error" });
       return;
     }
     setInvalido(false);
@@ -201,7 +201,7 @@ function Solicitar({ correo, setCorreo, alEnviar }: { correo: string; setCorreo:
     } catch (error) {
       const texto = (error as Error).message;
       setMensaje({
-        texto: texto === "Failed to fetch" ? "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo." : texto,
+        texto: texto === "Failed to fetch" ? "No hay conexión con el servidor. Revisá tu internet e intentá de nuevo." : texto,
         tipo: "error",
       });
       setEnviando(false);
@@ -211,7 +211,7 @@ function Solicitar({ correo, setCorreo, alEnviar }: { correo: string; setCorreo:
   return (
     <section className="vista activa">
       <h1>¿Olvidaste tu contraseña?</h1>
-      <p className="subtitulo">Escribe el correo con el que te registraste y te enviaremos un enlace para crear una nueva.</p>
+      <p className="subtitulo">Escribí el correo con el que te registraste y te enviaremos un enlace para crear una nueva.</p>
 
       <CajaMensaje id="mensaje-solicitar" mensaje={mensaje} rol="alert" />
 
@@ -264,10 +264,10 @@ function Enviado({ correo, otroCorreo }: { correo: string; otroCorreo: () => voi
     setReenviando(true);
     try {
       await enviarSolicitud(correo);
-      setMensaje({ texto: "Te enviamos un correo nuevo. Usa el enlace más reciente: los anteriores ya no sirven.", tipo: "exito" });
+      setMensaje({ texto: "Te enviamos un correo nuevo. Usá el enlace más reciente: los anteriores ya no sirven.", tipo: "exito" });
       setRestantes(ESPERA_REENVIO);
     } catch {
-      setMensaje({ texto: "No se pudo reenviar. Intenta de nuevo en un momento.", tipo: "error" });
+      setMensaje({ texto: "No se pudo reenviar. Intentá de nuevo en un momento.", tipo: "error" });
     } finally {
       setReenviando(false);
     }
@@ -278,7 +278,7 @@ function Enviado({ correo, otroCorreo }: { correo: string; otroCorreo: () => voi
       <div className="icono-grande">
         <i className="ti ti-mail-check" aria-hidden="true" />
       </div>
-      <h1>Revisa tu correo</h1>
+      <h1>Revisá tu correo</h1>
       <p className="subtitulo">
         Si <strong id="correo-enviado">{correo}</strong> está registrado en EntreLazados, te llegará un enlace para crear tu nueva contraseña.
       </p>
@@ -288,7 +288,7 @@ function Enviado({ correo, otroCorreo }: { correo: string; otroCorreo: () => voi
         <ul>
           <li>Puede tardar unos minutos.</li>
           <li>
-            Revisa las carpetas de <em>Spam</em> o <em>Promociones</em>.
+            Revisá las carpetas de <em>Spam</em> o <em>Promociones</em>.
           </li>
           <li>El enlace vence en 1 hora y solo sirve una vez.</li>
         </ul>
@@ -418,23 +418,23 @@ function NuevaContrasena({
       const data = await leerJSON<{ message?: string }>(res);
       if (res.ok) return await alGuardar();
       if (/inválido|expirado/i.test(data.message || "")) return invalido();
-      setMensaje({ texto: data.message || "No se pudo cambiar la contraseña. Intenta de nuevo.", tipo: "error" });
+      setMensaje({ texto: data.message || "No se pudo cambiar la contraseña. Intentá de nuevo.", tipo: "error" });
     } catch {
-      setMensaje({ texto: "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", tipo: "error" });
+      setMensaje({ texto: "No hay conexión con el servidor. Revisá tu internet e intentá de nuevo.", tipo: "error" });
     }
     setGuardando(false);
   }
 
   return (
     <section className="vista activa">
-      <h1>Crea tu nueva contraseña</h1>
+      <h1>Creá tu nueva contraseña</h1>
       <p className="subtitulo" id="texto-cuenta">
         {correoCuenta ? (
           <>
-            Cuenta: <strong>{correoCuenta}</strong>. Elige una contraseña que no hayas usado antes.
+            Cuenta: <strong>{correoCuenta}</strong>. Elegí una contraseña que no hayas usado antes.
           </>
         ) : (
-          "Elige una contraseña que no hayas usado antes."
+          "Elegí una contraseña que no hayas usado antes."
         )}
       </p>
 
@@ -500,7 +500,7 @@ function Listo() {
       </div>
       <h1>¡Contraseña actualizada!</h1>
       <p className="subtitulo">
-        Ya puedes entrar a EntreLazados con tu nueva contraseña. Te llevaremos al inicio de sesión en{" "}
+        Ya podés entrar a EntreLazados con tu nueva contraseña. Te llevaremos al inicio de sesión en{" "}
         <strong id="cuenta-regresiva">{Math.max(segundos, 0)}</strong> segundos.
       </p>
       <Link href="/login" className="boton">

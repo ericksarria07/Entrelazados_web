@@ -16,7 +16,7 @@ export type CuentaCambiada = { usuario_id: number; tipo_rol: string; version_ses
 // Revisa la contraseña de la cuenta con la sesión abierta. Los fallos cuentan en el límite "clave".
 // 403 y no 401: la sesión sigue siendo válida (con 401 la página la cerraría).
 export async function comprobarContrasena(usuarioId: number, contrasena: unknown, campo = "contrasena"): Promise<string> {
-  if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribe tu contraseña.", { campo });
+  if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribí tu contraseña.", { campo });
   const intentos = limite("clave", `u${usuarioId}`);
   await intentos.comprobar();
   const {
@@ -30,7 +30,7 @@ export async function comprobarContrasena(usuarioId: number, contrasena: unknown
 }
 
 export async function cambiarContrasena(usuarioId: number, actual: unknown, nueva: unknown): Promise<CuentaCambiada> {
-  if (typeof actual !== "string" || !actual) throw new ErrorHttp(400, "Escribe tu contraseña actual.", { campo: "actual" });
+  if (typeof actual !== "string" || !actual) throw new ErrorHttp(400, "Escribí tu contraseña actual.", { campo: "actual" });
   if (typeof nueva !== "string" || nueva.length < LARGO_MINIMO_CONTRASENA) {
     throw new ErrorHttp(400, `La contraseña nueva debe tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres.`, { campo: "nueva" });
   }

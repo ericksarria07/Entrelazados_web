@@ -122,8 +122,8 @@ export default function ModalOferta({
     if (archivos.length > espacio) {
       problemas.push(
         espacio > 0
-          ? `Puedes subir como máximo ${MAX_FOTOS} fotos: se agregaron solo las primeras ${espacio}.`
-          : `Ya tienes ${MAX_FOTOS} fotos, el máximo por oferta.`
+          ? `Podés subir como máximo ${MAX_FOTOS} fotos: se agregaron solo las primeras ${espacio}.`
+          : `Ya tenés ${MAX_FOTOS} fotos, el máximo por oferta.`
       );
     }
     for (const archivo of archivos.slice(0, Math.max(0, espacio))) {
@@ -151,14 +151,14 @@ export default function ModalOferta({
   async function guardar() {
     const { titulo: t, precio: p, unidad, categoriaId } = form;
     const hayErrores = mostrar({
-      ofertaTitulo: !t.trim() && "Escribe el título del material.",
-      ofertaPrecio: !(parseFloat(p) > 0) && "Escribe un precio mayor que 0.",
-      ofertaUnidad: !unidad.trim() && "Escribe la unidad de medida.",
+      ofertaTitulo: !t.trim() && "Escribí el título del material.",
+      ofertaPrecio: !(parseFloat(p) > 0) && "Escribí un precio mayor que 0.",
+      ofertaUnidad: !unidad.trim() && "Escribí la unidad de medida.",
       ofertaCantidad:
         form.cantidad.trim() !== "" &&
         !/^\d{1,6}([.,]\d{1,2})?$/.test(form.cantidad.trim()) &&
-        "Escribe un número de 0 a 100.000, con 2 decimales como máximo, o déjalo vacío.",
-      ofertaCategoria: !categoriaId && "Elige una categoría.",
+        "Escribí un número de 0 a 100.000, con 2 decimales como máximo, o dejalo vacío.",
+      ofertaCategoria: !categoriaId && "Elegí una categoría.",
       ofertaEscalones: (() => {
         const r = leerEscalones(escalones, parseFloat(p));
         return parseFloat(p) > 0 && "error" in r && r.error;
@@ -189,7 +189,7 @@ export default function ModalOferta({
         alGuardar(!!editando);
       } else mostrar({ [r.campo === "escalones" ? "ofertaEscalones" : "general"]: r.message || "No se pudo guardar la oferta." });
     } catch {
-      mostrar({ general: "Error de conexión con el servidor. Inténtalo de nuevo." });
+      mostrar({ general: "Error de conexión con el servidor. Intentalo de nuevo." });
     } finally {
       setOcupado("");
     }
@@ -213,7 +213,7 @@ export default function ModalOferta({
     try {
       const foto = await primeraFoto();
       if (!foto && !t) {
-        setIa({ contenido: "Primero sube una foto del material o escribe el título.", error: true });
+        setIa({ contenido: "Primero subí una foto del material o escribí el título.", error: true });
         return;
       }
       const datos = new FormData();
@@ -268,7 +268,7 @@ export default function ModalOferta({
 
   async function sugerirPrecio() {
     if (!form.categoriaId) {
-      setIa({ contenido: "Elige primero la categoría del material para comparar con publicaciones parecidas.", error: true });
+      setIa({ contenido: "Elegí primero la categoría del material para comparar con publicaciones parecidas.", error: true });
       return;
     }
     setOcupado("precio");
@@ -365,8 +365,8 @@ export default function ModalOferta({
             <i className="ti ti-sparkles" aria-hidden="true" /> Asistente de IA
           </div>
           <p>
-            Sube una foto (o escribe el título) y la IA propone el título, la descripción, la categoría y la unidad. También te sugiere
-            un precio comparando con publicaciones parecidas. Revisa siempre lo que propone.
+            Subí una foto (o escribí el título) y la IA propone el título, la descripción, la categoría y la unidad. También te sugiere
+            un precio comparando con publicaciones parecidas. Revisá siempre lo que propone.
           </p>
           <div className="botones-ia">
             <button type="button" className="btn-sm" id="btnIaDescribir" disabled={!!ocupado} onClick={completarConIA}>
@@ -556,7 +556,7 @@ export default function ModalOferta({
           </label>
           <select className="form-input" id="ofertaCategoria" style={{ height: 42 }} value={form.categoriaId} onChange={cambiar("categoriaId")} {...atributos("ofertaCategoria")}>
             <option value="" disabled>
-              -- Selecciona una categoría --
+              -- Seleccioná una categoría --
             </option>
             {categorias.map((c) => (
               <option key={c.CategoriaID} value={String(c.CategoriaID)}>

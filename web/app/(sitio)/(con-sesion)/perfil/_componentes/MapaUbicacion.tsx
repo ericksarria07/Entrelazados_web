@@ -29,7 +29,7 @@ export default function MapaUbicacion({
   function marcar(lat: number, lng: number, acercar = false) {
     const p = leerPunto({ lat, lng });
     if (!p) return setAviso("Ese punto está fuera de Nicaragua.");
-    setAviso("Punto marcado. Guarda los cambios para usarlo.");
+    setAviso("Punto marcado. Guardá los cambios para usarlo.");
     cambiar(p);
     if (acercar) mapa.current?.setView([p.lat, p.lng], 15);
   }
@@ -83,7 +83,7 @@ export default function MapaUbicacion({
   }, [listo, centro.lat, centro.lng]);
 
   function usarMiUbicacion() {
-    if (!navigator.geolocation) return setAviso("Este navegador no puede dar tu ubicación. Toca el mapa.");
+    if (!navigator.geolocation) return setAviso("Este navegador no puede dar tu ubicación. Tocá el mapa.");
     setBuscando(true);
     setAviso("Buscando tu ubicación…");
     navigator.geolocation.getCurrentPosition(
@@ -93,7 +93,7 @@ export default function MapaUbicacion({
       },
       () => {
         setBuscando(false);
-        setAviso("No se pudo obtener tu ubicación. Revisa el permiso del navegador o toca el mapa.");
+        setAviso("No se pudo obtener tu ubicación. Revisá el permiso del navegador o tocá el mapa.");
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -105,7 +105,7 @@ export default function MapaUbicacion({
         <i className="ti ti-map-pin-check" aria-hidden="true" /> Ubicación del negocio (opcional)
       </span>
       <small className="nota-campo" id="ubicacion-nota">
-        Toca el mapa donde está tu negocio para calcular los kilómetros por carretera. Nadie más ve el punto: las demás personas
+        Tocá el mapa donde está tu negocio para calcular los kilómetros por carretera. Nadie más ve el punto: las demás personas
         solo ven la distancia. Para calcularla enviamos las coordenadas, sin tu nombre, a openrouteservice. Sin punto usamos la
         cabecera de tu departamento.
       </small>
@@ -132,7 +132,7 @@ export default function MapaUbicacion({
             id="btn-quitar-ubicacion"
             onClick={() => {
               cambiar(null);
-              setAviso("Punto quitado. Guarda los cambios.");
+              setAviso("Punto quitado. Guardá los cambios.");
             }}
           >
             <i className="ti ti-map-pin-off" aria-hidden="true" /> Quitar el punto
@@ -141,7 +141,7 @@ export default function MapaUbicacion({
       </div>
       <div ref={caja} id="mapa-ubicacion" className="mapa-ubicacion" role="region" aria-label="Mapa para marcar tu ubicación" />
       <small className="nota-campo" role="status" id="ubicacion-aviso">
-        {aviso || (punto ? "Tienes un punto marcado." : "Todavía no has marcado un punto.")}
+        {aviso || (punto ? "Tenés un punto marcado." : "Todavía no marcaste un punto.")}
       </small>
     </div>
   );

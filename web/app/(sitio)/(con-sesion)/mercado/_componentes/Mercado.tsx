@@ -400,7 +400,7 @@ export default function Mercado() {
   async function crearAlertaDeBusqueda() {
     const q = texto.trim();
     if (!q && (!categoria || categoria === "todos")) {
-      avisar('Escribe qué buscas o elige una categoría en el buscador, o crea la alerta desde "Favoritos y Alertas".');
+      avisar('Escribí qué buscás o elegí una categoría en el buscador, o creá la alerta desde "Favoritos y Alertas".');
       cambiarPestana("favorites");
       favoritosRef.current?.enfocarAlerta();
       return;
@@ -604,7 +604,7 @@ export default function Mercado() {
           {ofertas?.datos.some((o) => o.Distancia && !o.Distancia.miPuntoMarcado) && (
             <p className="nota-distancia" id="aviso-ubicacion">
               <i className="ti ti-map-pin-question" aria-hidden="true" /> Medimos desde la cabecera de tu departamento.{" "}
-              <Link href="/perfil">Marca tu ubicación en tu perfil</Link> para ver distancias exactas.
+              <Link href="/perfil">Marcá tu ubicación en tu perfil</Link> para ver distancias exactas.
             </p>
           )}
           <div className="listings" id="contenedor-ofertas">

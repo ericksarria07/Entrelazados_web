@@ -20,7 +20,7 @@ export async function enviarMensaje({ remitenteId, destinatarioId, texto, foto }
   if (!destinatarioId || (!foto && !contenido.trim())) throw new ErrorHttp(400, "Contenido del mensaje incompleto.");
   if (contenido.length > LARGO_MAXIMO) throw new ErrorHttp(400, `El mensaje es demasiado largo (máximo ${LARGO_MAXIMO} caracteres).`);
   const destino = enteroPositivo(destinatarioId);
-  if (destino === remitenteId) throw new ErrorHttp(400, "No puedes enviarte mensajes a ti mismo.");
+  if (destino === remitenteId) throw new ErrorHttp(400, "No podés enviarte mensajes a vos mismo.");
   if (!destino) throw new ErrorHttp(404, "Esa persona no existe.");
   await limite("chat", `u${remitenteId}`).consumir();
   if (foto) await limite("fotosChat", `u${remitenteId}`).consumir();

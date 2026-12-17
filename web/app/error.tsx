@@ -18,7 +18,7 @@ export default function ErrorDePagina({ error, retry }: { error: unknown; retry:
       icono="alert-triangle"
       pose="telefono"
       titulo="Algo salió mal"
-      texto="No pudimos mostrar esta página. Puedes intentarlo de nuevo en un momento."
+      texto="No pudimos mostrar esta página. Podés intentarlo de nuevo en un momento."
     >
       <button type="button" className="boton" id="btn-reintentar" onClick={() => retry()}>
         <i className="ti ti-refresh" aria-hidden="true" /> Reintentar

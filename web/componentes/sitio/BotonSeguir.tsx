@@ -23,7 +23,7 @@ export default function BotonSeguir({
       const res = await api(`/api/seguimientos/${proveedorId}`, { method: loSigo ? "DELETE" : "POST" });
       const r = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) setLoSigo(!loSigo);
-      avisar(r.message || "No se pudo cambiar. Inténtalo de nuevo.", !res.ok);
+      avisar(r.message || "No se pudo cambiar. Intentalo de nuevo.", !res.ok);
     } catch {
       avisar("Error de conexión con el servidor.", true);
     } finally {
@@ -39,7 +39,7 @@ export default function BotonSeguir({
       className={loSigo ? "btn-sm" : "btn-sm cta"}
       aria-pressed={loSigo}
       aria-label={`Seguir a ${nombre}`}
-      title={loSigo ? "Te avisamos cuando publica algo. Pulsa para dejar de seguirlo." : "Te avisaremos cuando publique algo"}
+      title={loSigo ? "Te avisamos cuando publica algo. Tocá para dejar de seguirlo." : "Te avisaremos cuando publique algo"}
       disabled={ocupado}
       onClick={cambiar}
     >

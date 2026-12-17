@@ -216,7 +216,7 @@ test.describe.serial("Flujos clave", () => {
     await expect(trato.locator("[data-confirmacion]")).toContainText("lo marcó como completado");
     await trato.getByRole("button", { name: "Falta algo" }).click();
     await ventana(pComprador2).getByRole("button", { name: "Avisar" }).click();
-    await expect(ventana(pComprador2)).toContainText("Escribe al menos 5 caracteres.");
+    await expect(ventana(pComprador2)).toContainText("Escribí al menos 5 caracteres.");
     await ventana(pComprador2).getByLabel("Qué falta (lo verá la otra parte)").fill("Falta la factura");
     await ventana(pComprador2).getByRole("button", { name: "Avisar" }).click();
     await expect(pComprador2.locator(".aviso", { hasText: "todavía falta algo" })).toBeVisible();
@@ -234,7 +234,7 @@ test.describe.serial("Flujos clave", () => {
     await trato.getByRole("button", { name: "Calificar" }).click();
     const calificar = ventana(pComprador2);
     await calificar.getByRole("button", { name: "Enviar calificación" }).click();
-    await expect(calificar).toContainText("Elige de 1 a 5 estrellas");
+    await expect(calificar).toContainText("Elegí de 1 a 5 estrellas");
     await calificar.getByRole("radio", { name: "4 estrellas" }).check();
     await expect(calificar.locator(".ventana-estrellas label > [aria-hidden]")).toHaveText(["★", "★", "★", "★", "☆"]);
     await calificar.getByRole("radio", { name: "5 estrellas" }).check();

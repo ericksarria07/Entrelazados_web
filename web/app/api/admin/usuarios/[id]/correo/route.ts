@@ -12,7 +12,7 @@ export const PUT = ruta<RouteContext<"/api/admin/usuarios/[id]/correo">>(async (
   const usuarioId = enteroPositivo((await ctx.params).id);
   const correoNuevo = textoLimpio((await leerCuerpo(req)).correo);
   if (!REGEX_EMAIL.test(correoNuevo) || correoNuevo.length > 100) {
-    throw new ErrorHttp(400, "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com).");
+    throw new ErrorHttp(400, "Escribí un correo válido con su dominio completo (ejemplo: usuario@gmail.com).");
   }
   if (!usuarioId) throw new ErrorHttp(404, "Usuario no encontrado.");
   try {

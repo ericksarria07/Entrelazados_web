@@ -55,8 +55,8 @@ const DEFINICIONES = {
   kanMinuto: { ventanaMs: MINUTO, env: "LIMITE_KAN_MINUTO", porDefecto: 10, mensaje: "Le estás escribiendo muy rápido a Kan." },
   kanDia: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_KAN_DIA", porDefecto: 150, mensaje: "Llegaste al máximo de preguntas a Kan por hoy." },
   fotos: { ventanaMs: 60 * MINUTO, env: "LIMITE_FOTOS", porDefecto: 20, mensaje: "Publicaste demasiadas ofertas en poco tiempo." },
-  fotosChat: { ventanaMs: 60 * MINUTO, env: "LIMITE_FOTOS_CHAT", porDefecto: 30, mensaje: "Enviaste demasiadas fotos en poco tiempo. Espera un rato." },
-  fotoPerfil: { ventanaMs: 60 * MINUTO, env: "LIMITE_FOTO_PERFIL", porDefecto: 10, mensaje: "Cambiaste tu foto de perfil demasiadas veces. Espera un rato." },
+  fotosChat: { ventanaMs: 60 * MINUTO, env: "LIMITE_FOTOS_CHAT", porDefecto: 30, mensaje: "Enviaste demasiadas fotos en poco tiempo. Esperá un rato." },
+  fotoPerfil: { ventanaMs: 60 * MINUTO, env: "LIMITE_FOTO_PERFIL", porDefecto: 10, mensaje: "Cambiaste tu foto de perfil demasiadas veces. Esperá un rato." },
   ia: { ventanaMs: 60 * MINUTO, env: "LIMITE_IA", porDefecto: 30, mensaje: "Usaste mucho el asistente de IA en poco tiempo." },
   ubicacion: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_UBICACION", porDefecto: 10, mensaje: "Cambiaste tu ubicación muchas veces hoy." },
   compras: { ventanaMs: 60 * MINUTO, env: "LIMITE_COMPRAS", porDefecto: 20, mensaje: "Enviaste muchas solicitudes de compra en poco tiempo." },
@@ -106,7 +106,7 @@ export function limite(nombre: NombreLimite, clave: string) {
     const segundos = Math.max(1, Math.ceil((v.vence - Date.now()) / 1000));
     const minutos = Math.max(1, Math.ceil(segundos / 60));
     console.warn(`⚠️ Límite "${nombre}" alcanzado por ${clave}`);
-    return new ErrorHttp(429, `${def.mensaje} Intenta de nuevo en ${minutos} minuto${minutos === 1 ? "" : "s"}.`, {
+    return new ErrorHttp(429, `${def.mensaje} Intentá de nuevo en ${minutos} minuto${minutos === 1 ? "" : "s"}.`, {
       reintentarEnSegundos: segundos,
     });
   };

@@ -24,7 +24,7 @@ import { POSES_KAN, type PoseKan } from "@/componentes/imagenes-fijas";
 const POSES = POSES_KAN;
 type Pose = PoseKan;
 const MINUTOS_PARA_DORMIR = 2;
-const SEGUIMIENTO = "¿Tienes alguna otra pregunta o duda?";
+const SEGUIMIENTO = "¿Tenés alguna otra pregunta o duda?";
 const CLAVE_GUARDADO = "kan-conversacion";
 const MAX_GUARDADOS = 40; // mensajes que se conservan entre páginas
 const MAX_HISTORIAL = 10; // mensajes anteriores que se le mandan a Kan (IA)
@@ -245,7 +245,7 @@ export default function Kan({ contexto = "inicio" }: { contexto?: ContextoKan })
       despues(3000, () => cambiarPose("dudando"));
     } catch (error) {
       console.error("Error al conectar con Kan:", error);
-      mostrar("Lo siento, no pude procesar tu solicitud en este momento. Por favor inténtalo de nuevo.");
+      mostrar("Lo siento, no pude procesar tu solicitud en este momento. Por favor intentalo de nuevo.");
     } finally {
       setEscribiendo(false);
     }

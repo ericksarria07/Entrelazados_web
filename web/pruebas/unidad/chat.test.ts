@@ -38,10 +38,10 @@ test("respuestas atrasadas: no borran lo nuevo ni duplican los anteriores", () =
 test("el correo de mensajes sin leer dice cuántos y de cuántas personas, nunca el texto", async () => {
   const { correoSinLeer } = await import("../../lib/avisos-chat-reglas.ts");
   const uno = correoSinLeer(1, 1, "https://ejemplo.com");
-  assert.equal(uno.asunto, "Tienes un mensaje sin leer");
+  assert.equal(uno.asunto, "Tenés un mensaje sin leer");
   assert.match(uno.parrafos[0], /1 mensaje sin leer de 1 persona/);
   const varios = correoSinLeer(5, 2, "https://ejemplo.com");
-  assert.equal(varios.asunto, "Tienes 5 mensajes sin leer");
+  assert.equal(varios.asunto, "Tenés 5 mensajes sin leer");
   assert.match(varios.parrafos[0], /5 mensajes sin leer de 2 personas/);
   assert.equal(varios.boton.enlace, "https://ejemplo.com/chat");
   assert.ok(varios.parrafos.some((p) => p.includes("https://ejemplo.com/perfil")));

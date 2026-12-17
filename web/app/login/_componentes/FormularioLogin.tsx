@@ -85,8 +85,8 @@ export default function FormularioLogin() {
     const correo = email.trim();
     const clave = password.trim();
     const hayErrores = mostrar({
-      "login-email": !REGEX_EMAIL.test(correo) && "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
-      "login-password": !clave && "Escribe tu contraseña.",
+      "login-email": !REGEX_EMAIL.test(correo) && "Escribí un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
+      "login-password": !clave && "Escribí tu contraseña.",
     });
     if (hayErrores) return;
 
@@ -124,7 +124,7 @@ export default function FormularioLogin() {
             body: JSON.stringify({ email: correo }),
           });
           const datosReenvio = await leerJSON<{ message?: string }>(reenvio);
-          await informar({ titulo: reenvio.ok ? "Revisa tu correo" : "No se pudo enviar", texto: datosReenvio.message || "Inténtalo de nuevo en unos minutos." });
+          await informar({ titulo: reenvio.ok ? "Revisá tu correo" : "No se pudo enviar", texto: datosReenvio.message || "Intentalo de nuevo en unos minutos." });
         }
         return;
       }
@@ -142,7 +142,7 @@ export default function FormularioLogin() {
     avisarAlLlegar(
       quedan === undefined
         ? `¡Hola de nuevo, ${data.nombre}!`
-        : `¡Hola de nuevo, ${data.nombre}! Usaste un código de respaldo: te ${quedan === 1 ? "queda 1" : `quedan ${quedan}`}. Puedes crear códigos nuevos en Mi perfil.`,
+        : `¡Hola de nuevo, ${data.nombre}! Usaste un código de respaldo: te ${quedan === 1 ? "queda 1" : `quedan ${quedan}`}. Podés crear códigos nuevos en Mi perfil.`,
       quedan !== undefined && quedan <= 2
     );
     irAlInicio(data.rol);
@@ -159,7 +159,7 @@ export default function FormularioLogin() {
 
   async function enviarCodigo(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (mostrar({ "login-codigo": !codigo.trim() && "Escribe el código." })) return;
+    if (mostrar({ "login-codigo": !codigo.trim() && "Escribí el código." })) return;
     setEnviando(true);
     try {
       const res = await fetch("/api/login/codigo", {
@@ -213,7 +213,7 @@ export default function FormularioLogin() {
         </h3>
         <p className="segundo-paso-texto" id="segundo-paso-texto" role="status">
           {segundoPaso.message ||
-            (segundoPaso.metodo === "app" ? "Escribe el código de 6 dígitos de tu app de autenticación." : "Escribe el código que te enviamos por correo.")}
+            (segundoPaso.metodo === "app" ? "Escribí el código de 6 dígitos de tu app de autenticación." : "Escribí el código que te enviamos por correo.")}
         </p>
         <div className="form-group">
           <label htmlFor="login-codigo">Código</label>
@@ -240,7 +240,7 @@ export default function FormularioLogin() {
             />
           </div>
           <p className="segundo-paso-ayuda" id="login-codigo-ayuda">
-            ¿No tienes {segundoPaso.metodo === "app" ? "tu teléfono" : "acceso a tu correo"}? Escribe uno de tus códigos de respaldo (como ABCD-EFGH).
+            ¿No tenés {segundoPaso.metodo === "app" ? "tu teléfono" : "acceso a tu correo"}? Escribí uno de tus códigos de respaldo (como ABCD-EFGH).
           </p>
           <ErrorCampo id="login-codigo" errores={errores} />
         </div>
@@ -281,7 +281,7 @@ export default function FormularioLogin() {
             className="form-control"
             placeholder="ejemplo@correo.com"
             pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
-            title="Ingresa un correo válido con su dominio completo (ejemplo: usuario@gmail.com)"
+            title="Ingresá un correo válido con su dominio completo (ejemplo: usuario@gmail.com)"
             autoComplete="email"
             required
             value={email}

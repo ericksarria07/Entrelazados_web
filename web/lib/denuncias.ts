@@ -21,14 +21,14 @@ async function leerObjetivo(yo: number, b: Record<string, unknown>): Promise<Obj
       rows: [o],
     } = await pool.query("SELECT oferta_id, proveedor_id, titulo_material, descripcion, precio, unidad_medida FROM ofertas WHERE oferta_id = $1::bigint", [ofertaId]);
     if (!o) throw new ErrorHttp(404, "Esa publicación ya no existe.");
-    if (o.proveedor_id === yo) throw new ErrorHttp(400, "No puedes denunciar tu propia publicación.");
+    if (o.proveedor_id === yo) throw new ErrorHttp(400, "No podés denunciar tu propia publicación.");
     const copia = { titulo: o.titulo_material, descripcion: o.descripcion, precio: o.precio, unidad: o.unidad_medida };
     return { tipo: b.tipo, denunciadoId: o.proveedor_id, ofertaId: o.oferta_id, copia };
   }
   if (b.tipo !== "Persona" && b.tipo !== "Conversacion") throw new ErrorHttp(400, "Falta decir qué denuncias.");
 
   const id = enteroPositivo(b.usuarioId);
-  if (id === yo) throw new ErrorHttp(400, "No puedes denunciarte.");
+  if (id === yo) throw new ErrorHttp(400, "No podés denunciarte.");
   const {
     rows: [u],
   } = await pool.query(
@@ -49,7 +49,7 @@ async function leerObjetivo(yo: number, b: Record<string, unknown>): Promise<Obj
      ORDER BY mensaje_id DESC LIMIT ${MENSAJES_DENUNCIADOS}`,
     [yo, u.usuario_id]
   );
-  if (!rows.length) throw new ErrorHttp(409, "Todavía no hay mensajes con esta persona. Puedes denunciarla desde su perfil.");
+  if (!rows.length) throw new ErrorHttp(409, "Todavía no hay mensajes con esta persona. Podés denunciarla desde su perfil.");
   const mensajes = rows.reverse().map((m) => ({
     suyo: m.remitente_id === u.usuario_id,
     texto: m.contenido_texto,
@@ -62,7 +62,7 @@ async function leerObjetivo(yo: number, b: Record<string, unknown>): Promise<Obj
 export async function crearDenuncia(yo: number, b: Record<string, unknown>, urlBase: string | null): Promise<void> {
   const { motivo } = b;
   const detalle = textoLimpio(b.detalle);
-  if (!esMotivo(motivo)) throw new ErrorHttp(400, "Elige un motivo.");
+  if (!esMotivo(motivo)) throw new ErrorHttp(400, "Elegí un motivo.");
   if (motivo === "Otro" && !detalle) throw new ErrorHttp(400, "Cuéntanos qué pasó.");
   if (detalle.length > LARGO_DETALLE) throw new ErrorHttp(400, `El detalle es demasiado largo (máximo ${LARGO_DETALLE} caracteres).`);
   const o = await leerObjetivo(yo, b);

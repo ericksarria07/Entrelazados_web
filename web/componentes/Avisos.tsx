@@ -119,7 +119,7 @@ function VentanaAviso({ v }: { v: Ventana }) {
             ))}
             {falta && (
               <p id="ventana-falta" className="error-campo" role="alert">
-                Elige de 1 a 5 estrellas.
+                Elegí de 1 a 5 estrellas.
               </p>
             )}
           </fieldset>
@@ -134,7 +134,7 @@ function VentanaAviso({ v }: { v: Ventana }) {
             )}
             {corto && (
               <p id="ventana-campo-error" className="error-campo" role="alert">
-                Escribe al menos {v.campo.minimo} caracteres.
+                Escribí al menos {v.campo.minimo} caracteres.
               </p>
             )}
           </div>

@@ -25,7 +25,7 @@ test("responde quien no hizo la última propuesta, solo en una solicitud pendien
 
 test("como mucho 3 propuestas: con 3 ya no se contraoferta", () => {
   const tercera = { estado: "Pendiente", tipoOrigen: "Oferta", precioPropuesto: 85, propuestoPor: 7, rondas: MAX_RONDAS };
-  assert.match(impedimentoPropuesta(tercera, "contraofertar", 9)!, /solo puedes aceptar o rechazar/);
+  assert.match(impedimentoPropuesta(tercera, "contraofertar", 9)!, /solo podés aceptar o rechazar/);
   assert.equal(impedimentoPropuesta(tercera, "aceptar", 9), null);
   assert.equal(impedimentoPropuesta(tercera, "rechazar", 9), null);
   assert.equal(textoRonda(2), "ronda 2 de 3");

@@ -11,7 +11,7 @@ export const POST = ruta(async (req) => {
   await limite("recuperacion", ipDe(req)).consumir();
   const emailLimpio = textoLimpio((await leerCuerpo(req)).email);
   if (!emailLimpio || !REGEX_EMAIL.test(emailLimpio)) {
-    throw new ErrorHttp(400, "Ingresa un correo electrónico válido.");
+    throw new ErrorHttp(400, "Ingresá un correo electrónico válido.");
   }
   const respuesta = json({ message: MENSAJE_REENVIO });
   if (!(await puedeEnviar("verificar:" + emailLimpio.toLowerCase()))) return respuesta;

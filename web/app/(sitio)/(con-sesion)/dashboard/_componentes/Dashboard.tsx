@@ -435,7 +435,7 @@ function DashboardAdmin() {
       avisar(`Reporte descargado: ${nombre}`);
     } catch (err) {
       console.error("Error al exportar:", err);
-      avisar("No se pudo generar el archivo de Excel. Inténtalo de nuevo.", true);
+      avisar("No se pudo generar el archivo de Excel. Intentalo de nuevo.", true);
     } finally {
       setExcel(false);
     }
@@ -470,7 +470,7 @@ function DashboardAdmin() {
       : []),
     { href: "/mercado", icono: "building-store", titulo: "Mercado y subastas", texto: "Explora materiales y puja por lotes", clase: "" },
     { href: "/chat", icono: "messages", titulo: "Mensajes", texto: "Conversa con proveedores y talleres", clase: "" },
-    { href: "/perfil", icono: "id", titulo: "Mi perfil", texto: "Revisa y actualiza tus datos", clase: "" },
+    { href: "/perfil", icono: "id", titulo: "Mi perfil", texto: "Revisá y actualizá tus datos", clase: "" },
   ];
 
   return (
@@ -496,7 +496,7 @@ function DashboardAdmin() {
             <span id="alertaTexto">
               {d
                 ? "No se pudieron actualizar las estadísticas. Se muestran los últimos datos cargados."
-                : "No se pudieron cargar las estadísticas. Revisa tu conexión e inténtalo de nuevo."}
+                : "No se pudieron cargar las estadísticas. Revisá tu conexión e intentalo de nuevo."}
             </span>
             <button className="btn btn-ghost" type="button" onClick={() => cargar(meses)}>
               <i className="ti ti-refresh" aria-hidden="true" /> Reintentar
@@ -868,7 +868,7 @@ function DashboardAdmin() {
                       <h2>
                         <i className="ti ti-bolt" aria-hidden="true" /> Accesos rápidos
                       </h2>
-                      <p className="card-sub">Lo que más usas en EntreLazados</p>
+                      <p className="card-sub">Lo que más usás en EntreLazados</p>
                     </div>
                   </div>
                   <div className="accesos" id="listaAccesos">

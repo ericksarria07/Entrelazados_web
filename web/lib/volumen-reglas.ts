@@ -26,7 +26,7 @@ export function leerEscalones(valor: unknown, precioBase: number): { escalones: 
   }
   if (lista === null) return { escalones: [] };
   if (!Array.isArray(lista)) return { error: "Los precios por cantidad no son válidos." };
-  if (lista.length > MAX_ESCALONES) return { error: `Puedes poner como máximo ${MAX_ESCALONES} precios por cantidad.` };
+  if (lista.length > MAX_ESCALONES) return { error: `Podés poner como máximo ${MAX_ESCALONES} precios por cantidad.` };
   const escalones: Escalon[] = [];
   for (const e of lista) {
     const fila = (e ?? {}) as Record<string, unknown>;
@@ -35,7 +35,7 @@ export function leerEscalones(valor: unknown, precioBase: number): { escalones: 
     if (!desde || desde <= 1 || desde > CANTIDAD_MAXIMA) {
       return { error: "Cada precio por cantidad debe empezar en más de 1 unidad (con 2 decimales como máximo)." };
     }
-    if (!(precio > 0)) return { error: "Escribe el precio de cada cantidad, mayor que 0." };
+    if (!(precio > 0)) return { error: "Escribí el precio de cada cantidad, mayor que 0." };
     escalones.push({ desde, precio: redondear(precio) });
   }
   escalones.sort((a, b) => a.desde - b.desde);

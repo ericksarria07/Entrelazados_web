@@ -52,7 +52,7 @@ test.describe.serial("Página de cada publicación", () => {
       const graves = violations.filter((v) => v.impact === "critical" || v.impact === "serious");
       expect(graves.map((v) => `${tema}: ${v.id} ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary ?? ""}`).join(", ")}`)).toEqual([]);
     }
-    await p.getByRole("link", { name: "Inicia sesión para comprar" }).click();
+    await p.getByRole("link", { name: "Iniciá sesión para comprar" }).click();
     await p.fill("#login-email", comprador.email);
     await p.fill("#login-password", CLAVE);
     await p.click("#btn-submit-login");

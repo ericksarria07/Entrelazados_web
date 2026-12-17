@@ -23,7 +23,7 @@ export const PUT = ruta<RouteContext<"/api/ofertas/[id]/agotada">>(async (req, c
     message: agotada
       ? "Marcaste la publicación como agotada."
       : sinCantidad
-        ? "La volviste a poner a la venta, pero su cantidad disponible es 0: edítala para indicar cuánto tienes."
+        ? "La volviste a poner a la venta, pero su cantidad disponible es 0: editala para indicar cuánto tenés."
         : "La publicación vuelve a estar a la venta.",
   });
 });

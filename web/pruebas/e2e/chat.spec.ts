@@ -32,7 +32,7 @@ test.describe.serial("Chat", () => {
   test("sin conversaciones: busca por nombre sin acentos y escribe por primera vez", async () => {
     await p.goto("/chat");
     const lista = p.locator("#lista-contactos");
-    await expect(lista).toContainText("Todavía no tienes conversaciones");
+    await expect(lista).toContainText("Todavía no tenés conversaciones");
     await p.fill("#buscar-contacto", "zzz-nadie");
     await expect(lista).toContainText("No encontramos a nadie");
     await p.fill("#buscar-contacto", nombre.replace("Tenería Ñandú", "teneria nandu"));

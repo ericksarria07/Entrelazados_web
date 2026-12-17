@@ -63,7 +63,7 @@ export async function avisarErroresNuevos(base: string): Promise<number> {
     parrafos: [
       rows.length === 1 ? "El servidor tuvo un error que no esperaba:" : `El servidor tuvo ${rows.length} errores que no esperaba:`,
       ...lineas,
-      "En el panel de administración ves los detalles y los puedes marcar como resueltos.",
+      "En el panel de administración ves los detalles y los podés marcar como resueltos.",
     ],
     boton: { texto: "Ver los errores", enlace: `${base}/admin#errores` },
   };

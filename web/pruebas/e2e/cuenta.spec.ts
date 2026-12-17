@@ -28,7 +28,7 @@ test.describe.serial("Cuenta y privacidad", () => {
     const titulo = p.getByRole("heading", { level: 1 });
     const enviar = p.locator("#form-aceptar-terminos button[type=submit]");
     await p.goto("/mercado?q=cuero");
-    await expect(titulo).toHaveText("Antes de seguir, acepta los términos");
+    await expect(titulo).toHaveText("Antes de seguir, aceptá los términos");
 
     await enviar.click();
     await expect(p.locator("#acepta-error")).toBeVisible();

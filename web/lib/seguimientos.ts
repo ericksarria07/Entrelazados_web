@@ -22,7 +22,7 @@ const noExiste = () => new ErrorHttp(404, "Ese proveedor no existe o ya no está
 export async function seguir(yo: number, idProveedor: unknown) {
   const proveedorId = enteroPositivo(idProveedor);
   if (!proveedorId) throw noExiste();
-  if (proveedorId === yo) throw new ErrorHttp(400, "No puedes seguirte a ti mismo.");
+  if (proveedorId === yo) throw new ErrorHttp(400, "No podés seguirte a vos mismo.");
   const pool = obtenerPool();
   const {
     rows: [p],

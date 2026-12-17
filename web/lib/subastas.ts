@@ -40,7 +40,7 @@ export async function avisarPujadoresCancelacion(
         avisos.map(
           (a) =>
             `⚠️ [Aviso automático de EntreLazados] La subasta «${a.lote}» en la que pujaste fue cancelada ${motivo}. ` +
-            "Tu puja ya no tiene efecto y no tienes nada que pagar."
+            "Tu puja ya no tiene efecto y no tenés nada que pagar."
         ),
       ]
     );
@@ -58,7 +58,7 @@ export async function avisarCancelacion(avisos: AvisoCancelacion[], motivo: stri
       tipo: "SubastaCancelada",
       referenciaId: a.subastaId,
       titulo: `Se canceló la subasta «${a.lote}»`,
-      mensaje: `Fue cancelada ${motivo}. Tu puja ya no tiene efecto y no tienes nada que pagar.`,
+      mensaje: `Fue cancelada ${motivo}. Tu puja ya no tiene efecto y no tenés nada que pagar.`,
       enlace: "/mercado#tab-auctions",
     })),
     urlBase
@@ -79,7 +79,7 @@ export async function avisarCancelacion(avisos: AvisoCancelacion[], motivo: stri
             titulo: "Una subasta en la que pujaste fue cancelada",
             parrafos: [
               `La subasta «${a.lote}» fue cancelada ${motivo}.`,
-              "Tu puja ya no tiene efecto y no tienes nada que pagar. Puedes buscar otros lotes en el Mercado.",
+              "Tu puja ya no tiene efecto y no tenés nada que pagar. Podés buscar otros lotes en el Mercado.",
             ],
             boton: urlBase ? { texto: "Ir al Mercado", enlace: `${urlBase}/mercado` } : null,
           })

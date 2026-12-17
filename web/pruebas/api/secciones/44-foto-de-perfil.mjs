@@ -24,7 +24,7 @@ export default async function correr(ctx) {
 
     check('Sin sesión → 401', (await subir(null, [{ datos: PNG, tipo: 'image/png', nombre: 'a.png' }])).status === 401);
     r = await subir(data.token, []);
-    check('Sin archivo → 400', r.status === 400 && /Elige una foto/.test(r.data?.message), JSON.stringify(r));
+    check('Sin archivo → 400', r.status === 400 && /Elegí una foto/.test(r.data?.message), JSON.stringify(r));
     r = await subir(data.token, [{ datos: Buffer.from('<script>alert(1)</script>'), tipo: 'image/png', nombre: 'falsa.png' }]);
     check('Texto disfrazado de PNG → 400 y no cambia nada', r.status === 400 && (await enBase()) === null, JSON.stringify(r));
 

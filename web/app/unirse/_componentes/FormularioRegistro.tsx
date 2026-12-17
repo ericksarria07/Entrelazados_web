@@ -100,13 +100,13 @@ export default function FormularioRegistro({
     const deptoId = c.deptoId.trim();
 
     const hayErrores = mostrar({
-      nombreNegocio: !nombre && "Escribe tu nombre o razón social.",
-      correo: !REGEX_EMAIL.test(email) && "Escribe un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
-      telefono: !telefono && "Escribe tu teléfono de WhatsApp.",
-      deptoId: !deptoId && "Elige tu departamento.",
+      nombreNegocio: !nombre && "Escribí tu nombre o razón social.",
+      correo: !REGEX_EMAIL.test(email) && "Escribí un correo válido con su dominio completo (ejemplo: usuario@gmail.com).",
+      telefono: !telefono && "Escribí tu teléfono de WhatsApp.",
+      deptoId: !deptoId && "Elegí tu departamento.",
       password: c.password.length < 8 && "La contraseña debe tener al menos 8 caracteres.",
-      confirmPassword: (!c.confirmPassword && "Repite la contraseña.") || (c.password !== c.confirmPassword && "Las contraseñas no coinciden."),
-      acepta: !acepta && "Para crear la cuenta, acepta los términos y la política de privacidad.",
+      confirmPassword: (!c.confirmPassword && "Repetí la contraseña.") || (c.password !== c.confirmPassword && "Las contraseñas no coinciden."),
+      acepta: !acepta && "Para crear la cuenta, aceptá los términos y la política de privacidad.",
     });
     if (hayErrores) return;
 
@@ -136,13 +136,13 @@ export default function FormularioRegistro({
       });
       const resultado = await leerJSON<{ message?: string }>(res);
       if (res.ok) {
-        await informar({ titulo: "¡Tu cuenta está creada!", texto: resultado.message || "Ya puedes iniciar sesión.", aceptar: "Ir a iniciar sesión" });
+        await informar({ titulo: "¡Tu cuenta está creada!", texto: resultado.message || "Ya podés iniciar sesión.", aceptar: "Ir a iniciar sesión" });
         router.push("/login");
       } else {
         mostrar({ general: resultado.message || "No se pudo crear la cuenta." });
       }
     } catch {
-      mostrar({ general: "No se pudo conectar al servidor. Intenta de nuevo en unos minutos." });
+      mostrar({ general: "No se pudo conectar al servidor. Intentá de nuevo en unos minutos." });
     } finally {
       setEnviando(false);
     }
@@ -161,7 +161,7 @@ export default function FormularioRegistro({
         cambiar={cambiar}
         placeholder="contacto@taller.com"
         pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
-        title="Ingresa un correo electrónico válido con su dominio completo (ejemplo: usuario@gmail.com)"
+        title="Ingresá un correo electrónico válido con su dominio completo (ejemplo: usuario@gmail.com)"
         autoComplete="email"
         required
       />
@@ -172,7 +172,7 @@ export default function FormularioRegistro({
           <i className="ti ti-map-pin" aria-hidden="true" />
           <select id="deptoId" className="form-control" value={c.deptoId} onChange={(e) => cambiar("deptoId", e.target.value)} required {...atributos("deptoId")}>
             <option value="" disabled>
-              Elige tu departamento
+              Elegí tu departamento
             </option>
             {DEPARTAMENTOS.map((d) => (
               <option key={d.nombre} value={d.nombre}>

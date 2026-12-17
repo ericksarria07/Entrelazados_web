@@ -217,7 +217,7 @@ const Favoritos = forwardRef<
             </span>
           ) : alertas && !alertas.length ? (
             <span className="nota-bloque" style={{ margin: 0 }}>
-              Todavía no tienes alertas.
+              Todavía no tenés alertas.
             </span>
           ) : (
             alertas?.map((a) => (
@@ -241,11 +241,11 @@ const Favoritos = forwardRef<
           <div className="lista-alertas" id="lista-seguidos" aria-live="polite">
             {errorSeguidos ? (
               <span className="nota-bloque" style={{ margin: 0 }}>
-                No se pudieron cargar los proveedores que sigues.
+                No se pudieron cargar los proveedores que seguís.
               </span>
             ) : seguidos && !seguidos.length ? (
               <span className="nota-bloque" style={{ margin: 0 }}>
-                Todavía no sigues a ningún proveedor.
+                Todavía no seguís a ningún proveedor.
               </span>
             ) : (
               seguidos?.map((s) => (
@@ -272,7 +272,7 @@ const Favoritos = forwardRef<
           <span style={{ color: "var(--color-terciario)" }} aria-hidden="true">{CORAZON}</span> Publicaciones guardadas
         </div>
         <p className="nota-bloque" style={{ marginBottom: 0 }}>
-          Guarda una publicación con el corazón. Si baja de precio, te avisamos.
+          Guardá una publicación con el corazón. Si baja de precio, te avisamos.
         </p>
       </div>
       <div className="listings" id="contenedor-favoritos" ref={lista}>
@@ -285,7 +285,7 @@ const Favoritos = forwardRef<
         ) : favoritos.total === 0 ? (
           <div className="vacio-oscuro">
             <KanVacio pose="saludando">
-              Todavía no guardaste publicaciones. Toca el corazón de una oferta para guardarla aquí.
+              Todavía no guardaste publicaciones. Tocá el corazón de una oferta para guardarla aquí.
             </KanVacio>
           </div>
         ) : (

@@ -556,3 +556,10 @@ html[data-tema="oscuro"] .portada-material { filter: brightness(.88); }
 /* Precio de las tarjetas del perfil público, también como etiqueta de cuero */
 body .mini-precio.etiqueta-cuero { color: #FFF5EA !important; margin-top: 6px; }
 body .mini-precio.etiqueta-cuero small { color: #EBD9CB !important; }
+
+/* Botón principal en modo oscuro: al pasar el mouse se oscurece en vez de aclararse. Con el
+   naranja claro del tema (#e08a62) la letra blanca quedaba en 2.6:1; así queda en 6:1 */
+html[data-tema="oscuro"] .btn-primary:hover:not(:disabled) {
+    background-color: #8f3f20 !important;
+    color: #fff !important;
+}

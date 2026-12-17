@@ -22,7 +22,7 @@ export default async function correr(ctx) {
     r = await ctx.reg('corta@prueba.com', 'Proveedor', { password: 'Clave12' });
     check('Contraseña de menos de 8 caracteres → 400', r.status === 400 && /al menos 8/.test(r.data.message), JSON.stringify(r.data));
     r = await ctx.reg('sinaceptar@prueba.com', 'Proveedor', { terminosVersion: undefined });
-    check('Sin aceptar los términos → 400', r.status === 400 && /acepta los términos/.test(r.data.message), JSON.stringify(r));
+    check('Sin aceptar los términos → 400', r.status === 400 && /aceptá los términos/.test(r.data.message), JSON.stringify(r));
     r = await ctx.reg('sinaceptar@prueba.com', 'Proveedor', { terminosVersion: '2020-01-01' });
     check('Aceptando una versión vieja → 409', r.status === 409, JSON.stringify(r));
     check('…y ninguna de las dos crea la cuenta', (await q(`SELECT 1 FROM usuarios WHERE correo_electronico = 'sinaceptar@prueba.com'`)).length === 0);

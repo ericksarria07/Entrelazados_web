@@ -40,7 +40,7 @@ test.describe.serial("Denunciar y bloquear", () => {
     await expect(v.getByRole("heading")).toHaveText(`Denunciar «${titulo}»`);
     // Sin motivo: el error queda junto al campo y el foco va a la primera opción
     await v.getByRole("button", { name: "Enviar denuncia" }).click();
-    await expect(v).toContainText("Elige un motivo.");
+    await expect(v).toContainText("Elegí un motivo.");
     await expect(pc.locator("#denunciaMotivo")).toBeFocused();
     await v.getByLabel("Otro motivo").check();
     await v.getByRole("button", { name: "Enviar denuncia" }).click();
@@ -88,7 +88,7 @@ test.describe.serial("Denunciar y bloquear", () => {
     await pp.goto(`/chat?contacto=${comprador.id}`);
     await pp.fill("#chat-text", "¿Sigues interesado?");
     await pp.press("#chat-text", "Enter");
-    await expect(pp.locator(".aviso.error")).toContainText("No puedes hacer esto con esta persona.");
+    await expect(pp.locator(".aviso.error")).toContainText("No podés hacer esto con esta persona.");
     await expect(pp.locator("#chat-text")).toHaveValue("¿Sigues interesado?");
 
     // Al recargar sigue bloqueada, y desde el perfil público también se ve

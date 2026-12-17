@@ -31,7 +31,7 @@ async function cargar(id: string, usuarioId: number | null): Promise<Publicacion
   } catch (e) {
     if (e instanceof ErrorHttp && e.status === 404)
       return { error: ["Publicación no disponible", "Esta publicación no existe, se borró o su proveedor ya no está activo."] };
-    return { error: ["No se pudo cargar la publicación", "Revisa tu conexión e inténtalo de nuevo."] };
+    return { error: ["No se pudo cargar la publicación", "Revisá tu conexión e intentalo de nuevo."] };
   }
 }
 
@@ -80,7 +80,7 @@ function Acciones({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion |
   if (!sesion) {
     comprar = !p.Agotada && (
       <Link className="btn-primary" href={volver}>
-        <i className="ti ti-login" aria-hidden="true" /> Inicia sesión para comprar
+        <i className="ti ti-login" aria-hidden="true" /> Iniciá sesión para comprar
       </Link>
     );
   } else if (rol === "emprendedor" && !esMia) {

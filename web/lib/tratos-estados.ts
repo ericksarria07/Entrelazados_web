@@ -44,7 +44,7 @@ export const seCompletaEl = (pedidoEn: Date | string) => new Date(new Date(pedid
 export function leerFaltaAlgo(motivo: unknown): { motivo: string } | { error: string } {
   const texto = typeof motivo === "string" ? motivo.trim().replace(/\s+/g, " ") : "";
   if (texto.length < LARGO_FALTA.minimo) return { error: `Cuéntale qué falta (al menos ${LARGO_FALTA.minimo} caracteres).` };
-  if (texto.length > LARGO_FALTA.maximo) return { error: `Escribe como máximo ${LARGO_FALTA.maximo} caracteres.` };
+  if (texto.length > LARGO_FALTA.maximo) return { error: `Escribí como máximo ${LARGO_FALTA.maximo} caracteres.` };
   return { motivo: texto };
 }
 

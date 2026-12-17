@@ -74,7 +74,7 @@ export const POST = ruta(async (req) => {
       [subastaId]
     );
     if (!s) throw new ErrorHttp(404, "La subasta no existe.");
-    if (s.proveedor_id === emprendedorId) throw new ErrorHttp(403, "No puedes pujar en tu propia subasta.");
+    if (s.proveedor_id === emprendedorId) throw new ErrorHttp(403, "No podés pujar en tu propia subasta.");
     if (s.estado === "Cancelada") throw new ErrorHttp(409, "Esta subasta fue cancelada.");
     if (s.estado !== "Activa" || new Date(s.fecha_fin) <= new Date()) throw new ErrorHttp(409, "Esta subasta ya finalizó.");
     throw new ErrorHttp(409, `Tu puja debe ser mayor al precio actual de C$${Number(s.precio_actual).toLocaleString("es-NI")}.`, {
