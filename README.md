@@ -697,6 +697,7 @@ Las 15 páginas están en React (detalle y orden en [ROADMAP](ROADMAP.md), secci
 |---|---|---|
 | `/` | Portada pública (se arma en el servidor) | 2.3 |
 | `/login`, `/unirse`, `/restablecer`, `/verificar`, `/comprobante` | Cuenta | 2.1–2.2 |
+| `/ayuda` | Preguntas frecuentes, pública y armada en el build (`app/ayuda/preguntas.ts`): empezar, comprar, vender, pagos y entregas, confianza y cuenta, con el correo de contacto al final. Enlazada en el pie de todas las páginas, en el sitemap y desde Kan en el inicio | — |
 | `/inicio`, `/perfil`, `/perfil-publico?id=` | Inicio con sesión, mi perfil (editable con *Editar perfil*) y el perfil que se comparte (los dos últimos, en el servidor) | 2.3 |
 | `/publicacion/[id]` | La página de una publicación que se comparte, sin sesión (en el servidor) | — |
 | `/admin`, `/reportes` | Panel de administración; reportes con gráficas, PDF y Excel | 2.4 |
@@ -780,7 +781,7 @@ RECORRIDO_URL=http://localhost:3000 npm run recorrido
 - **`flujos.spec.ts`, los 5 flujos clave:** el proveedor publica; dos emprendedores pujan (el segundo supera al primero); la subasta cierra y el trato se completa, se califica y se abre el comprobante; comprador y proveedor se escriben por el chat; un emprendedor edita su perfil.
 - **`sesion-atras.spec.ts`:** con el botón Atrás, una página que el navegador guardó en memoria se recarga si se cerró la sesión o entró otra cuenta, y no recarga si la sesión es la misma; `/login` restaurado manda al inicio si hay sesión y borra la contraseña si no.
 - **`paginas-error.spec.ts`:** una dirección que no existe responde 404 con el aviso en español, sin indexar, y el botón lleva a la portada.
-- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 11 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. También revisa una conversación abierta del chat, la ventana de publicar con errores y una de confirmar. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
+- **`accesibilidad.spec.ts`:** pasa [axe](https://github.com/dequelabs/axe-core) (`@axe-core/playwright` 4.14.0, reglas WCAG 2.1 A y AA) por 12 páginas, en modo claro y oscuro. Las públicas son `/`, `/login`, `/unirse`, `/ayuda`, `/restablecer`, `/perfil-publico` y la 404; con sesión, `/inicio`, `/mercado`, `/perfil`, `/dashboard` y `/chat`. También revisa una conversación abierta del chat, la ventana de publicar con errores y una de confirmar. Falla con las infracciones graves (`critical` y `serious`); las menores solo las lista.
 - **`avisos.spec.ts`:** en `/login` y `/unirse` cada error sale junto a su campo; las ventanas de confirmar se usan con el teclado (Escape cancela y el foco vuelve al botón); y si la sesión vence, `/login` lo explica.
 - **`chat.spec.ts`:** buscar a alguien por su nombre y escribirle por primera vez; una conversación larga con *Ver anteriores* sin que salte; con la pestaña oculta no se consulta ni se marca "Visto"; y el aviso al pasarse del límite, sin perder el texto.
 - **`ayudas.ts`:** crea las cuentas e inicia sesión, y lo comparten las dos.

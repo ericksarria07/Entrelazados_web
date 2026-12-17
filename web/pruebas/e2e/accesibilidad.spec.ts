@@ -56,7 +56,7 @@ test.describe.serial("Accesibilidad (axe)", () => {
   for (const tema of ["claro", "oscuro"] as const) {
     test(`páginas públicas (modo ${tema})`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem("entrelazados-tema", t), tema);
-      for (const ruta of ["/", "/login", "/unirse", "/terminos", "/privacidad", "/restablecer", `/perfil-publico?id=${cuenta.id}`, "/pagina-que-no-existe"]) {
+      for (const ruta of ["/", "/login", "/unirse", "/ayuda", "/terminos", "/privacidad", "/restablecer", `/perfil-publico?id=${cuenta.id}`, "/pagina-que-no-existe"]) {
         await page.goto(ruta);
         await revisar(page, `${ruta} (${tema})`);
       }
