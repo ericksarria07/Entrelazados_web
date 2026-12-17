@@ -27,7 +27,7 @@ export default async function correr(ctx) {
     const e3 = await crear('grupo.e3@prueba.com', 'Emprendedor', 'Taller Grupo Tres');
     const e4 = await crear('grupo.e4@prueba.com', 'Emprendedor', 'Taller Grupo Cuatro');
     const lejos = await crear('grupo.lejos@prueba.com', 'Emprendedor', 'Taller Lejano', 'León');
-    const categoria = (await q(`SELECT categoria_id FROM categorias_materiales ORDER BY categoria_id LIMIT 1`))[0].CategoriaId;
+    const categoria = (await q(`SELECT categoria_id FROM categorias_materiales ORDER BY categoria_id LIMIT 1`))[0].CategoriaID;
     const publicar = async (titulo, extra = {}) =>
         (await api('POST', '/api/ofertas', { token: prov.token, body: { titulo, precio: 50, unidad: 'pie²', categoriaId: categoria, subasta: false, ...extra } })).data.ofertaId;
     const oferta = await publicar('Cuero para compra en grupo', { escalones: [{ desde: 100, precio: 40 }], cantidadDisponible: 150 });
@@ -69,9 +69,9 @@ export default async function correr(ctx) {
     const logradas = [a, b].filter((x) => x.status === 200 && x.data.lograda);
     check('Dos que completan la meta a la vez: se logra una sola vez', logradas.length === 1, JSON.stringify([a.status, a.data?.lograda, b.status, b.data?.lograda]));
     const tratos = await q(`SELECT emprendedor_id, cantidad, precio_unitario, estado_trato FROM tratos_cerrados WHERE compra_grupo_id = $1`, [grupoId]);
-    const participantes = (await q(`SELECT count(*)::int AS n FROM compras_grupo_participantes WHERE grupo_id = $1`, [grupoId]))[0].N;
+    const participantes = (await q(`SELECT count(*)::int AS n FROM compras_grupo_participantes WHERE grupo_id = $1`, [grupoId]))[0].n;
     check('Una solicitud por participante, al precio de la meta (C$ 40) y Pendiente',
-        tratos.length === participantes && tratos.every((t) => Number(t.PrecioUnitario) === 40 && t.EstadoTrato === 'Pendiente'), JSON.stringify(tratos));
+        tratos.length === participantes && tratos.every((t) => Number(t.precio_unitario) === 40 && t.EstadoTrato === 'Pendiente'), JSON.stringify(tratos));
     const estado = (await q(`SELECT estado FROM compras_grupo WHERE grupo_id = $1`, [grupoId]))[0].Estado;
     check('El grupo queda Lograda', estado === 'Lograda', estado);
     const avisoProv = await q(`SELECT 1 FROM notificaciones WHERE usuario_id = $1 AND tipo = 'GrupoLogradoProveedor'`, [prov.id]);
