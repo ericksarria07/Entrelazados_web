@@ -16,7 +16,9 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['💬 Chatear con compradores', '¿Cómo me contactan los compradores?',
                     'Los artesanos y calzaderistas te escribirán a través del apartado de **Chat** de la plataforma. Recibirás una notificación cuando te envíen un mensaje interesándose por tus insumos.'],
                 ['📍 Radio de envíos', '¿Cómo funciona el radio de envíos?',
-                    'Cada comprador ve los kilómetros por carretera desde su ubicación hasta la tuya. Marcá tu negocio en el mapa de tu **Perfil** para que la distancia sea exacta; nadie ve el punto.']
+                    'Cada comprador ve los kilómetros por carretera desde su ubicación hasta la tuya. Marcá tu negocio en el mapa de tu **Perfil** para que la distancia sea exacta; nadie ve el punto.'],
+                ['❓ Más preguntas', '¿Dónde encuentro más ayuda?',
+                    'En la página de **Ayuda** (/ayuda, también en el pie de cada página) están las preguntas frecuentes sobre comprar, vender, pagos y entregas, verificación y tu cuenta.'],
             ]
         },
         emprendedor: {
@@ -27,7 +29,9 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                 ['🏭 Contactar proveedores', '¿Cómo me contacto con proveedores?',
                     'En el perfil de cada oferta verás la opción de iniciar un **Chat directo** dentro de EntreLazados o comunicarte al número de WhatsApp registrado por la curtiembre o proveedor.'],
                 ['📍 Insumos cerca de mí', '¿Cómo encuentro insumos cerca de mi taller?',
-                    "Usá el control deslizante de **'Radio de Cercanía'** que está en la barra superior debajo del encabezado. Mide los kilómetros desde el punto que marcaste en tu **Perfil** o, si no lo marcaste, desde la cabecera de tu departamento."]
+                    "Usá el control deslizante de **'Radio de Cercanía'** que está en la barra superior debajo del encabezado. Mide los kilómetros desde el punto que marcaste en tu **Perfil** o, si no lo marcaste, desde la cabecera de tu departamento."],
+                ['❓ Más preguntas', '¿Dónde encuentro más ayuda?',
+                    'En la página de **Ayuda** (/ayuda, también en el pie de cada página) están las preguntas frecuentes sobre comprar, vender, pagos y entregas, verificación y tu cuenta.'],
             ]
         }
     },

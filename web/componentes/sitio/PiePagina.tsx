@@ -31,7 +31,7 @@ export default function PiePagina({ enlaces = TODOS }: { enlaces?: [string, stri
             ))}
           </p>
           <p style={{ marginTop: 8 }}>
-            <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
+            <Link href="/ayuda">Ayuda</Link> | <Link href="/terminos">Términos</Link> | <Link href="/privacidad">Privacidad</Link>
           </p>
         </div>
 
