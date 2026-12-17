@@ -67,6 +67,13 @@ export const GRUPOS: Grupo[] = [
         ],
       },
       {
+        p: "¿Cómo funciona la compra en grupo?",
+        r: [
+          "Si una publicación tiene precio por cantidad (por ejemplo, «desde 100 pie²: C$ 40») y vos necesitás menos, tocá **Comprar en grupo**: ponés tu cantidad, el plazo (3 a 14 días) y a cuántos kilómetros pueden estar los talleres que se sumen. Les avisamos a los talleres cercanos y cada uno se suma con lo suyo en la pestaña *En grupo* del Mercado.",
+          "Si entre todos llegan a la cantidad, a cada uno le sale su solicitud de compra con el precio rebajado; el proveedor las acepta y cada uno acuerda su pago y su entrega. Si al cerrar el plazo no llegan, no se compra nada. Nadie ve quiénes participan: solo cuántos son y cuánto llevan.",
+        ],
+      },
+      {
         p: "¿Cómo funcionan las subastas?",
         r: [
           "Pujás por encima del precio actual. Si alguien puja en los últimos 5 minutos, el cierre se alarga 5 minutos más, así nadie gana pujando en el último segundo. Algunas subastas tienen un precio mínimo: si ninguna puja llega, cierran sin venta.",

@@ -107,6 +107,12 @@ export async function misDatos(usuarioId: number) {
               (SELECT count(*)::int FROM cotizaciones k WHERE k.pedido_id = p.pedido_id) AS "cotizacionesRecibidas"
        FROM pedidos_cotizacion p JOIN categorias_materiales c ON c.categoria_id = p.categoria_id WHERE p.emprendedor_id = $1 ORDER BY p.pedido_id`
     ),
+    comprasEnGrupo: await lista(
+      `SELECT o.titulo_material AS publicacion, x.cantidad AS "miCantidad", g.cantidad_meta AS meta, g.precio_meta AS "precioMeta",
+              g.estado, g.creador_id = $1 AS "laAbri", x.unido_en AS fecha
+       FROM compras_grupo_participantes x JOIN compras_grupo g ON g.grupo_id = x.grupo_id JOIN ofertas o ON o.oferta_id = g.oferta_id
+       WHERE x.usuario_id = $1 ORDER BY x.unido_en`
+    ),
     cotizacionesEnviadas: await lista(
       `SELECT p.titulo AS pedido, k.precio_unitario AS "precioUnitario", k.nota, k.estado, k.creada_en AS fecha, k.actualizada_en AS "actualizada"
        FROM cotizaciones k JOIN pedidos_cotizacion p ON p.pedido_id = k.pedido_id WHERE k.proveedor_id = $1 ORDER BY k.cotizacion_id`

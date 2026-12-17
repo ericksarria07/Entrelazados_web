@@ -4,6 +4,8 @@
 import { urlPublica } from "@/lib/config";
 import { enTransaccion } from "@/lib/db";
 import { avisarRebaja } from "@/lib/favoritos";
+import { cancelarGruposDeOferta } from "@/lib/grupos";
+import { enviarNotificaciones } from "@/lib/notificaciones";
 import { MAX_FOTOS, borrarFotos, guardarFotos, leerArchivos, revisarArchivos, validarFotos } from "@/lib/fotos";
 import { ErrorHttp, json, leerFormulario, ruta } from "@/lib/http";
 import { leerDisponible } from "@/lib/compras-reglas";
@@ -128,7 +130,10 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
         "UPDATE subastas SET titulo_lote = $1, categoria_id = $2 WHERE oferta_id = $3 AND estado = 'Activa' AND fecha_fin > now()",
         [`Lote Subasta: ${datos.titulo}`, datos.categoriaId, ofertaId]
       );
+      // Compras en grupo que apuntaban a un precio por cantidad que ya no está (o cambió): se cancelan
+      const avisosGrupos = await cancelarGruposDeOferta(c, ofertaId, "el proveedor cambió el precio por cantidad", escalones);
       return {
+        avisosGrupos,
         borradas,
         antiguasQuedan,
         subastaActualizada: (subasta.rowCount ?? 0) > 0,
@@ -144,6 +149,10 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
   await borrarFotos(resultado.borradas.map((f) => f.foto_url));
   const fotosFinales = (await urlsDeFotos([ofertaId])).get(ofertaId) || resultado.antiguasQuedan;
   if (resultado.subastaActualizada) aTodos("subastas:cambio", { motivo: "editada" });
+  if (resultado.avisosGrupos.length) {
+    await enviarNotificaciones(resultado.avisosGrupos, urlPublica(req));
+    aTodos("grupos:cambio", { ofertaId });
+  }
   // Si bajó de precio, se avisa a quienes la guardaron en favoritos (después de responder)
   avisarRebaja(
     { ofertaId, proveedorId: resultado.proveedorId, titulo: datos.titulo, precioAnterior: resultado.precioAnterior, precioNuevo: datos.precio },

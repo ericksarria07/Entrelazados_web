@@ -69,6 +69,8 @@ tags:
     description: Proveedores por departamento para el mapa del Mercado (rutas/mapa.js)
   - name: Asistente de IA
     description: Gemini ayuda a redactar una publicación y a ponerle precio (rutas/ia.js). Solo proveedores, 30 consultas por hora.
+  - name: Compra en grupo
+    description: Talleres cercanos juntan sus cantidades para llegar al precio por cantidad de una publicación (lib/grupos.ts). Solo emprendedores.
   - name: Calculadora de materiales
     description: Cuánto material hace falta para un pedido (tabla fija de consumos, lib/calculadora-reglas.ts) y las publicaciones del mercado para cada material (lib/calculadora.ts).
   - name: Reportes
@@ -2141,6 +2143,234 @@ paths:
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "503": { description: El asistente de IA no está disponible }
 
+  /api/grupos:
+    get:
+      tags: [Compra en grupo]
+      summary: Compras en grupo abiertas cerca de mí
+      description: Las abiertas a las que me puedo sumar (estoy dentro de su radio, medido por carretera desde quien la abrió) y aquellas en las que ya estoy. Nunca dice quiénes participan.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: oferta, in: query, schema: { type: integer }, description: Solo las de esa publicación }
+      responses:
+        "200":
+          description: Grupos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    grupoId: { type: integer }
+                    ofertaId: { type: integer }
+                    titulo: { type: string }
+                    unidad: { type: string }
+                    proveedor: { type: string }
+                    proveedorId: { type: integer }
+                    precioNormal: { type: number }
+                    precioMeta: { type: number }
+                    meta: { type: number }
+                    radioKm: { type: integer }
+                    venceEn: { type: string, format: date-time }
+                    cierre: { type: string, example: "cierra en 2 d 5 h" }
+                    estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                    talleres: { type: integer }
+                    lleva: { type: number }
+                    falta: { type: number }
+                    porcentaje: { type: integer }
+                    logrado: { type: boolean }
+                    miCantidad: { type: [number, "null"] }
+                    soyCreador: { type: boolean }
+                    km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+    post:
+      tags: [Compra en grupo]
+      summary: Abrir una compra en grupo
+      description: |
+        Sobre una publicación con precio por cantidad. La meta y el precio salen del escalón elegido
+        (por defecto, el más grande). Quien la abre pone su propia cantidad, que tiene que ser menor que
+        la meta. Se avisa por la campana a los emprendedores dentro del radio (como mucho 50).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ofertaId, cantidad]
+              properties:
+                ofertaId: { type: integer }
+                escalon: { type: number, description: El «desde» del escalón al que se apunta }
+                cantidad: { type: number }
+                dias: { type: integer, minimum: 3, maximum: 14, default: 7 }
+                radioKm: { type: integer, minimum: 10, maximum: 100, default: 30 }
+      responses:
+        "201":
+          description: Abierta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grupoId: { type: integer }
+                  avisados: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: "Agotada, proveedor no disponible o ya abriste una de esta publicación" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/grupos/mios:
+    get:
+      tags: [Compra en grupo]
+      summary: Mis compras en grupo
+      description: Abiertas y las cerradas en los últimos 60 días.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Grupos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    grupoId: { type: integer }
+                    ofertaId: { type: integer }
+                    titulo: { type: string }
+                    unidad: { type: string }
+                    proveedor: { type: string }
+                    proveedorId: { type: integer }
+                    precioNormal: { type: number }
+                    precioMeta: { type: number }
+                    meta: { type: number }
+                    radioKm: { type: integer }
+                    venceEn: { type: string, format: date-time }
+                    cierre: { type: string, example: "cierra en 2 d 5 h" }
+                    estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                    talleres: { type: integer }
+                    lleva: { type: number }
+                    falta: { type: number }
+                    porcentaje: { type: integer }
+                    logrado: { type: boolean }
+                    miCantidad: { type: [number, "null"] }
+                    soyCreador: { type: boolean }
+                    km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+
+  /api/grupos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Compra en grupo]
+      summary: Cómo va una compra en grupo
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: El grupo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grupoId: { type: integer }
+                  ofertaId: { type: integer }
+                  titulo: { type: string }
+                  unidad: { type: string }
+                  proveedor: { type: string }
+                  proveedorId: { type: integer }
+                  precioNormal: { type: number }
+                  precioMeta: { type: number }
+                  meta: { type: number }
+                  radioKm: { type: integer }
+                  venceEn: { type: string, format: date-time }
+                  cierre: { type: string, example: "cierra en 2 d 5 h" }
+                  estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                  talleres: { type: integer }
+                  lleva: { type: number }
+                  falta: { type: number }
+                  porcentaje: { type: integer }
+                  logrado: { type: boolean }
+                  miCantidad: { type: [number, "null"] }
+                  soyCreador: { type: boolean }
+                  km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Compra en grupo]
+      summary: Cancelar mi compra en grupo
+      description: Solo quien la abrió y mientras siga abierta. Se avisa a los demás; no se compra nada.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Cancelada }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya cerró }
+
+  /api/grupos/{id}/participacion:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Compra en grupo]
+      summary: Sumarme a una compra en grupo
+      description: |
+        Hay que estar dentro del radio (por carretera desde quien la abrió). La suma no puede pasar de
+        la cantidad disponible. Si con esta cantidad se llega a la meta, el grupo queda «Lograda» y se crea
+        una solicitud de compra por participante, al precio de la meta (`lograda: true`).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number }
+      responses:
+        "200": { description: "El grupo actualizado, con `lograda`" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: "Fuera del radio, propia publicación o bloqueo" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: "Ya cerró, agotada o pasa de lo disponible" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    patch:
+      tags: [Compra en grupo]
+      summary: Cambiar mi cantidad
+      description: Igual que sumarse; si con el cambio se llega a la meta, se logra.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number }
+      responses:
+        "200": { description: "El grupo actualizado, con `lograda`" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "409": { description: Ya cerró o pasa de lo disponible }
+    delete:
+      tags: [Compra en grupo]
+      summary: Salir de una compra en grupo
+      description: Quien la abrió no sale, la cancela.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Saliste }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No estás en el grupo o no existe }
+        "409": { description: Ya cerró o la abriste vos }
+
   /api/calculadora:
     post:
       tags: [Calculadora de materiales]
@@ -2205,6 +2435,12 @@ paths:
                               precioUnitario: { type: number }
                               porVolumen: { type: boolean }
                               subtotal: { type: [number, "null"] }
+                              escalonSiguiente:
+                                type: [object, "null"]
+                                description: El próximo precio por cantidad que no se alcanza solo (se puede llegar con una compra en grupo)
+                                properties:
+                                  desde: { type: number }
+                                  precio: { type: number }
                   totalEstimado: { type: number }
                   sinPrecio: { type: array, items: { type: string } }
                   conDistancia: { type: boolean }

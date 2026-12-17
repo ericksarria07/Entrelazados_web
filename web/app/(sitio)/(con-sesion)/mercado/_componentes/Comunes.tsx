@@ -58,6 +58,7 @@ export function TarjetaOferta({
   ocupada,
   alFavorito,
   alComprar,
+  alGrupo,
   alEditar,
   alEliminar,
   alAgotada,
@@ -69,6 +70,7 @@ export function TarjetaOferta({
   ocupada: boolean;
   alFavorito: (id: number) => void;
   alComprar: (o: Oferta) => void;
+  alGrupo?: (o: Oferta) => void;
   alEditar: (o: Oferta) => void;
   alEliminar: (id: number) => void;
   alAgotada: (o: Oferta) => void;
@@ -175,6 +177,12 @@ export function TarjetaOferta({
               <i className="ti ti-shopping-cart" aria-hidden="true" /> Solicitar compra
             </button>
           ))}
+        {/* Comprar en grupo: solo si tiene precio por cantidad y se puede comprar directo */}
+        {miRol === "emprendedor" && !esDueno && alGrupo && !oferta.Agotada && !oferta.ConPujas && (oferta.EscalonesPrecio ?? []).length > 0 && (
+          <button type="button" className="btn-sm" data-grupo-oferta={id} onClick={() => alGrupo(oferta)}>
+            <i className="ti ti-users-group" aria-hidden="true" /> Comprar en grupo
+          </button>
+        )}
         {/* "Contactar Proveedor" abre el chat con quien publicó (no con uno mismo) */}
         {esDueno ? (
           <span style={{ fontSize: 12, color: "var(--text-muted)" }}>

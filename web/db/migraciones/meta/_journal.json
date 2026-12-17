@@ -169,6 +169,13 @@
       "when": 1797185002623,
       "tag": "0023_confirmar_completado",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797539288893,
+      "tag": "0024_compras_grupo",
+      "breakpoints": true
     }
   ]
 }

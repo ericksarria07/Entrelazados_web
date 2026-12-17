@@ -30,6 +30,8 @@ export type Opcion = {
   precioUnitario: number;
   porVolumen: boolean;
   subtotal: number | null;
+  // El próximo precio por cantidad que no se alcanza solo: con otros talleres se puede llegar (compra en grupo)
+  escalonSiguiente: { desde: number; precio: number } | null;
 };
 export type Resultado = Necesidad & { opciones: Opcion[] };
 
@@ -71,7 +73,8 @@ export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: numbe
         const base = Number(r.precio);
         const factor = factorDeUnidad(n.unidad, r.unidad_medida);
         const cantidad = factor === null ? null : cantidadEnOferta(n.cantidad, factor);
-        const { precio, escalon } = cantidad === null ? { precio: base, escalon: null } : precioPorCantidad(base, escalonesGuardados(r.escalones_precio), cantidad);
+        const escalones = escalonesGuardados(r.escalones_precio);
+        const { precio, escalon } = cantidad === null ? { precio: base, escalon: null } : precioPorCantidad(base, escalones, cantidad);
         return {
           ofertaId: r.oferta_id,
           titulo: r.titulo_material,
@@ -84,6 +87,7 @@ export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: numbe
           precioUnitario: precio,
           porVolumen: escalon !== null,
           subtotal: cantidad === null ? null : Math.round(precio * cantidad * 100) / 100,
+          escalonSiguiente: cantidad === null ? null : (escalones.find((e) => e.desde > cantidad && e.precio < precio) ?? null),
         };
       })
       // Primero las que se pueden sumar al total; después, las más cercanas (o las más baratas)

@@ -23,6 +23,7 @@ type Opcion = {
   precioUnitario: number;
   porVolumen: boolean;
   subtotal: number | null;
+  escalonSiguiente: { desde: number; precio: number } | null;
 };
 type Resultado = {
   materiales: { material: string; nombre: string; unidad: string; cantidad: number; opciones: Opcion[] }[];
@@ -284,6 +285,12 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
                             {emprendedor && o.cantidad !== null && (
                               <Link className="btn-sm calc-comprar" href={`/mercado?oferta=${o.ofertaId}&comprar=1&cantidad=${o.cantidad}`}>
                                 Solicitar compra
+                              </Link>
+                            )}
+                            {emprendedor && o.escalonSiguiente && (
+                              <Link className="calc-grupo" href={`/mercado?oferta=${o.ofertaId}&grupo=1`}>
+                                <i className="ti ti-users-group" aria-hidden="true" /> Con otros talleres llegan a {numero(o.escalonSiguiente.desde)} y pagan{" "}
+                                {dinero(o.escalonSiguiente.precio)} c/u: comprar en grupo
                               </Link>
                             )}
                             {!usuario && (

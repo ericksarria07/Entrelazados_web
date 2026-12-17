@@ -307,6 +307,8 @@ export const tratosCerrados = pgTable(
     // confirma o avisa que falta algo; si no responde en 7 días, la corrida de cada hora lo completa
     completadoPor: integer().references(() => usuarios.usuarioId, { onDelete: "set null" }),
     completadoPedidoEn: fecha(),
+    // Solicitud que nació de una compra en grupo lograda (lib/grupos.ts): una por participante
+    compraGrupoId: integer().references(() => comprasGrupo.grupoId, { onDelete: "set null" }),
     estadoTrato: varchar({ length: 20 }).default("Completado"),
     fechaCierre: fecha().defaultNow(),
   },
@@ -486,6 +488,58 @@ export const cotizaciones = pgTable(
     index("idx_cotizaciones_proveedor").on(t.proveedorId),
     check("cotizaciones_estado_check", sql`${t.estado} IN ('Enviada', 'Elegida', 'NoElegida')`),
     check("cotizaciones_precio_check", sql`${t.precioUnitario} > 0`),
+  ]
+);
+
+// Compra en grupo (lib/grupos.ts): talleres cercanos juntan sus cantidades para llegar al precio por
+// volumen de una publicación. Al llegar a la meta se crea una solicitud de compra por participante;
+// si vence sin llegar, se cierra sin compra. Los participantes solo ven cuántos son y cuánto llevan.
+export const comprasGrupo = pgTable(
+  "compras_grupo",
+  {
+    grupoId: id(),
+    ofertaId: integer()
+      .notNull()
+      .references(() => ofertas.ofertaId, { onDelete: "cascade" }),
+    creadorId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    // El escalón de la publicación al que se apunta: desde cuánto y a qué precio por unidad
+    cantidadMeta: numeric({ precision: 10, scale: 2 }).notNull(),
+    precioMeta: dinero().notNull(),
+    radioKm: integer().notNull().default(30),
+    venceEn: fecha().notNull(),
+    estado: varchar({ length: 12 }).notNull().default("Abierta"),
+    creadoEn: fecha().notNull().defaultNow(),
+    cerradoEn: fecha(),
+  },
+  (t) => [
+    index("idx_compras_grupo_estado").on(t.estado, t.venceEn),
+    index("idx_compras_grupo_oferta").on(t.ofertaId),
+    // Un mismo taller no abre dos grupos a la vez sobre la misma publicación
+    uniqueIndex("uq_compras_grupo_abierta").on(t.ofertaId, t.creadorId).where(sql`${t.estado} = 'Abierta'`),
+    check("compras_grupo_estado_check", sql`${t.estado} IN ('Abierta', 'Lograda', 'Vencida', 'Cancelada')`),
+    check("compras_grupo_radio_check", sql`${t.radioKm} BETWEEN 10 AND 100`),
+    check("compras_grupo_meta_check", sql`${t.cantidadMeta} > 0 AND ${t.precioMeta} > 0`),
+  ]
+);
+
+export const comprasGrupoParticipantes = pgTable(
+  "compras_grupo_participantes",
+  {
+    grupoId: integer()
+      .notNull()
+      .references(() => comprasGrupo.grupoId, { onDelete: "cascade" }),
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    cantidad: numeric({ precision: 10, scale: 2 }).notNull(),
+    unidoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.grupoId, t.usuarioId] }),
+    index("idx_compras_grupo_participantes_usuario").on(t.usuarioId),
+    check("compras_grupo_participantes_cantidad_check", sql`${t.cantidad} > 0`),
   ]
 );
 
