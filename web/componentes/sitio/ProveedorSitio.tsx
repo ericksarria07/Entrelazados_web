@@ -33,7 +33,7 @@ const ContextoSitio = createContext<Sitio>({
   actualizarNoLeidos: () => {},
 });
 
-const EVENTOS = ["puja:nueva", "subastas:cambio", "chat:mensaje", "notificacion:nueva"];
+const EVENTOS = ["puja:nueva", "subastas:cambio", "chat:mensaje", "notificacion:nueva", "grupos:cambio"];
 const INTERVALO_NO_LEIDOS_MS = 30000;
 
 const avisar = (nombre: string, detalle: unknown) =>

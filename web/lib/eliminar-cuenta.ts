@@ -2,7 +2,7 @@
 // ELIMINAR MI CUENTA (DELETE /api/cuenta)
 //
 // Se borra lo que es solo de la persona: perfil, datos del negocio, publicaciones con sus
-// fotos, favoritos, alertas, proveedores que seguía, pedidos de cotización y cotizaciones, y avisos. Lo que también es de otras personas (tratos, mensajes,
+// fotos, favoritos, alertas, proveedores que seguía, pedidos de cotización y cotizaciones, compras en grupo, y avisos. Lo que también es de otras personas (tratos, mensajes,
 // calificaciones y pujas de subastas cerradas) se conserva, y la fila de usuarios queda sin
 // datos personales: se ve como «Cuenta eliminada». El correo queda libre para registrarse otra vez.
 // Las denuncias pendientes esperan a que se revisen (al cerrarlas se vacía su copia): si no, bastaría
@@ -18,7 +18,9 @@ import { enTransaccion, obtenerPool } from "@/lib/db";
 import { clavePunto } from "@/lib/distancias-reglas";
 import { borrarFotosChat } from "@/lib/fotos-chat";
 import { borrarFotos } from "@/lib/fotos";
+import { cancelarGruposDeCuenta } from "@/lib/grupos";
 import { ErrorHttp } from "@/lib/http";
+import { enviarNotificaciones } from "@/lib/notificaciones";
 import { NOMBRE_ELIMINADA, correoEliminado } from "@/lib/legal";
 import { limite } from "@/lib/limites";
 import { esRolAdmin, type Usuario } from "@/lib/sesion";
@@ -112,6 +114,8 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     // Pujas que ya iban perdiendo en subastas abiertas; las de subastas cerradas se conservan
     await c.query("DELETE FROM pujas WHERE emprendedor_id = $1 AND subasta_id = ANY($2)", [yo, activas.map((s) => s.subasta_id)]);
     await c.query("DELETE FROM subastas s WHERE proveedor_id = $1 AND NOT EXISTS (SELECT 1 FROM pujas p WHERE p.subasta_id = s.subasta_id)", [yo]);
+    // Compras en grupo: antes de borrar sus publicaciones (la cascada las borraría sin avisar)
+    const avisosGrupos = await cancelarGruposDeCuenta(c, yo);
     await c.query("DELETE FROM ofertas WHERE proveedor_id = $1", [yo]); // fotos y favoritos, en cascada
     const documentos = await documentosDe(c, yo);
     for (const tabla of ["favoritos", "alertas_busqueda", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
@@ -154,6 +158,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
       documentos,
       fotos: [...fotos.map((f) => f.foto_url), ...ofertas.flatMap((o) => leerFotosAntiguas(o.fotos)), ...(perfil?.foto_perfil_url ? [perfil.foto_perfil_url] : [])],
       habiaSubastas: activas.length > 0,
+      avisosGrupos,
     };
   });
 
@@ -162,5 +167,9 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
   await borrarDocumentos(r.documentos);
   await revocarTiempoReal(yo);
   if (r.habiaSubastas) aTodos("subastas:cambio", { motivo: "cuenta-eliminada" });
+  if (r.avisosGrupos.length) {
+    await enviarNotificaciones(r.avisosGrupos);
+    aTodos("grupos:cambio", { motivo: "cuenta-eliminada" });
+  }
   return r.correo;
 }

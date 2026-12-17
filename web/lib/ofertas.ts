@@ -8,7 +8,9 @@ import type { PoolClient } from "pg";
 import { type Autor, registrar } from "@/lib/bitacora";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { borrarFotos } from "@/lib/fotos";
+import { cancelarGruposDeOferta } from "@/lib/grupos";
 import { ErrorHttp } from "@/lib/http";
+import { type AvisoNotificacion, enviarNotificaciones } from "@/lib/notificaciones";
 import { type AvisoCancelacion, avisarCancelacion, avisarPujadoresCancelacion } from "@/lib/subastas";
 import { aTodos } from "@/lib/tiempo-real";
 import { enteroPositivo } from "@/lib/utilidades";
@@ -110,7 +112,7 @@ export async function eliminarOferta(
       `SELECT oferta_id, proveedor_id, titulo_material FROM ofertas WHERE oferta_id = $1 ${soloDelProveedor ? "AND proveedor_id = $2" : ""} FOR UPDATE`,
       soloDelProveedor ? [ofertaId, proveedorId] : [ofertaId]
     );
-    if (!oferta) return { ...noBorrada(), urlsFotos: [] as string[], avisos: [] as AvisoCancelacion[] };
+    if (!oferta) return { ...noBorrada(), urlsFotos: [] as string[], avisos: [] as AvisoCancelacion[], avisosGrupos: [] as AvisoNotificacion[] };
 
     // FOR UPDATE: una puja que llegue mientras tanto espera y luego ve la subasta cancelada
     const { rows: abiertas } = await c.query<{ subasta_id: number; pujas: number }>(
@@ -121,7 +123,7 @@ export async function eliminarOferta(
       [ofertaId]
     );
     const pujas = abiertas.reduce((total, s) => total + s.pujas, 0);
-    if (soloDelProveedor && pujas > 0) return { ...noBorrada(pujas), urlsFotos: [] as string[], avisos: [] as AvisoCancelacion[] };
+    if (soloDelProveedor && pujas > 0) return { ...noBorrada(pujas), urlsFotos: [] as string[], avisos: [] as AvisoCancelacion[], avisosGrupos: [] as AvisoNotificacion[] };
 
     let avisos: AvisoCancelacion[] = [];
     if (abiertas.length > 0) {
@@ -136,6 +138,8 @@ export async function eliminarOferta(
     }
 
     const { rows: filasFotos } = await c.query<{ foto_url: string }>("SELECT foto_url FROM fotos_ofertas WHERE oferta_id = $1", [ofertaId]);
+    // Las compras en grupo se borrarían en cascada sin avisar: primero se cancelan y se arma el aviso
+    const avisosGrupos = await cancelarGruposDeOferta(c, ofertaId, "la publicación se borró");
     // Las fotos_ofertas se borran en cascada; las subastas conservan su historial (oferta_id = NULL)
     await c.query("DELETE FROM ofertas WHERE oferta_id = $1", [ofertaId]);
     // Retirada por un administrador: queda en la bitácora
@@ -155,14 +159,19 @@ export async function eliminarOferta(
       pujadoresAvisados: new Set(avisos.map((a) => a.emprendedorId)).size,
       urlsFotos: filasFotos.map((f) => f.foto_url),
       avisos,
+      avisosGrupos,
     };
   });
 
-  const { urlsFotos, avisos, ...respuesta } = resultado;
+  const { urlsFotos, avisos, avisosGrupos, ...respuesta } = resultado;
   if (!respuesta.borrada) return respuesta;
   // Después del COMMIT: borrar los archivos y avisar
   await borrarFotos(urlsFotos);
   if (respuesta.subastasCanceladas > 0) aTodos("subastas:cambio", { motivo: "cancelada" });
   await avisarCancelacion(avisos, MOTIVO_MODERACION, urlBase);
+  if (avisosGrupos.length) {
+    await enviarNotificaciones(avisosGrupos, urlBase);
+    aTodos("grupos:cambio", { ofertaId });
+  }
   return respuesta;
 }

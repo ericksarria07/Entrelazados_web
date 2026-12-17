@@ -13,6 +13,7 @@ import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
 import { limpiarBitacoraVieja } from "@/lib/bitacora";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { cerrarPedidosVencidos } from "@/lib/cotizaciones";
+import { cerrarGruposVencidos } from "@/lib/grupos";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
 import { avisarErroresNuevos, limpiarErroresViejos } from "@/lib/errores";
 import { limpiarRutasViejas } from "@/lib/distancias";
@@ -29,6 +30,7 @@ export const GET = ruta(async (req) => {
   }
   const cerradas = await cerrarVencidas(urlPublica(req));
   const pedidosCerrados = await cerrarPedidosVencidos(urlPublica(req));
+  const gruposCerrados = await cerrarGruposVencidos(urlPublica(req));
   const suspensionesLevantadas = await levantarSuspensionesVencidas(urlPublica(req));
   const limitesBorrados = await limpiarLimitesVencidos();
   const rutasBorradas = await limpiarRutasViejas();
@@ -39,5 +41,5 @@ export const GET = ruta(async (req) => {
   const documentosBorrados = await limpiarDocumentosViejos();
   const bitacoraBorrada = await limpiarBitacoraVieja();
   const tratosCompletados = await completarTratosSinRespuesta(urlPublica(req));
-  return json({ tratosCompletados, bitacoraBorrada, pedidosCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  return json({ tratosCompletados, bitacoraBorrada, pedidosCerrados, gruposCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

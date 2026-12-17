@@ -154,3 +154,12 @@
     font-size: 14px;
     color: var(--color-terciario);
 }
+
+/* Aviso de compra en grupo abierta */
+.pagina :global(.publicacion-grupo) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 10px 0; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px dashed #B9814F; background: rgba(227, 179, 65, .1); font-size: 14px;
+}
+.pagina :global(.publicacion-grupo a) { font-weight: 700; color: var(--color-principal); }
+:global(html[data-tema="oscuro"]) .pagina :global(.publicacion-grupo a) { color: #EBA574; }

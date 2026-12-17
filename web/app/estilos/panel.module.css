@@ -1209,3 +1209,12 @@
     background-color: #150d09;
     background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/volcanes.webp');
 }
+
+/* Mis compras en grupo (MisGrupos.tsx) */
+.pagina :global(.lista-grupos) { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pagina :global(.lista-grupos li) { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px dashed var(--borde, #e6d6c6); }
+.pagina :global(.lista-grupos li:last-child) { border-bottom: 0; }
+.pagina :global(.lista-grupos a) { font-weight: 700; color: var(--color-principal); }
+.pagina :global(.lista-grupos span) { font-size: 14px; color: var(--texto-2, #6b5547); }
+:global(html[data-tema="oscuro"]) .pagina :global(.lista-grupos a) { color: #EBA574; }
+:global(html[data-tema="oscuro"]) .pagina :global(.lista-grupos span) { color: #c9ae98; }

@@ -20,6 +20,8 @@ import Pedidos from "./Pedidos";
 import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
 import ModalCompra from "./ModalCompra";
+import ModalGrupo from "./ModalGrupo";
+import Grupos from "./Grupos";
 import ModalOferta from "./ModalOferta";
 import ModalEditarSubasta from "./ModalEditarSubasta";
 import ModalSubasta from "./ModalSubasta";
@@ -38,12 +40,14 @@ const PESTANAS: [Pestana, string, string][] = [
   ["map", "ti-map-2", "Mapa de Proveedores"],
   ["favorites", "ti-heart", "Favoritos y Alertas"],
   ["pedidos", "ti-clipboard-list", "Pedidos"],
+  ["grupos", "ti-users-group", "En grupo"],
 ];
 const DE_ANCLA: Record<string, Pestana> = {
   "#tab-auctions": "auctions",
   "#tab-favorites": "favorites",
   "#tab-map": "map",
   "#tab-pedidos": "pedidos",
+  "#tab-grupos": "grupos",
 };
 
 export default function Mercado() {
@@ -54,10 +58,14 @@ export default function Mercado() {
   const puedePublicar = miRol === "proveedor" || esAdmin;
   const params = useSearchParams();
   const comprarAlCargar = useRef(params.get("comprar") === "1");
+  // ?oferta=ID&grupo=1 (desde la calculadora de materiales): abre «Comprar en grupo» una sola vez
+  const grupoAlCargar = useRef(params.get("grupo") === "1");
   // ?cantidad=N (Volver a pedir, desde el dashboard): la ventana de compra abre con esa cantidad
   const [cantidadAlCargar, setCantidadAlCargar] = useState(() => leerCantidad(params.get("cantidad")));
   // Publicación cuya ventana de compra está abierta
   const [comprando, setComprando] = useState<Oferta | null>(null);
+  const [agrupando, setAgrupando] = useState<Oferta | null>(null);
+  const [versionGrupos, setVersionGrupos] = useState(0);
   const categorias = useCategorias();
 
   // ---------------------------------------------------------------- FILTROS
@@ -203,6 +211,11 @@ export default function Mercado() {
           const o = d.datos[0];
           if (o && miRol === "emprendedor" && Number(o.ProveedorID) !== miId && !o.ConPujas && !o.Agotada && !o.SolicitudAbierta) setComprando(o);
         }
+        if (grupoAlCargar.current && filtroFijo?.tipo === "oferta") {
+          grupoAlCargar.current = false;
+          const o = d.datos[0];
+          if (o && miRol === "emprendedor" && Number(o.ProveedorID) !== miId && !o.ConPujas && !o.Agotada && (o.EscalonesPrecio ?? []).length) setAgrupando(o);
+        }
         setConocidas((c) => [...c.filter((o) => !d.datos.some((x) => x.OfertaID === o.OfertaID)), ...d.datos]);
         if (desplazarOfertas.current) tabOfertas.current?.scrollIntoView({ behavior: "smooth" });
         desplazarOfertas.current = false;
@@ -263,7 +276,7 @@ export default function Mercado() {
     setFiltroFijo(null);
     // Se quita ?oferta= o ?proveedor= de la dirección para que al recargar se vean todas
     const url = new URL(window.location.href);
-    ["oferta", "proveedor", "nombre", "comprar", "cantidad"].forEach((p) => url.searchParams.delete(p));
+    ["oferta", "proveedor", "nombre", "comprar", "cantidad", "grupo"].forEach((p) => url.searchParams.delete(p));
     history.replaceState(null, "", url.pathname + url.search + url.hash);
     setPaginaOfertas(1);
   }
@@ -456,6 +469,7 @@ export default function Mercado() {
         desplazarSubastas.current = true;
         cambiarPestana("auctions");
       }}
+      alGrupo={setAgrupando}
       alEditar={(x) =>
         setModalOferta({
           abierto: true,
@@ -511,7 +525,7 @@ export default function Mercado() {
       <span id="contenido-principal" tabIndex={-1} />
       <main id="app">
         <div className="tab-bar" role="tablist" aria-label="Secciones del mercado">
-          {PESTANAS.map(([id, icono, nombre]) => (
+          {PESTANAS.filter(([id]) => id !== "grupos" || miRol === "emprendedor").map(([id, icono, nombre]) => (
             <button
               key={id}
               className={`tab${pestana === id ? " active" : ""}`}
@@ -898,8 +912,20 @@ export default function Mercado() {
         />
 
         <Pedidos visible={pestana === "pedidos"} categorias={categorias ?? []} miRol={esAdmin ? "administrador" : miRol} />
+        {miRol === "emprendedor" && <Grupos visible={pestana === "grupos"} version={versionGrupos} />}
       </main>
 
+      {agrupando && (
+        <ModalGrupo
+          oferta={agrupando}
+          alCerrar={() => setAgrupando(null)}
+          alAbrir={() => {
+            setAgrupando(null);
+            setVersionGrupos((v) => v + 1);
+            cambiarPestana("grupos");
+          }}
+        />
+      )}
       {comprando && (
         <ModalCompra
           oferta={comprando}

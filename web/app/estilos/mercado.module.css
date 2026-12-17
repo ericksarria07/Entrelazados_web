@@ -1514,3 +1514,45 @@
     background-color: #150d09;
     background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/patron.webp');
 }
+
+/* ==========================================================================
+   Compra en grupo: pestaña «En grupo» (Grupos.tsx) y ventana para abrir uno (ModalGrupo.tsx)
+   ========================================================================== */
+.pagina :global(.grupos-cabeza) { max-width: 760px; margin-bottom: 16px; }
+.pagina :global(.grupos-cabeza h2) { font-family: var(--fuente-principal); font-size: 1.35rem; color: var(--color-secundario); }
+.pagina :global(.grupos-cabeza p) { margin-top: 4px; color: var(--text-muted); line-height: 1.5; }
+.pagina :global(.grupos-vacio) { padding: 24px 0; color: var(--text-muted); }
+.pagina :global(.grupos-lista) { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.pagina :global(.grupo-card) {
+    position: relative;
+    padding: 18px 18px 16px;
+    border-radius: 14px;
+    background: #fffaf3;
+    border: 1px solid #e6d6c6;
+    box-shadow: 0 4px 14px rgba(61, 23, 10, .06);
+}
+.pagina :global(.grupo-arriba) { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pagina :global(.grupo-titulo) { font-weight: 700; color: var(--color-principal); }
+.pagina :global(.grupo-sub) { display: block; margin-top: 2px; font-size: 13px; color: var(--text-muted); }
+.pagina :global(.grupo-arriba .etiqueta-cuero s) { opacity: .7; font-weight: 400; margin-left: 4px; }
+/* La meta: una costura que se rellena de hilo a medida que se suman */
+.pagina :global(.grupo-barra) {
+    height: 12px;
+    margin: 14px 0 8px;
+    border-radius: 999px;
+    background: rgba(125, 56, 27, .08);
+    border: 1.5px dashed #B9814F;
+    overflow: hidden;
+}
+.pagina :global(.grupo-barra span) { display: block; height: 100%; background: #E3B341; border-radius: 999px; transition: width .4s ease; }
+.pagina :global(.grupo-avance) { font-size: 14px; }
+.pagina :global(.grupo-acciones) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.pagina :global(.grupo-acciones label) { width: 100%; font-size: 13px; font-weight: 700; }
+.pagina :global(.grupo-acciones .form-input) { width: 120px; }
+.pagina :global(.grupo-fila) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+:global(html[data-tema="oscuro"]) .pagina :global(.grupo-card) { background: #23160f; border-color: #4b3123; }
+:global(html[data-tema="oscuro"]) .pagina :global(.grupo-titulo) { color: #EBA574; }
+:global(html[data-tema="oscuro"]) .pagina :global(.grupos-cabeza h2) { color: #f4e7da; }
+:global(html[data-tema="oscuro"]) .pagina :global(.grupo-barra) { background: rgba(255, 245, 234, .06); border-color: rgba(227, 179, 65, .5); }
+@media (prefers-reduced-motion: reduce) { .pagina :global(.grupo-barra span) { transition: none; } }
+@media (max-width: 520px) { .pagina :global(.grupo-fila) { grid-template-columns: 1fr; } .pagina :global(.grupos-lista) { grid-template-columns: 1fr; } }

@@ -109,6 +109,15 @@ Un taller elige qué va a fabricar (botas, botines, zapato formal, sandalias, te
 - **Acciones:** *Solicitar compra* abre el Mercado con la ventana de compra y la cantidad calculada. *Pedí una cotización* abre el pedido ya lleno (`/mercado?pedir=1&titulo=…&cantidad=…&unidad=…#tab-pedidos`).
 - Se llega desde el inicio y el Mercado del emprendedor, desde Kan y desde `/ayuda`. Está en el sitemap.
 
+#### Compra en grupo
+Talleres cercanos juntan sus cantidades para llegar al **precio por cantidad** de una publicación (`lib/grupos.ts`, reglas en `lib/grupos-reglas.ts`, migración 0024).
+- **Abrir:** en la tarjeta de una publicación con precio por cantidad, *Comprar en grupo* (o desde la calculadora, cuando la cantidad queda debajo de un escalón). Quien la abre elige el escalón (la meta y el precio), su propia cantidad (menor que la meta), el plazo (3 a 14 días) y el radio (10 a 100 km). Se avisa por la campana a los emprendedores dentro del radio, medido por carretera desde quien la abrió (como mucho 50).
+- **Sumarse:** en la pestaña *En grupo* del Mercado, con una barra de avance que se actualiza sola (`grupos:cambio`). Solo dentro del radio. La suma no pasa de la cantidad disponible. Se puede cambiar la cantidad o salir; quien la abrió la cancela.
+- **Lograda:** al llegar a la meta, en la misma transacción (`SELECT … FOR UPDATE` sobre el grupo: si dos completan a la vez, se logra una sola vez) se crea una **solicitud de compra por participante** (trato `Pendiente` de tipo `Oferta`, al precio de la meta, con `compra_grupo_id`) y un aviso en el chat. El proveedor recibe un resumen y las acepta en su dashboard como cualquier solicitud. Cada uno acuerda su pago y su entrega.
+- **Sin compra:** si vence sin llegar, la corrida de cada hora la cierra *Vencida*. Si borran o agotan la publicación, o cambia el precio por cantidad al que apuntaba, se cancela. En todos los casos se avisa a los participantes.
+- **Privacidad:** los participantes ven cuántos son y cuánto llevan, nunca quiénes. Al eliminar una cuenta se cancelan sus grupos abiertos (y los de sus publicaciones) y se borran sus participaciones. *Descargar mis datos* las incluye (`comprasEnGrupo`).
+- La publicación muestra si tiene un grupo abierto, y el dashboard del emprendedor, *Mis compras en grupo*.
+
 #### Primeros pasos en /inicio
 Una tarjeta de cuero arriba del inicio, «Dejá tu cuenta lista · 2 de 4», con una barra de avance y lo que falta según el perfil. **Proveedor:** foto de perfil, ubicación en el mapa, primera publicación y la insignia «Verificado» (mandar los documentos). **Emprendedor:** foto, ubicación, primer pedido de cotización y primera alerta de búsqueda. Cada paso se marca solo con lo que hay en la base (`lib/primeros-pasos.ts`, una consulta; reglas en `lib/primeros-pasos-reglas.ts`) y lleva a donde se hace: el enlace del mapa abre *Editar perfil* con el mapa a la vista (`/perfil?editar=ubicacion#ubicacion`). La tarjeta desaparece al completar los cuatro, y *Ocultar* la esconde en ese navegador (`localStorage`). El administrador no la ve; si la base falla, no sale.
 

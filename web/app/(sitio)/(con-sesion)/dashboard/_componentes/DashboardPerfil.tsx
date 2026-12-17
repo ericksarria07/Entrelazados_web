@@ -19,6 +19,7 @@ import Encabezado from "./Encabezado";
 import { datosMiActividad, type MiActividad } from "./mi-actividad";
 import MisTratos from "./MisTratos";
 import PublicarMaterial from "./PublicarMaterial";
+import MisGrupos from "./MisGrupos";
 
 type Resumen = {
   rol: "proveedor" | "emprendedor";
@@ -542,6 +543,8 @@ export default function DashboardPerfil() {
               <MisTratos key={tratos} rol={d!.miActividad.rol} alCambiarTotales={() => cargar(meses)} />
             </section>
           )}
+
+          {rolUsuario === "emprendedor" && <MisGrupos />}
 
           {/* PUBLICAR (proveedor) O ACCESOS RÁPIDOS */}
           {rolUsuario === "proveedor" ? (

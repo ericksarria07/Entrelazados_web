@@ -2,6 +2,7 @@
 // servidor (carga rápido y los buscadores y WhatsApp leen el título, el precio y la foto).
 // No pide sesión; comprar, escribir y denunciar sí.
 import type { Metadata } from "next";
+import { obtenerPool } from "@/lib/db";
 import Link from "next/link";
 import { connection } from "next/server";
 import FotoOferta from "@/componentes/FotoOferta";
@@ -123,7 +124,7 @@ function Acciones({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion |
   );
 }
 
-function Vista({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion | null; loSigo: boolean | null }) {
+function Vista({ p, sesion, loSigo, grupos }: { p: Publicacion; sesion: DatosSesion | null; loSigo: boolean | null; grupos: number }) {
   return (
     <article className="tarjeta publicacion" aria-labelledby="titulo-publicacion">
       <Galeria fotos={p.fotos} titulo={p.titulo} categoria={p.categoria} />
@@ -149,6 +150,13 @@ function Vista({ p, sesion, loSigo }: { p: Publicacion; sesion: DatosSesion | nu
               </li>
             ))}
           </ul>
+        )}
+        {grupos > 0 && (
+          <p className="publicacion-grupo">
+            <i className="ti ti-users-group" aria-hidden="true" /> {grupos === 1 ? "Hay una compra en grupo abierta" : `Hay ${grupos} compras en grupo abiertas`} para llegar
+            al precio por cantidad.{" "}
+            <Link href={sesion ? "/mercado#tab-grupos" : "/login"}>{sesion ? "Sumate" : "Iniciá sesión para sumarte"}</Link>
+          </p>
         )}
         {p.CantidadDisponible !== null && p.CantidadDisponible > 0 && (
           <p className="publicacion-quedan">
@@ -210,6 +218,14 @@ export default async function PaginaPublicacion({ params }: Props) {
       ? (await situacionSeguimiento(sesion.id, p.proveedorId)).loSigo
       : null;
   const conSesion = !!sesion;
+  // Compras en grupo abiertas de esta publicación: se avisa para que los talleres se sumen
+  const gruposAbiertos =
+    "error" in p || !p.escalones.length
+      ? 0
+      : Number(
+          (await obtenerPool().query("SELECT count(*)::int AS n FROM compras_grupo WHERE oferta_id = $1 AND estado = 'Abierta' AND vence_en > now()", [p.id])).rows[0]
+            .n
+        );
 
   return (
     <div className={`${comun.pagina} ${mercado.pagina} ${perfil.pagina} ${estilos.pagina}`}>
@@ -220,7 +236,7 @@ export default async function PaginaPublicacion({ params }: Props) {
       <BarraSecciones />
 
       <span id="contenido-principal" tabIndex={-1} />
-      <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} loSigo={loSigo} />}</main>
+      <main id="app">{"error" in p ? <TarjetaError titulo={p.error[0]} texto={p.error[1]} /> : <Vista p={p} sesion={sesion} loSigo={loSigo} grupos={gruposAbiertos} />}</main>
 
       <PiePagina
         enlaces={[
