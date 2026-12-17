@@ -64,10 +64,10 @@ const DEFINICIONES = {
   clave: { ventanaMs: 15 * MINUTO, env: "LIMITE_CLAVE", porDefecto: 5, mensaje: "Escribiste mal la contraseña muchas veces." },
   descargas: { ventanaMs: 60 * MINUTO, env: "LIMITE_DESCARGAS", porDefecto: 5, mensaje: "Descargaste tus datos varias veces en poco tiempo." },
   denuncias: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_DENUNCIAS", porDefecto: 10, mensaje: "Enviaste muchas denuncias hoy." },
-  seguir: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_SEGUIR", porDefecto: 100, mensaje: "Seguiste a muchos proveedores hoy. Intenta mañana." },
-  pedidos: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_PEDIDOS", porDefecto: 10, mensaje: "Pediste muchas cotizaciones hoy. Intenta mañana." },
-  cotizaciones: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_COTIZACIONES", porDefecto: 100, mensaje: "Mandaste muchas cotizaciones hoy. Intenta mañana." },
-  verificacion: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_VERIFICACION", porDefecto: 3, mensaje: "Ya enviaste tus documentos varias veces hoy. Intenta mañana." },
+  seguir: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_SEGUIR", porDefecto: 100, mensaje: "Seguiste a muchos proveedores hoy. Intentá mañana." },
+  pedidos: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_PEDIDOS", porDefecto: 10, mensaje: "Pediste muchas cotizaciones hoy. Intentá mañana." },
+  cotizaciones: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_COTIZACIONES", porDefecto: 100, mensaje: "Mandaste muchas cotizaciones hoy. Intentá mañana." },
+  verificacion: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_VERIFICACION", porDefecto: 3, mensaje: "Ya enviaste tus documentos varias veces hoy. Intentá mañana." },
   // Por dirección de correo: 1 correo de recuperación o confirmación por minuto (lib/cuentas.ts)
   correo: { ventanaMs: MINUTO, env: "LIMITE_CORREO", porDefecto: 1, mensaje: "Ya te enviamos un correo hace poco." },
 } as const;
