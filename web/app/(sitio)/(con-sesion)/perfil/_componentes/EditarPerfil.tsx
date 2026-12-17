@@ -55,13 +55,16 @@ export default function EditarPerfil({
   datos,
   departamentos,
   children,
+  abrirAlEntrar = false,
 }: {
+  /** Empieza abierto (enlace «Marcá tu negocio en el mapa» de los primeros pasos) */
+  abrirAlEntrar?: boolean;
   datos: DatosEditables;
   departamentos: (Punto & { nombre: string })[];
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState(abrirAlEntrar);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
@@ -179,6 +182,7 @@ export default function EditarPerfil({
             ))}
           </select>
         </label>
+        <div id="ubicacion" className="ancla-ubicacion" />
         <MapaUbicacion
           punto={ubicacion}
           centro={departamentos.find((d) => d.nombre === c.departamento) ?? departamentos.find((d) => d.nombre === "Managua")!}

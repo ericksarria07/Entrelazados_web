@@ -33,7 +33,9 @@ function Dato({ icono, etiqueta, valor, ancho }: { icono: string; etiqueta: stri
   );
 }
 
-export default async function PaginaPerfil() {
+// ?editar=ubicacion (desde los primeros pasos de /inicio) abre «Editar perfil» con el mapa a la vista
+export default async function PaginaPerfil({ searchParams }: PageProps<"/perfil">) {
+  const { editar } = await searchParams;
   const sesion = await datosDeSesionDesdeCookies();
   if (!sesion) redirect("/login");
   const [data, dosPasos, verificacion] = await Promise.all([
@@ -79,7 +81,7 @@ export default async function PaginaPerfil() {
         <main className="profile-container" id="contenido-principal" tabIndex={-1}>
           <div className="profile-card">
             <div className="profile-header-banner" />
-            <div className="profile-avatar-wrapper">
+            <div className="profile-avatar-wrapper" id="foto">
               <FotoPerfil inicial={data.FotoPerfilURL} icono={icono} nombre={data.NombreRazonSocial || "Sin Nombre"} />
               <div className="profile-header-info">
                 <h2 id="profile-nombre">{data.NombreRazonSocial || "Sin Nombre"}</h2>
@@ -96,7 +98,7 @@ export default async function PaginaPerfil() {
             </div>
 
             <div className="profile-body">
-              <EditarPerfil datos={editables} departamentos={DEPARTAMENTOS.map(({ nombre, lat, lng }) => ({ nombre, lat, lng }))}>
+              <EditarPerfil abrirAlEntrar={editar === "ubicacion"} datos={editables} departamentos={DEPARTAMENTOS.map(({ nombre, lat, lng }) => ({ nombre, lat, lng }))}>
                 <div className="section-header">
                   <i className="ti ti-user-check" aria-hidden="true" /> Información General
                 </div>

@@ -1,0 +1,74 @@
+/* Tarjeta de primeros pasos en /inicio: cuero con pespunte, del mismo ancho que la portada */
+.envoltura { padding: 24px max(20px, calc((100% - 1320px) / 2)) 0; }
+
+.tarjeta {
+    position: relative;
+    overflow: hidden;
+    padding: 22px 26px 30px;
+    border-radius: 18px;
+    background: linear-gradient(rgba(74, 30, 14, .9), rgba(61, 23, 10, .94)), url('/textura.webp') center / cover;
+    color: #FFF5EA;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+}
+.tarjeta::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border: 2px dashed #E3B341;
+    border-radius: 12px;
+    opacity: .8;
+    pointer-events: none;
+}
+
+.cabeza { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cabeza h2 { font-family: var(--fuente-principal); font-size: 1.35rem; color: #FFF5EA; margin: 0; }
+.cuenta { color: #F0C95E; }
+.ocultar {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 8px;
+    border: 1px solid rgba(235, 217, 203, .4); background: transparent;
+    color: #EBD9CB; font: inherit; font-size: 14px; cursor: pointer;
+}
+.ocultar:hover { background: rgba(255, 245, 234, .08); }
+.ocultar:focus-visible, .ir:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
+
+/* Barra de avance: una costura que se va rellenando de hilo */
+.barra {
+    position: relative;
+    height: 10px;
+    margin: 14px 0 18px;
+    border-radius: 999px;
+    background: rgba(255, 245, 234, .12);
+    border: 1.5px dashed rgba(227, 179, 65, .55);
+    overflow: hidden;
+}
+.barra span { display: block; height: 100%; background: #E3B341; border-radius: 999px; transition: width .4s ease; }
+
+.pasos { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pasos li {
+    display: grid; grid-template-columns: 30px 1fr; gap: 6px 10px; align-content: start;
+    padding: 14px; border-radius: 12px;
+    background: rgba(255, 245, 234, .07); border: 1px solid rgba(235, 217, 203, .2);
+}
+.icono { font-size: 24px; color: #E3B341; }
+.texto strong { display: block; line-height: 1.3; }
+.texto span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: #EBD9CB; }
+.ir {
+    grid-column: 2; justify-self: start; margin-top: 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 8px;
+    background: #E3B341; color: #3D170A; font-weight: 700; font-size: 14px; text-decoration: none;
+}
+.ir:hover { background: #F0C95E; }
+.hecho { opacity: .75; }
+.hecho .icono { color: #8fd18f; }
+.hecho strong { text-decoration: line-through; text-decoration-color: rgba(255, 245, 234, .5); }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .barra span { transition: none; } }
+@media (max-width: 1000px) { .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+    .envoltura { padding: 16px 12px 0; }
+    .tarjeta { padding: 18px 18px 24px; }
+    .pasos { grid-template-columns: 1fr; }
+}

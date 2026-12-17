@@ -6,6 +6,7 @@ import comun from "@/app/estilos/comun.module.css";
 import { datosDeSesionDesdeCookies } from "@/lib/sesion";
 import ContenidoCuero from "../../_componentes/ContenidoCuero";
 import CabeceraInicio from "./_componentes/CabeceraInicio";
+import PrimerosPasos from "./_componentes/PrimerosPasos";
 import portada from "@/app/(sitio)/portada.module.css";
 import estilos from "./inicio.module.css";
 import BarraSecciones from "@/componentes/sitio/BarraSecciones";
@@ -20,6 +21,8 @@ export default async function PaginaInicio() {
       <CabeceraInicio />
 
       <BarraSecciones />
+
+      <PrimerosPasos usuario={usuario} />
 
       <ContenidoCuero usuario={usuario} enInicio />
 
