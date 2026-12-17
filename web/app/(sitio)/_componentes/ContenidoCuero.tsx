@@ -83,9 +83,15 @@ export default async function ContenidoCuero({ usuario, enInicio = false }: { us
                       <Link href="/mercado" className={estilos.botonClaro}>
                         Ver el mercado
                       </Link>
-                      <Link href="/perfil" className={estilos.botonBorde}>
-                        Ir a mi perfil
-                      </Link>
+                      {usuario.rol.toLowerCase() === "emprendedor" ? (
+                        <Link href="/calculadora" className={estilos.botonBorde}>
+                          Calcular materiales
+                        </Link>
+                      ) : (
+                        <Link href="/perfil" className={estilos.botonBorde}>
+                          Ir a mi perfil
+                        </Link>
+                      )}
                     </>
                   ) : (
                     <>

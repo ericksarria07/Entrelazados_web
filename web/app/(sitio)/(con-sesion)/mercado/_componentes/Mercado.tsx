@@ -582,6 +582,11 @@ export default function Mercado() {
                 >
                   <i className="ti ti-bell-plus" aria-hidden="true" /> Avísame de nuevas
                 </button>
+                {miRol === "emprendedor" && (
+                  <Link href="/calculadora" className="btn-sm" id="btn-calculadora">
+                    <i className="ti ti-calculator" aria-hidden="true" /> Calcular materiales
+                  </Link>
+                )}
                 {puedePublicar && (
                   <button
                     id="btn-publicar-modal"

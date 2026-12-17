@@ -32,6 +32,8 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                     "Usá el control deslizante de **'Radio de Cercanía'** que está en la barra superior debajo del encabezado. Mide los kilómetros desde el punto que marcaste en tu **Perfil** o, si no lo marcaste, desde la cabecera de tu departamento."],
                 ['❓ Más preguntas', '¿Dónde encuentro más ayuda?',
                     'En la página de **Ayuda** (/ayuda, también en el pie de cada página) están las preguntas frecuentes sobre comprar, vender, pagos y entregas, verificación y tu cuenta.'],
+                ['🧮 ¿Cuánto material necesito?', '¿Cómo calculo cuánto material necesito?',
+                    'Usá la **Calculadora de materiales** (/calculadora, o el botón «Calcular materiales» del inicio y del Mercado): contale qué vas a hacer, por ejemplo «50 pares de botas», y te dice cuánto cuero, suelas, hilo y herrajes necesitás, con precios de proveedores cercanos.'],
             ]
         }
     },

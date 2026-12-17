@@ -20,6 +20,7 @@ import { ErrorHttp } from "@/lib/http";
 import { LARGO_DESCRIPCION } from "@/lib/ofertas";
 import { estadisticas, normalizarUnidad, precioRazonable, redondearPrecio } from "@/lib/reglas-precio";
 import { enteroPositivo, textoLimpio } from "@/lib/utilidades";
+import { esProducto, type Item, MAX_CANTIDAD_ITEM, MAX_ITEMS, PRODUCTOS } from "@/lib/calculadora-reglas";
 
 export const NO_DISPONIBLE =
   "El asistente de IA no está disponible en este momento. Podés llenar el formulario a mano.";
@@ -33,6 +34,9 @@ const ESQUEMA_PUBLICACION = z.object({
   categoriaId: z.number().int(),
   unidad: z.string(),
   esMaterial: z.boolean(),
+});
+const ESQUEMA_PEDIDO = z.object({
+  items: z.array(z.object({ producto: z.string(), cantidad: z.number() })),
 });
 const ESQUEMA_PRECIO = z.object({
   precioSugerido: z.number(),
@@ -291,4 +295,32 @@ y explica en 1 o 2 oraciones sencillas por qué (menciona con qué publicaciones
   } catch {
     return respaldo; // sin IA, la sugerencia por estadística sigue sirviendo
   }
+}
+
+// Calculadora de materiales: «voy a hacer 50 pares de botas y 20 carteras» -> [{ producto, cantidad }]
+// con los productos de la tabla (lib/calculadora-reglas.ts). Gemini solo entiende el texto: las
+// cantidades de material las calcula siempre la tabla fija. Lo que no esté en la lista se descarta.
+export async function interpretarPedido(texto: unknown): Promise<{ items: Item[] }> {
+  const pedido = textoLimpio(texto).slice(0, 300);
+  if (!pedido) throw new ErrorHttp(400, "Contale a Kan qué vas a hacer, por ejemplo: «50 pares de botas y 20 carteras».");
+  const lista = Object.entries(PRODUCTOS)
+    .map(([clave, p]) => `  ${clave} = ${p.nombre} (${p.porPar ? "se cuenta en pares" : "se cuenta en piezas"})`)
+    .join("\n");
+  const instrucciones = `Sos el asistente de EntreLazados, un mercado de Nicaragua de materia prima para calzado y marroquinería.
+Un taller describe lo que va a fabricar. Sacá de su texto qué productos y cuántos, usando SOLO estas claves:
+${lista}
+- Si dice «docena», multiplicá por 12. Si no dice cantidad, usá 1.
+- Si menciona algo que no está en la lista, elegí la clave más parecida (p. ej. «mocasines» = zapatoFormal, «bolso» = cartera, «faja» = cinturon) o dejalo fuera si no se parece a ninguna.
+- No inventes productos que no mencionó.
+Texto del taller: "${pedido.replace(/"/g, "'")}"`;
+  const r = await preguntarObjeto({ contenido: [{ type: "text", text: instrucciones }], esquema: ESQUEMA_PEDIDO, temperatura: 0.1 });
+  const juntos = new Map<string, number>();
+  for (const it of r.items) {
+    const cantidad = Math.round(Number(it.cantidad));
+    if (!esProducto(it.producto) || !(cantidad >= 1)) continue;
+    juntos.set(it.producto, Math.min(MAX_CANTIDAD_ITEM, (juntos.get(it.producto) ?? 0) + cantidad));
+  }
+  const items = [...juntos].slice(0, MAX_ITEMS).map(([producto, cantidad]) => ({ producto, cantidad }) as Item);
+  if (!items.length) throw new ErrorHttp(422, "Kan no reconoció ningún producto de la lista. Elegilo en el selector.");
+  return { items };
 }

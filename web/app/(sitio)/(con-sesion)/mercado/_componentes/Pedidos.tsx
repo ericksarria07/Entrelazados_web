@@ -4,6 +4,7 @@
 // cotización (aunque haya vencido el plazo) y el trato queda en proceso en su dashboard.
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, conJSON } from "@/lib/cliente/api";
 import { avisar, confirmar, estampar } from "@/lib/cliente/avisos";
@@ -73,7 +74,12 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
   const [filtro, setFiltro] = useState({ categoria: "", maxKm: "" });
-  const [pidiendo, setPidiendo] = useState(false);
+  // ?pedir=1&titulo=…&cantidad=…&unidad=… (desde la calculadora de materiales): abre el pedido ya lleno
+  const params = useSearchParams();
+  const [pidiendo, setPidiendo] = useState(() => esEmprendedor && params.get("pedir") === "1");
+  const [inicialPedido] = useState(() =>
+    params.get("pedir") === "1" ? { titulo: (params.get("titulo") ?? "").slice(0, 120), cantidad: params.get("cantidad") ?? "", unidad: (params.get("unidad") ?? "").slice(0, 30) } : {}
+  );
   const [cotizando, setCotizando] = useState<PedidoAbierto | null>(null);
   const recargar = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -328,6 +334,7 @@ export default function Pedidos({ visible, categorias, miRol }: { visible: boole
       {pidiendo && (
         <ModalPedido
           categorias={categorias}
+          inicial={inicialPedido}
           alCerrar={() => setPidiendo(false)}
           alGuardar={() => {
             setPidiendo(false);
@@ -360,10 +367,20 @@ const CAMPOS_PEDIDO: Record<string, string> = {
   descripcion: "pedidoDescripcion",
 };
 
-function ModalPedido({ categorias, alCerrar, alGuardar }: { categorias: Categoria[]; alCerrar: () => void; alGuardar: () => void }) {
+function ModalPedido({
+  categorias,
+  inicial = {},
+  alCerrar,
+  alGuardar,
+}: {
+  categorias: Categoria[];
+  inicial?: { titulo?: string; cantidad?: string; unidad?: string };
+  alCerrar: () => void;
+  alGuardar: () => void;
+}) {
   const caja = useRef<HTMLDivElement>(null);
   useFocoModal(caja, true);
-  const [f, setF] = useState({ titulo: "", categoriaId: "", cantidad: "", unidad: "", precioMaximo: "", dias: String(DIAS_PEDIDO.porDefecto), descripcion: "" });
+  const [f, setF] = useState({ titulo: "", categoriaId: "", cantidad: "", unidad: "", precioMaximo: "", dias: String(DIAS_PEDIDO.porDefecto), descripcion: "", ...inicial });
   const [enviando, setEnviando] = useState(false);
   const { errores, mostrar, limpiar, atributos } = useErrores();
   const campo = (k: keyof typeof f) => ({

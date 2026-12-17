@@ -69,6 +69,8 @@ tags:
     description: Proveedores por departamento para el mapa del Mercado (rutas/mapa.js)
   - name: Asistente de IA
     description: Gemini ayuda a redactar una publicación y a ponerle precio (rutas/ia.js). Solo proveedores, 30 consultas por hora.
+  - name: Calculadora de materiales
+    description: Cuánto material hace falta para un pedido (tabla fija de consumos, lib/calculadora-reglas.ts) y las publicaciones del mercado para cada material (lib/calculadora.ts).
   - name: Reportes
     description: Ventas, compras y mercado con gráficas, para exportar a Excel o PDF (rutas/reportes.js)
   - name: Denuncias y bloqueos
@@ -2136,6 +2138,114 @@ paths:
         "401": { $ref: "#/components/responses/SinSesion" }
         "403": { $ref: "#/components/responses/SinPermiso" }
         "422": { description: La foto no muestra un material para calzado o marroquinería }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: El asistente de IA no está disponible }
+
+  /api/calculadora:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Calcular los materiales de un pedido
+      description: |
+        Pública. Con la tabla fija de consumos aproximados por par o por pieza (más un margen de
+        desperdicio) calcula cuánto de cada material hace falta, y busca hasta 3 publicaciones
+        disponibles para cada uno, con el precio por cantidad ya aplicado. Con sesión van primero las
+        más cercanas (distancia por carretera); sin sesión, las más baratas. Las publicaciones cuya
+        unidad no se puede comparar (p. ej. «por carrete») salen con `cantidad` y `subtotal` en null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [producto, cantidad]
+                    properties:
+                      producto: { type: string, enum: [botas, botines, zapatoFormal, sandalia, tenis, cartera, billetera, cinturon, mochila] }
+                      cantidad: { type: integer, minimum: 1, maximum: 5000, description: Pares (calzado) o piezas }
+                ajustes:
+                  type: object
+                  description: 'Consumo propio por par o pieza, p. ej. { "botas.cuero": 4.5 } (0 a 100)'
+                  additionalProperties: { type: number }
+      responses:
+        "200":
+          description: Materiales, opciones del mercado y costo estimado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  materiales:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string }
+                        nombre: { type: string }
+                        unidad: { type: string, enum: [pie2, par, m, g, unidad] }
+                        cantidad: { type: number }
+                        opciones:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              ofertaId: { type: integer }
+                              titulo: { type: string }
+                              proveedorId: { type: integer }
+                              proveedor: { type: string }
+                              departamento: { type: [string, "null"] }
+                              unidad: { type: string }
+                              km: { type: [number, "null"] }
+                              cantidad: { type: [number, "null"] }
+                              precioUnitario: { type: number }
+                              porVolumen: { type: boolean }
+                              subtotal: { type: [number, "null"] }
+                  totalEstimado: { type: number }
+                  sinPrecio: { type: array, items: { type: string } }
+                  conDistancia: { type: boolean }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+
+  /api/calculadora/interpretar:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Entender lo que el taller va a fabricar (Kan)
+      description: |
+        Gemini convierte un texto libre («50 pares de botas y 20 carteras») en productos de la lista y
+        cantidades. Las cantidades de material las calcula siempre la tabla (`POST /api/calculadora`).
+        Con sesión; comparte el límite del asistente de IA (30 por hora).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texto]
+              properties:
+                texto: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: Productos reconocidos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        producto: { type: string }
+                        cantidad: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "422": { description: No reconoció ningún producto de la lista }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "503": { description: El asistente de IA no está disponible }
 

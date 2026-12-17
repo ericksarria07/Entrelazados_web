@@ -101,6 +101,14 @@ Página **Reportes** (`/reportes`) con gráficas y tablas del periodo elegido (3
 ### Para todos
 - **Dashboard según el perfil** (ver abajo) con **exportación a Excel**, y **Consultar precios**: eliges un material y ves cuántas publicaciones disponibles hay y su precio mínimo, promedio y máximo por unidad, con un enlace al mercado ya filtrado.
 
+#### Calculadora de materiales (`/calculadora`)
+Un taller elige qué va a fabricar (botas, botines, zapato formal, sandalias, tenis de cuero, carteras, billeteras, cinturones o mochilas) y cuántos, o se lo cuenta a Kan con sus palabras («50 pares de botas y 20 carteras»). La página responde cuánto cuero, forro, suelas, plantillas, hilo, pegamento y herrajes necesita, con 3 publicaciones del mercado para cada material y el **costo estimado**.
+- **Tabla fija** (`lib/calculadora-reglas.ts`): consumos aproximados por par o por pieza más un margen de desperdicio (15 % en cueros y forros, 10 % en hilo y pegamento, 5 % en herrajes), redondeado hacia arriba. Siempre da lo mismo y no depende de Gemini. El taller puede ajustar cada consumo antes de calcular.
+- **Kan solo interpreta el texto** (`interpretarPedido` en `lib/asistente-ia.ts`, `POST /api/calculadora/interpretar`, con sesión y el límite del asistente de IA). Si Gemini no responde, queda el selector.
+- **Publicaciones** (`lib/calculadora.ts`, `POST /api/calculadora`, pública): las disponibles de la categoría de cada material, con el **precio por cantidad** aplicado. Con sesión van primero las más cercanas; sin sesión, las más baratas. Se comparan pie², pares, piezas, metros y gramos, y se convierten docenas, m², kilos y libras. Una publicación con otra unidad («por carrete») sale sin subtotal.
+- **Acciones:** *Solicitar compra* abre el Mercado con la ventana de compra y la cantidad calculada. *Pedí una cotización* abre el pedido ya lleno (`/mercado?pedir=1&titulo=…&cantidad=…&unidad=…#tab-pedidos`).
+- Se llega desde el inicio y el Mercado del emprendedor, desde Kan y desde `/ayuda`. Está en el sitemap.
+
 #### Primeros pasos en /inicio
 Una tarjeta de cuero arriba del inicio, «Dejá tu cuenta lista · 2 de 4», con una barra de avance y lo que falta según el perfil. **Proveedor:** foto de perfil, ubicación en el mapa, primera publicación y la insignia «Verificado» (mandar los documentos). **Emprendedor:** foto, ubicación, primer pedido de cotización y primera alerta de búsqueda. Cada paso se marca solo con lo que hay en la base (`lib/primeros-pasos.ts`, una consulta; reglas en `lib/primeros-pasos-reglas.ts`) y lleva a donde se hace: el enlace del mapa abre *Editar perfil* con el mapa a la vista (`/perfil?editar=ubicacion#ubicacion`). La tarjeta desaparece al completar los cuatro, y *Ocultar* la esconde en ese navegador (`localStorage`). El administrador no la ve; si la base falla, no sale.
 
