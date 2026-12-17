@@ -50,7 +50,7 @@ test.describe.serial("Avisos propios", () => {
     await page.fill("#confirmPassword", CLAVE);
     await page.click("#registerForm button[type=submit]");
     await expect(page.locator("#acepta")).toBeFocused();
-    await expect(page.locator("#acepta-error")).toContainText("acepta los términos");
+    await expect(page.locator("#acepta-error")).toContainText("aceptá los términos");
     await page.check("#acepta");
     await page.click("#registerForm button[type=submit]");
     await ventana(page).getByRole("button", { name: "Ir a iniciar sesión" }).click();

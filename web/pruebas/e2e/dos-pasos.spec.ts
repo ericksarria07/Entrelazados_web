@@ -109,7 +109,7 @@ test.describe.serial("Verificación en dos pasos", () => {
     await q(`UPDATE usuarios SET tipo_rol = 'Administrador' WHERE usuario_id = $1`, [admin.id]);
     const p = await entrar(browser, admin);
     await p.goto("/admin");
-    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Activa la verificación en dos pasos");
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Activá la verificación en dos pasos");
     await sinInfraccionesGraves(p, "Pantalla obligatoria del administrador");
     await p.click("#btn-activar-dos-pasos");
     await p.getByRole("button", { name: "Continuar" }).click();
@@ -120,7 +120,7 @@ test.describe.serial("Verificación en dos pasos", () => {
     await Promise.all([p.waitForEvent("load"), p.getByRole("button", { name: "Ya los guardé" }).click()]);
     await expect(p).toHaveURL(/\/admin(\?|$)/);
     await expect(p.locator("#denuncias")).toBeVisible(); // el panel, ya sin la pantalla obligatoria
-    await expect(p.getByText("Activa la verificación en dos pasos")).toHaveCount(0);
+    await expect(p.getByText("Activá la verificación en dos pasos")).toHaveCount(0);
     // En Mi perfil no aparece «Desactivar»
     await p.goto("/perfil");
     await expect(p.locator("#dos-pasos-estado")).toContainText("obligatoria");

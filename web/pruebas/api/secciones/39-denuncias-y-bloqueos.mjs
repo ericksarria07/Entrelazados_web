@@ -48,7 +48,7 @@ export default async function correr(ctx) {
     r = await escribir(prov, ana);
     check('Quien fue bloqueado no puede escribir → 403 sin decir por qué', r.status === 403 && r.data.message === 'No podés hacer esto con esta persona.', JSON.stringify(r));
     r = await escribir(ana, prov);
-    check('Quien bloqueó tampoco, y se le dice cómo arreglarlo', r.status === 403 && /Desbloquéala/.test(r.data.message), JSON.stringify(r));
+    check('Quien bloqueó tampoco, y se le dice cómo arreglarlo', r.status === 403 && /Desbloqueala/.test(r.data.message), JSON.stringify(r));
     r = await comprar(ana, otraDirecta);
     check('No puede pedir una compra nueva → 403', r.status === 403 && (await contar("tratos_cerrados WHERE tipo_origen = 'Oferta' AND origen_id = $1", otraDirecta)) === 0, JSON.stringify(r));
     r = await pujar(ana, subasta, 300);
