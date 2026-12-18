@@ -176,6 +176,13 @@
       "when": 1797539288893,
       "tag": "0024_compras_grupo",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797550599885,
+      "tag": "0025_consumos_taller",
+      "breakpoints": true
     }
   ]
 }

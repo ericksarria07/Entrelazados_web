@@ -113,6 +113,11 @@ export async function misDatos(usuarioId: number) {
        FROM compras_grupo_participantes x JOIN compras_grupo g ON g.grupo_id = x.grupo_id JOIN ofertas o ON o.oferta_id = g.oferta_id
        WHERE x.usuario_id = $1 ORDER BY x.unido_en`
     ),
+    // Lo que el taller usa por par o pieza en la calculadora (solo lo distinto del ejemplo)
+    consumosCalculadora: await lista(
+      `SELECT producto, material, cantidad AS "porParOPieza", actualizado_en AS fecha
+       FROM consumos_taller WHERE usuario_id = $1 ORDER BY producto, material`
+    ),
     cotizacionesEnviadas: await lista(
       `SELECT p.titulo AS pedido, k.precio_unitario AS "precioUnitario", k.nota, k.estado, k.creada_en AS fecha, k.actualizada_en AS "actualizada"
        FROM cotizaciones k JOIN pedidos_cotizacion p ON p.pedido_id = k.pedido_id WHERE k.proveedor_id = $1 ORDER BY k.cotizacion_id`

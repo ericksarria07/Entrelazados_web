@@ -56,7 +56,7 @@ export const GRUPOS: Grupo[] = [
         p: "¿Cuánto material necesito para mi pedido?",
         r: [
           "Usá la **Calculadora de materiales** (/calculadora): elegí qué vas a fabricar y cuántos, o contáselo a Kan con tus palabras. Te dice cuánto cuero, forro, suelas, hilo, pegamento y herrajes necesitás, con un margen para el desperdicio, y te muestra publicaciones del mercado con su precio por cantidad.",
-          "Los consumos son aproximados: si en tu taller usás otra cantidad por par o por pieza, podés ajustarla antes de calcular.",
+          "Te pide cuánto material usás por zapato (o por pieza en carteras, cinturones y demás). Viene lleno con un ejemplo aproximado: cambialo por lo de tu taller. Si iniciaste sesión, se guarda en tu cuenta y la próxima vez ya aparece lo tuyo.",
         ],
       },
       {

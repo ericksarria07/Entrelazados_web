@@ -1,12 +1,14 @@
 "use client";
 // Calculadora de materiales: el taller elige qué va a hacer (o se lo cuenta a Kan), ve cuánto
 // material necesita y las publicaciones del mercado para cada uno, con el costo estimado.
-// La cuenta la hace el servidor (POST /api/calculadora) con la tabla fija de consumos.
-import { type FormEvent, useState } from "react";
+// La cuenta la hace el servidor (POST /api/calculadora) con lo que el taller usa de cada material:
+// la tabla trae un ejemplo, el taller lo cambia (en calzado, por zapato) y con sesión se guarda en su cuenta.
+import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import KanVacio from "@/componentes/sitio/KanVacio";
 import { useUsuario } from "@/componentes/sitio/ProveedorSitio";
 import { dinero } from "@/lib/cliente/formatos";
+import { aComoSePide, aPorPar, type ClaveMaterial, type ClaveProducto, MAX_CONSUMO, unidadComoSePide } from "@/lib/calculadora-reglas";
 
 type ProductoTabla = { clave: string; nombre: string; porPar: boolean; consumo: Record<string, number> };
 type MaterialTabla = { nombre: string; unidad: string; desperdicio: number };
@@ -40,7 +42,9 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
   const usuario = useUsuario();
   const emprendedor = (usuario?.rol ?? "").toLowerCase() === "emprendedor";
   const [items, setItems] = useState<Item[]>([{ producto: "botas", cantidad: "50" }]);
-  const [ajustes, setAjustes] = useState<Record<string, string>>({});
+  // Lo que el taller escribió (o tenía guardado), por zapato en calzado y por pieza en lo demás
+  const [consumos, setConsumos] = useState<Record<string, string>>({});
+  const [guardado, setGuardado] = useState("");
   const [texto, setTexto] = useState("");
   const [entendiendo, setEntendiendo] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -49,6 +53,33 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
   const nombreDe = (clave: string) => productos.find((p) => p.clave === clave);
+
+  // Con sesión, trae lo que el taller ya había guardado (viene por par: se muestra como se pide)
+  const usuarioId = usuario?.id;
+  useEffect(() => {
+    if (!usuarioId) return;
+    let vigente = true;
+    fetch("/api/calculadora/consumos")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ajustes?: Record<string, number> } | null) => {
+        if (!vigente || !d?.ajustes) return;
+        const deCuenta = Object.fromEntries(
+          Object.entries(d.ajustes).map(([clave, porPar]) => {
+            const [p, m] = clave.split(".") as [ClaveProducto, ClaveMaterial];
+            return [clave, String(aComoSePide(p, m, porPar))];
+          })
+        );
+        setConsumos((antes) => ({ ...deCuenta, ...antes }));
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [usuarioId]);
+
+  const ejemplo = (p: ProductoTabla, m: string) => String(aComoSePide(p.clave as ClaveProducto, m as ClaveMaterial, p.consumo[m]));
+  const valorDe = (p: ProductoTabla, m: string) => consumos[`${p.clave}.${m}`] ?? ejemplo(p, m);
+  const usaEjemplo = (p: ProductoTabla) => Object.keys(p.consumo).every((m) => Number(valorDe(p, m)) === Number(ejemplo(p, m)) && valorDe(p, m) !== "");
   const cambiar = (i: number, cambio: Partial<Item>) => setItems((antes) => antes.map((it, j) => (j === i ? { ...it, ...cambio } : it)));
 
   async function entender(e: FormEvent) {
@@ -72,20 +103,42 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
 
   async function calcular(e: FormEvent) {
     e.preventDefault();
-    setCalculando(true);
     setError("");
+    setGuardado("");
+    // Cada consumo, por par o pieza como lo espera el servidor
+    const ajustes: Record<string, number> = {};
+    for (const clave of new Set(items.map((it) => it.producto))) {
+      const p = nombreDe(clave);
+      if (!p) continue;
+      for (const m of Object.keys(p.consumo)) {
+        const texto = valorDe(p, m).trim();
+        const n = Number(texto);
+        const tope = MAX_CONSUMO / aPorPar(p.clave as ClaveProducto, m as ClaveMaterial, 1);
+        if (texto === "" || !Number.isFinite(n) || n < 0 || n > tope) {
+          setError(`Escribí cuánto usás de ${materiales[m]?.nombre.toLowerCase()} en ${p.nombre.toLowerCase()} (de 0 a ${tope}; 0 si no lleva).`);
+          document.getElementById(`consumo-${p.clave}-${m}`)?.focus();
+          return;
+        }
+        ajustes[`${p.clave}.${m}`] = aPorPar(p.clave as ClaveProducto, m as ClaveMaterial, n);
+      }
+    }
+    setCalculando(true);
     try {
       const res = await fetch("/api/calculadora", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((it) => ({ producto: it.producto, cantidad: Number(it.cantidad) })),
-          ajustes: Object.fromEntries(Object.entries(ajustes).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)])),
+          ajustes,
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return setError(d.message || "No se pudo calcular. Intentá de nuevo.");
       setResultado(d as Resultado);
+      if (usuario) {
+        const g = await fetch("/api/calculadora/consumos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ajustes }) }).catch(() => null);
+        setGuardado(g?.ok ? "Guardamos estos consumos en tu cuenta para la próxima vez." : "No se pudieron guardar tus consumos; el cálculo sí está listo.");
+      }
       requestAnimationFrame(() => document.getElementById("titulo-resultado")?.focus());
     } catch {
       setError("Error de conexión con el servidor. Intentá de nuevo.");
@@ -179,40 +232,62 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
               </button>
             )}
 
-            <details className="calc-ajustes">
-              <summary>Ajustar los consumos por par o pieza (opcional)</summary>
-              <p>Son aproximados. Si en tu taller usás otra cantidad, cambiala aquí; el desperdicio se suma solo.</p>
+            <div className="calc-ajustes" role="group" aria-labelledby="titulo-consumos">
+              <h3 id="titulo-consumos">¿Cuánto material usás?</h3>
+              <p>
+                Ya viene con un ejemplo aproximado: cambialo por lo que usás en tu taller. El desperdicio al cortar se suma solo.{" "}
+                {usuario ? "Se guarda en tu cuenta al calcular." : "Iniciá sesión para guardarlo en tu cuenta."}
+              </p>
               {usados.map((clave) => {
                 const p = nombreDe(clave);
                 if (!p) return null;
                 return (
-                  <fieldset key={clave}>
-                    <legend>{p.nombre}, por {p.porPar ? "par" : "pieza"}</legend>
-                    {Object.entries(p.consumo).map(([m, valor]) => (
-                      <label key={m} className="calc-ajuste">
-                        <span>
-                          {materiales[m]?.nombre} ({materiales[m]?.unidad})
-                        </span>
-                        <input
-                          type="number"
-                          className="form-control"
-                          min={0}
-                          max={100}
-                          step="0.1"
-                          placeholder={String(valor)}
-                          value={ajustes[`${clave}.${m}`] ?? ""}
-                          onChange={(e) => setAjustes((a) => ({ ...a, [`${clave}.${m}`]: e.target.value }))}
-                        />
-                      </label>
-                    ))}
+                  <fieldset key={clave} data-consumos={clave}>
+                    <legend>
+                      {p.nombre}, por {p.porPar ? "zapato" : "pieza"}
+                    </legend>
+                    {Object.keys(p.consumo).map((m) => {
+                      const u = unidadComoSePide(clave as ClaveProducto, m as ClaveMaterial);
+                      return (
+                        <label key={m} className="calc-ajuste">
+                          <span>
+                            {materiales[m]?.nombre} ({UNIDAD[u][1]})
+                          </span>
+                          <input
+                            id={`consumo-${clave}-${m}`}
+                            type="number"
+                            inputMode="decimal"
+                            className="form-control"
+                            min={0}
+                            step="any"
+                            value={valorDe(p, m)}
+                            onChange={(e) => setConsumos((a) => ({ ...a, [`${clave}.${m}`]: e.target.value }))}
+                          />
+                        </label>
+                      );
+                    })}
+                    {!usaEjemplo(p) && (
+                      <button
+                        type="button"
+                        className="calc-ejemplo"
+                        onClick={() => setConsumos((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith(`${clave}.`))))}
+                      >
+                        <i className="ti ti-restore" aria-hidden="true" /> Volver al ejemplo
+                      </button>
+                    )}
                   </fieldset>
                 );
               })}
-            </details>
+            </div>
 
             {error && (
               <p className="error-campo general" role="alert">
                 <i className="ti ti-alert-circle" aria-hidden="true" /> {error}
+              </p>
+            )}
+            {guardado && (
+              <p className="calc-nota calc-guardado" role="status">
+                {guardado}
               </p>
             )}
             <button type="submit" className="btn-primary calc-calcular" disabled={calculando}>

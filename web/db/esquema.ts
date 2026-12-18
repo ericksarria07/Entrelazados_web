@@ -524,6 +524,26 @@ export const comprasGrupo = pgTable(
   ]
 );
 
+// Lo que un taller usa de cada material por par o pieza, para la calculadora (/calculadora).
+// Se guarda en la unidad de la tabla (por PAR en calzado; la página lo muestra por zapato) y solo
+// lo que es distinto del ejemplo de lib/calculadora-reglas.ts.
+export const consumosTaller = pgTable(
+  "consumos_taller",
+  {
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    producto: varchar({ length: 20 }).notNull(),
+    material: varchar({ length: 20 }).notNull(),
+    cantidad: numeric({ precision: 7, scale: 2 }).notNull(),
+    actualizadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.usuarioId, t.producto, t.material] }),
+    check("consumos_taller_cantidad_check", sql`${t.cantidad} BETWEEN 0 AND 1000`),
+  ]
+);
+
 export const comprasGrupoParticipantes = pgTable(
   "compras_grupo_participantes",
   {

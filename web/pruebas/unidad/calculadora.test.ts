@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  aComoSePide,
+  aPorPar,
   cantidadEnOferta,
+  consumosAGuardar,
   factorDeUnidad,
   leerAjustes,
   leerItems,
@@ -10,6 +13,7 @@ import {
   necesidades,
   PRODUCTOS,
   redondear,
+  unidadComoSePide,
 } from "../../lib/calculadora-reglas.ts";
 
 test("50 pares de botas: cuero con 15 % de desperdicio, suelas exactas, hilo y pegamento redondeados", () => {
@@ -38,8 +42,39 @@ test("varios productos se suman y salen en el orden de la tabla de materiales", 
 test("los ajustes del taller cambian el consumo por unidad", () => {
   const n = necesidades([{ producto: "sandalia", cantidad: 10 }], { "sandalia.cuero": 2 });
   assert.equal(n.find((x) => x.material === "cuero")!.cantidad, 23); // 2 × 10 × 1.15
-  // Solo valen ajustes de la tabla y entre 0 y 100
-  assert.deepEqual(leerAjustes({ "sandalia.cuero": 2, "sandalia.cierres": 3, "nada.cuero": 1, "botas.cuero": 500 }), { "sandalia.cuero": 2 });
+  // Solo valen ajustes de la tabla y entre 0 y 1000 (con 2 decimales)
+  assert.deepEqual(
+    leerAjustes({ "sandalia.cuero": 2, "sandalia.cierres": 3, "nada.cuero": 1, "botas.cuero": 5000, "botas.hilo": 8.456, "botas.toString": 1 }),
+    { "sandalia.cuero": 2, "botas.hilo": 8.46 }
+  );
+});
+
+test("en calzado se pide por zapato: se duplica, salvo suelas y plantillas (1 por zapato = 1 par por par)", () => {
+  assert.equal(aPorPar("botas", "cuero", 2.3), 4.6);
+  assert.equal(aPorPar("botas", "suela", 1), 1);
+  assert.equal(aPorPar("botas", "ojalillos", 8), 16);
+  assert.equal(aComoSePide("botas", "cuero", 5), 2.5);
+  assert.equal(aComoSePide("botines", "cuero", 3.5), 1.75);
+  assert.equal(aComoSePide("botas", "plantilla", 1), 1);
+  assert.equal(unidadComoSePide("botas", "suela"), "unidad");
+  assert.equal(unidadComoSePide("botas", "cuero"), "pie2");
+  // Marroquinería: por pieza, sin cambios
+  assert.equal(aPorPar("cartera", "cuero", 6), 6);
+  assert.equal(aComoSePide("cartera", "hebillas", 4), 4);
+  // Ida y vuelta para toda la tabla
+  for (const [p, prod] of Object.entries(PRODUCTOS))
+    for (const [m, v] of Object.entries(prod.consumo))
+      assert.equal(aPorPar(p as "botas", m as "cuero", aComoSePide(p as "botas", m as "cuero", v as number)), v);
+});
+
+test("se guarda solo lo distinto del ejemplo, y se reemplazan los productos que vienen", () => {
+  const { productos, filas } = consumosAGuardar({ "botas.cuero": 4.6, "botas.hilo": 8, "cartera.forro": 3 });
+  assert.deepEqual(productos.sort(), ["botas", "cartera"]);
+  assert.deepEqual(filas, [
+    { producto: "botas", material: "cuero", cantidad: 4.6 },
+    { producto: "cartera", material: "forro", cantidad: 3 },
+  ]);
+  assert.deepEqual(consumosAGuardar({}), { productos: [], filas: [] });
 });
 
 test("leerItems junta repetidos y rechaza productos o cantidades inválidas", () => {
