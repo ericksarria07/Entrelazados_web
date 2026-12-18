@@ -1,6 +1,7 @@
 // ==========================================================================
 // CALCULADORA DE MATERIALES: un emprendedor elige botas y cantidad, calcula y ve los materiales con
 // las publicaciones del mercado; «Solicitar compra» lleva al Mercado con la ventana de compra.
+// Lo que el taller usa por zapato se escribe en la página y queda guardado en su cuenta.
 // ==========================================================================
 import { expect, test } from "@playwright/test";
 import { cerrarBase, crearCuenta, entrar, q } from "./ayudas";
@@ -41,5 +42,38 @@ test.describe.serial("Calculadora de materiales", () => {
     await expect(cuero).toContainText(TITULO);
     const comprar = cuero.locator("li", { hasText: TITULO }).getByRole("link", { name: "Solicitar compra" });
     await expect(comprar).toHaveAttribute("href", /\/mercado\?oferta=\d+&comprar=1&cantidad=57\.5$/);
+  });
+
+  test("pide el material por zapato, calcula con eso y lo guarda en la cuenta", async ({ browser }) => {
+    const yo = await crearCuenta("Emprendedor", "Taller Consumos", 1);
+    const p = await entrar(browser, yo);
+    await p.goto("/calculadora");
+    const botas = p.locator("[data-consumos='botas']");
+    await expect(botas.locator("legend")).toHaveText("Botas, por zapato");
+    // El ejemplo ya viene escrito, por zapato: 5 pie² por par = 2.5 por zapato; 1 suela por zapato
+    const cuero = p.locator("#consumo-botas-cuero");
+    await expect(cuero).toHaveValue("2.5");
+    await expect(p.locator("#consumo-botas-suela")).toHaveValue("1");
+    await expect(botas).toContainText("Suelas (piezas)");
+
+    await cuero.fill("2.3");
+    await p.locator("[data-item-cantidad='0']").fill("10");
+    await p.getByRole("button", { name: "Calcular" }).click();
+    // 2.3 × 2 × 10 × 1.15 = 52.9 → 53 pie²; las suelas siguen siendo 10 pares
+    await expect(p.locator("[data-material='cuero'] .calc-cuanto")).toHaveText("53 pie²");
+    await expect(p.locator("[data-material='suela']")).toContainText("10 pares");
+    await expect(p.getByText("Guardamos estos consumos en tu cuenta")).toBeVisible();
+
+    // Al volver, aparece lo del taller; «Volver al ejemplo» lo deja como antes
+    await p.reload();
+    await expect(cuero).toHaveValue("2.3");
+    await botas.getByRole("button", { name: "Volver al ejemplo" }).click();
+    await expect(cuero).toHaveValue("2.5");
+
+    // Un campo vacío no deja calcular y dice cuál es
+    await cuero.fill("");
+    await p.getByRole("button", { name: "Calcular" }).click();
+    await expect(p.locator(".error-campo.general")).toContainText("cuero para el corte en botas");
+    await expect(cuero).toBeFocused();
   });
 });

@@ -2,7 +2,7 @@
 // ELIMINAR MI CUENTA (DELETE /api/cuenta)
 //
 // Se borra lo que es solo de la persona: perfil, datos del negocio, publicaciones con sus
-// fotos, favoritos, alertas, proveedores que seguía, pedidos de cotización y cotizaciones, compras en grupo, y avisos. Lo que también es de otras personas (tratos, mensajes,
+// fotos, favoritos, alertas, consumos de la calculadora, proveedores que seguía, pedidos de cotización y cotizaciones, compras en grupo, y avisos. Lo que también es de otras personas (tratos, mensajes,
 // calificaciones y pujas de subastas cerradas) se conserva, y la fila de usuarios queda sin
 // datos personales: se ve como «Cuenta eliminada». El correo queda libre para registrarse otra vez.
 // Las denuncias pendientes esperan a que se revisen (al cerrarlas se vacía su copia): si no, bastaría
@@ -118,7 +118,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     const avisosGrupos = await cancelarGruposDeCuenta(c, yo);
     await c.query("DELETE FROM ofertas WHERE proveedor_id = $1", [yo]); // fotos y favoritos, en cascada
     const documentos = await documentosDe(c, yo);
-    for (const tabla of ["favoritos", "alertas_busqueda", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
+    for (const tabla of ["favoritos", "alertas_busqueda", "consumos_taller", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
       await c.query(`DELETE FROM ${tabla} WHERE usuario_id = $1`, [yo]);
     }
     // A quién seguía y quiénes la seguían (la cuenta no se borra, se anonimiza: el CASCADE no corre)

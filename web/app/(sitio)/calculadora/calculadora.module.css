@@ -86,14 +86,16 @@
     color: var(--color-principal); font: inherit; font-weight: 700; font-size: 14px;
 }
 .pagina :global(.calc-ajustes) { margin-top: 14px; font-size: 14px; }
-.pagina :global(.calc-ajustes summary) { cursor: pointer; font-weight: 700; color: var(--color-principal); }
+.pagina :global(.calc-ajustes h3) { font-size: 1rem; margin: 0; color: var(--color-principal); }
+.pagina :global(.calc-ejemplo) { margin-top: 8px; background: none; border: 0; padding: 2px 0; font-weight: 700; font-size: 13px; color: var(--color-principal); cursor: pointer; }
+.pagina :global(.calc-guardado) { margin-top: 10px; }
 .pagina :global(.calc-ajustes p) { margin: 8px 0; color: #6b5547; }
 .pagina :global(.calc-ajustes fieldset) { border: 1px dashed #d8c3ae; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
 .pagina :global(.calc-ajustes legend) { font-weight: 700; padding: 0 4px; }
 .pagina :global(.calc-ajuste) { display: grid; grid-template-columns: 1fr 90px; gap: 8px; align-items: center; margin-top: 6px; }
 .pagina :global(.calc-calcular) { width: 100%; margin-top: 16px; }
 .pagina :global(.calc-calcular:focus-visible), .pagina :global(.btn-sm:focus-visible), .pagina :global(.calc-agregar:focus-visible),
-.pagina :global(.calc-quitar:focus-visible), .pagina :global(.calc-ajustes summary:focus-visible) { outline: 3px solid #E3B341; outline-offset: 2px; }
+.pagina :global(.calc-quitar:focus-visible), .pagina :global(.calc-ejemplo:focus-visible) { outline: 3px solid #E3B341; outline-offset: 2px; }
 
 .pagina :global(.calc-vacio) { display: grid; place-items: center; min-height: 260px; text-align: center; color: #6b5547; }
 .pagina :global(.calc-resultado h2) { outline: none; }
@@ -135,7 +137,8 @@
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-total strong),
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-opcion-datos a),
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-agregar),
-:global(html[data-tema="oscuro"]) .pagina :global(.calc-ajustes summary),
+:global(html[data-tema="oscuro"]) .pagina :global(.calc-ajustes h3),
+:global(html[data-tema="oscuro"]) .pagina :global(.calc-ejemplo),
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-sin a),
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-grupo),
 :global(html[data-tema="oscuro"]) .pagina :global(.calc-nota a) { color: #EBA574; }

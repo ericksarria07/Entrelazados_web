@@ -72,16 +72,45 @@ export function leerItems(valor: unknown): { items: Item[] } | { error: string }
   return { items: [...juntos].map(([producto, cantidad]) => ({ producto, cantidad })) };
 }
 
-// Solo se aceptan ajustes de productos y materiales de la tabla, entre 0 y 100 por unidad
+export const MAX_CONSUMO = 1000;
+
+// Solo se aceptan ajustes de productos y materiales de la tabla, entre 0 y MAX_CONSUMO por par o pieza
 export function leerAjustes(valor: unknown): Ajustes {
   const ajustes: Ajustes = {};
   if (!valor || typeof valor !== "object") return ajustes;
   for (const [clave, v] of Object.entries(valor as Record<string, unknown>)) {
     const [p, m] = clave.split(".");
     const n = Number(v);
-    if (esProducto(p) && m in PRODUCTOS[p].consumo && Number.isFinite(n) && n >= 0 && n <= 100) ajustes[clave] = n;
+    if (esProducto(p) && Object.hasOwn(PRODUCTOS[p].consumo, m) && Number.isFinite(n) && n >= 0 && n <= MAX_CONSUMO)
+      ajustes[clave] = Math.round(n * 100) / 100;
   }
   return ajustes;
+}
+
+// En calzado la página pide el material POR ZAPATO; la tabla, la cuenta y lo guardado van POR PAR.
+// Suelas y plantillas se cuentan en pares: 1 suela por zapato = 1 par por par. Lo demás se duplica.
+const duplica = (producto: ClaveProducto, material: ClaveMaterial) => PRODUCTOS[producto].porPar && MATERIALES[material].unidad !== "par";
+const dosDecimales = (n: number) => Math.round(n * 100) / 100;
+export const aPorPar = (producto: ClaveProducto, material: ClaveMaterial, valor: number) => dosDecimales(duplica(producto, material) ? valor * 2 : valor);
+export const aComoSePide = (producto: ClaveProducto, material: ClaveMaterial, porPar: number) =>
+  dosDecimales(duplica(producto, material) ? porPar / 2 : porPar);
+// Unidad en que se pide: las suelas y plantillas de un zapato son piezas, no pares
+export const unidadComoSePide = (producto: ClaveProducto, material: ClaveMaterial): UnidadMaterial =>
+  PRODUCTOS[producto].porPar && MATERIALES[material].unidad === "par" ? "unidad" : MATERIALES[material].unidad;
+
+export type ConsumoGuardado = { producto: ClaveProducto; material: ClaveMaterial; cantidad: number };
+
+// Lo que se guarda en la cuenta: de los productos que vienen, solo lo distinto del ejemplo de la tabla
+// (lo igual se borra, así un cambio en la tabla le llega a quien no la cambió)
+export function consumosAGuardar(ajustes: Ajustes): { productos: ClaveProducto[]; filas: ConsumoGuardado[] } {
+  const productos = new Set<ClaveProducto>();
+  const filas: ConsumoGuardado[] = [];
+  for (const [clave, cantidad] of Object.entries(ajustes)) {
+    const [producto, material] = clave.split(".") as [ClaveProducto, ClaveMaterial];
+    productos.add(producto);
+    if ((PRODUCTOS[producto].consumo as Partial<Record<ClaveMaterial, number>>)[material] !== cantidad) filas.push({ producto, material, cantidad });
+  }
+  return { productos: [...productos], filas };
 }
 
 // Redondeo hacia arriba según la unidad: pie² de a medio, gramos de a 10, el resto enteros

@@ -2400,7 +2400,7 @@ paths:
                       cantidad: { type: integer, minimum: 1, maximum: 5000, description: Pares (calzado) o piezas }
                 ajustes:
                   type: object
-                  description: 'Consumo propio por par o pieza, p. ej. { "botas.cuero": 4.5 } (0 a 100)'
+                  description: 'Consumo propio por par o pieza, p. ej. { "botas.cuero": 4.5 } (0 a 1000; en calzado, por par)'
                   additionalProperties: { type: number }
       responses:
         "200":
@@ -2484,6 +2484,42 @@ paths:
         "422": { description: No reconoció ningún producto de la lista }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "503": { description: El asistente de IA no está disponible }
+  /api/calculadora/consumos:
+    get:
+      tags: [Calculadora de materiales]
+      summary: Lo que mi taller usa de cada material
+      description: |
+        Los consumos que la cuenta guardó, por par (calzado) o por pieza, con claves `producto.material`.
+        Solo trae lo distinto del ejemplo de la tabla; la página muestra el calzado por zapato.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Consumos guardados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ajustes: { type: object, additionalProperties: { type: number }, example: { botas.cuero: 4.6 } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+    put:
+      tags: [Calculadora de materiales]
+      summary: Guardar lo que mi taller usa de cada material
+      description: |
+        Reemplaza lo guardado de los productos que vienen en `ajustes` (los demás no se tocan). Los valores
+        iguales al ejemplo de la tabla se borran. Claves o valores fuera de la tabla (0 a 1000) se ignoran.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ajustes: { type: object, additionalProperties: { type: number, minimum: 0, maximum: 1000 }, example: { botas.cuero: 4.6, botas.hilo: 8 } }
+      responses:
+        "200": { description: Consumos guardados (como en el GET) }
+        "401": { $ref: "#/components/responses/SinSesion" }
 
   /api/ia/precio:
     post:
