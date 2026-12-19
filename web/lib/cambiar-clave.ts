@@ -15,18 +15,15 @@ export type CuentaCambiada = { usuario_id: number; tipo_rol: string; version_ses
 
 // Revisa la contraseña de la cuenta con la sesión abierta. Los fallos cuentan en el límite "clave".
 // 403 y no 401: la sesión sigue siendo válida (con 401 la página la cerraría).
-export async function comprobarContrasena(usuarioId: number, contrasena: unknown, campo = "contrasena"): Promise<string> {
+export async function comprobarContrasena(usuarioId: number, contrasena: unknown, campo = "contrasena", mensaje = "Tu contraseña no es correcta."): Promise<string> {
   if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribí tu contraseña.", { campo });
-  const intentos = limite("clave", `u${usuarioId}`);
-  await intentos.comprobar();
-  const {
-    rows: [guardada],
-  } = await obtenerPool().query<{ contrasena_hash: string }>("SELECT contrasena_hash FROM usuarios WHERE usuario_id = $1", [usuarioId]);
-  if (!guardada || !(await contrasenaCoincide(contrasena, guardada.contrasena_hash))) {
-    await intentos.sumarFallo();
-    throw new ErrorHttp(403, "Tu contraseña no es correcta.", { campo });
-  }
-  return guardada.contrasena_hash;
+  return limite("clave", `u${usuarioId}`).intentar(async () => {
+    const {
+      rows: [guardada],
+    } = await obtenerPool().query<{ contrasena_hash: string }>("SELECT contrasena_hash FROM usuarios WHERE usuario_id = $1", [usuarioId]);
+    if (!guardada || !(await contrasenaCoincide(contrasena, guardada.contrasena_hash))) throw new ErrorHttp(403, mensaje, { campo });
+    return guardada.contrasena_hash;
+  });
 }
 
 export async function cambiarContrasena(usuarioId: number, actual: unknown, nueva: unknown): Promise<CuentaCambiada> {
@@ -37,23 +34,13 @@ export async function cambiarContrasena(usuarioId: number, actual: unknown, nuev
   if (Buffer.byteLength(nueva, "utf8") > LARGO_MAXIMO_BCRYPT) {
     throw new ErrorHttp(400, "La contraseña nueva es demasiado larga (máximo 72 caracteres).", { campo: "nueva" });
   }
-  const intentos = limite("clave", `u${usuarioId}`);
-  await intentos.comprobar();
-  const pool = obtenerPool();
-  const {
-    rows: [guardada],
-  } = await pool.query<{ contrasena_hash: string }>("SELECT contrasena_hash FROM usuarios WHERE usuario_id = $1", [usuarioId]);
-  if (!guardada || !(await contrasenaCoincide(actual, guardada.contrasena_hash))) {
-    await intentos.sumarFallo();
-    // 403 y no 401: la sesión sigue siendo válida
-    throw new ErrorHttp(403, "Tu contraseña actual no es correcta.", { campo: "actual" });
-  }
-  if (await contrasenaCoincide(nueva, guardada.contrasena_hash)) {
+  const hashActual = await comprobarContrasena(usuarioId, actual, "actual", "Tu contraseña actual no es correcta.");
+  if (await contrasenaCoincide(nueva, hashActual)) {
     throw new ErrorHttp(400, "La contraseña nueva es igual a la actual.", { campo: "nueva" });
   }
   const {
     rows: [cuenta],
-  } = await pool.query<CuentaCambiada>(
+  } = await obtenerPool().query<CuentaCambiada>(
     `UPDATE usuarios SET contrasena_hash = $1, version_sesion = version_sesion + 1,
             token_recuperacion = NULL, expiracion_token = NULL
      WHERE usuario_id = $2 RETURNING usuario_id, tipo_rol, version_sesion, correo_electronico`,

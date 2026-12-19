@@ -190,14 +190,11 @@ export async function verificarSegundoPaso(cuenta: CuentaDosPasos, codigo: unkno
 // sesión al recibir un 401 (lib/cliente/api.ts).
 export async function exigirSegundoPaso(cuenta: CuentaDosPasos, codigo: unknown, status: 401 | 403 = 401): Promise<"metodo" | "respaldo"> {
   if (!limpiarCodigo(codigo)) throw new ErrorHttp(400, "Escribí el código.", { campo: "codigo" });
-  const intentos = limite("codigoDosPasos", `u${cuenta.usuario_id}`);
-  await intentos.comprobar();
-  const resultado = await verificarSegundoPaso(cuenta, codigo);
-  if (!resultado) {
-    await intentos.sumarFallo();
-    throw new ErrorHttp(status, "El código no es correcto o ya venció.", { campo: "codigo" });
-  }
-  return resultado;
+  return limite("codigoDosPasos", `u${cuenta.usuario_id}`).intentar(async () => {
+    const resultado = await verificarSegundoPaso(cuenta, codigo);
+    if (!resultado) throw new ErrorHttp(status, "El código no es correcto o ya venció.", { campo: "codigo" });
+    return resultado;
+  });
 }
 
 export async function cuentaDosPasos(usuarioId: number): Promise<CuentaDosPasos & CuentaSesion & { eliminada_en: Date | null; estado_cuenta: string | null }> {
@@ -270,8 +267,6 @@ async function guardarCodigosRespaldo(c: PoolClient, usuarioId: number) {
 export async function confirmarActivacion(usuarioId: number, codigo: unknown): Promise<{ cuenta: CuentaSesion; codigos: string[] }> {
   const limpio = limpiarCodigo(codigo);
   if (!limpio) throw new ErrorHttp(400, "Escribí el código.", { campo: "codigo" });
-  const intentos = limite("codigoDosPasos", `u${usuarioId}`);
-  await intentos.comprobar();
   const {
     rows: [pendiente],
   } = await obtenerPool().query<{ secreto_pendiente: string | null; codigo_hash: string; intentos: number }>(
@@ -280,22 +275,19 @@ export async function confirmarActivacion(usuarioId: number, codigo: unknown): P
   );
   if (!pendiente) throw new ErrorHttp(410, "Pasaron más de 10 minutos. Empieza de nuevo.");
 
-  let metodo: Metodo;
-  let paso: number | null = null;
-  if (pendiente.secreto_pendiente) {
-    metodo = "app";
-    paso = verificarTotp(pendiente.secreto_pendiente, limpio);
-    if (paso === null) {
-      await intentos.sumarFallo();
-      throw new ErrorHttp(403, "El código no coincide. Revisá que la hora de tu teléfono esté bien y escribí el código que se ve ahora.", { campo: "codigo" });
+  const secreto = pendiente.secreto_pendiente;
+  const metodo: Metodo = secreto ? "app" : "correo";
+  const paso = await limite("codigoDosPasos", `u${usuarioId}`).intentar(async () => {
+    if (secreto) {
+      const coincide = verificarTotp(secreto, limpio);
+      if (coincide === null) {
+        throw new ErrorHttp(403, "El código no coincide. Revisá que la hora de tu teléfono esté bien y escribí el código que se ve ahora.", { campo: "codigo" });
+      }
+      return coincide;
     }
-  } else {
-    metodo = "correo";
-    if (!(await usarCodigo(usuarioId, "activar", limpio))) {
-      await intentos.sumarFallo();
-      throw new ErrorHttp(403, "El código no es correcto o ya venció.", { campo: "codigo" });
-    }
-  }
+    if (!(await usarCodigo(usuarioId, "activar", limpio))) throw new ErrorHttp(403, "El código no es correcto o ya venció.", { campo: "codigo" });
+    return null;
+  });
 
   return enTransaccion(async (c) => {
     const {
@@ -305,7 +297,7 @@ export async function confirmarActivacion(usuarioId: number, codigo: unknown): P
               version_sesion = version_sesion + 1
        WHERE usuario_id = $1 AND dos_pasos_metodo IS NULL
        RETURNING usuario_id, tipo_rol, version_sesion, correo_electronico`,
-      [usuarioId, metodo, pendiente.secreto_pendiente, paso]
+      [usuarioId, metodo, secreto, paso]
     );
     if (!cuenta) throw new ErrorHttp(409, "La verificación en dos pasos ya está activa.");
     await c.query("DELETE FROM codigos_dos_pasos WHERE usuario_id = $1", [usuarioId]);

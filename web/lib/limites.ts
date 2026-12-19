@@ -23,8 +23,10 @@
 //   LIMITE_CORREO         correos de recuperación o confirmación por dirección cada minuto (1)
 //
 //   await limite('registro', ipDe(req)).consumir();        // cuenta y, si se pasó, 429
-//   const l = limite('login', ipDe(req));
-//   await l.comprobar();  ...  if (fallo) await l.sumarFallo();  // solo los fallidos
+//   await limite('clave', `u${id}`).intentar(() => revisarContrasena());  // solo cuentan los fallidos
+//
+// intentar() aparta el intento ANTES de revisar y lo devuelve si salió bien. Revisar primero y contar
+// después dejaría pasar de más a quien manda muchos intentos a la vez (todos verían el contador en cero).
 //
 // Los contadores viven en la tabla limites_uso de Postgres, así todas las instancias
 // de Vercel cuentan juntas y un despliegue nuevo no los reinicia (antes vivían en la
@@ -76,8 +78,7 @@ type NombreLimite = keyof typeof DEFINICIONES;
 type Ventana = { cuenta: number; vence: number };
 
 // Suma `cuanto` al contador de la clave en un solo paso atómico: si la ventana ya venció
-// (o no existe) empieza una nueva; si no, suma a la que está abierta. Con cuanto = 0
-// solo la lee (para comprobar sin contar).
+// (o no existe) empieza una nueva; si no, suma a la que está abierta.
 const SQL_SUMAR = `
   INSERT INTO limites_uso (clave, cuenta, vence)
   VALUES ($1, $2, now() + $3 * interval '1 millisecond')
@@ -94,6 +95,18 @@ async function sumar(clave: string, cuanto: number, ventanaMs: number): Promise<
     // Si la base falla, no se bloquea a nadie: el límite es un freno, no un requisito
     console.error(`❌ No se pudo leer el límite ${clave}:`, (error as Error)?.message || error);
     return null;
+  }
+}
+
+// Devuelve un intento apartado, solo si la ventana sigue siendo la misma (si ya empezó otra, no hay nada que devolver)
+async function devolver(clave: string, v: Ventana): Promise<void> {
+  try {
+    await obtenerPool().query(
+      "UPDATE limites_uso SET cuenta = GREATEST(0, cuenta - 1) WHERE clave = $1 AND abs(extract(epoch FROM vence) * 1000 - $2::float8) < 1",
+      [clave, v.vence]
+    );
+  } catch (error) {
+    console.error(`❌ No se pudo devolver el intento de ${clave}:`, (error as Error)?.message || error);
   }
 }
 
@@ -117,13 +130,23 @@ export function limite(nombre: NombreLimite, clave: string) {
       const v = await sumar(llave, 1, def.ventanaMs);
       if (v && v.cuenta > maximo) throw bloquear(v);
     },
-    // Sin contar: 429 si ya se llegó al máximo (para límites que solo cuentan fallos)
-    async comprobar() {
-      const v = await sumar(llave, 0, def.ventanaMs);
-      if (v && v.cuenta >= maximo) throw bloquear(v);
-    },
-    async sumarFallo() {
-      await sumar(llave, 1, def.ventanaMs);
+    // Para límites que solo cuentan los fallos: aparta el intento, corre la acción y lo devuelve si salió
+    // bien o si el error no cuenta como fallo. Con el máximo ya alcanzado responde 429 sin correrla.
+    async intentar<T>(accion: () => Promise<T>, esFallo: (err: unknown) => boolean = () => true): Promise<T> {
+      const v = await sumar(llave, 1, def.ventanaMs);
+      if (v && v.cuenta > maximo) {
+        await devolver(llave, v);
+        throw bloquear(v);
+      }
+      let resultado: T;
+      try {
+        resultado = await accion();
+      } catch (err) {
+        if (v && !esFallo(err)) await devolver(llave, v);
+        throw err;
+      }
+      if (v) await devolver(llave, v);
+      return resultado;
     },
   };
 }

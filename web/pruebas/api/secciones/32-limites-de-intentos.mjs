@@ -41,6 +41,20 @@ export default async function correr(ctx) {
     const claves = await q(`SELECT clave FROM limites_uso WHERE clave LIKE 'loginCuenta:%'`);
     check('…y el correo no queda guardado en los contadores (solo un hash)', claves.length >= 2 && claves.every((c) => !String(c.clave ?? c.Clave).includes('@')), JSON.stringify(claves));
 
+    // Intentos a la vez: el intento se aparta antes de revisar la contraseña, así no se cuela ninguno de más
+    const cuantos = (rs, status) => rs.filter((x) => x.status === status).length;
+    const aLaVez = (n, peticion) => Promise.all(Array.from({ length: n }, (_, i) => peticion(i)));
+    let juntos = await aLaVez(20, (i) => desde(`10.22.0.${i + 1}`, 'nadie.rafaga@prueba.com', 'Equivocada1'));
+    check('Login por cuenta: de 20 contraseñas equivocadas a la vez se prueban 6 y 14 → 429', cuantos(juntos, 401) === 6 && cuantos(juntos, 429) === 14, juntos.map((x) => x.status).join(','));
+    juntos = await aLaVez(40, (i) => desde('10.23.0.1', `rafaga${i}@prueba.com`, 'Equivocada1'));
+    check('Login por IP: de 40 intentos equivocados a la vez se prueban 30 y 10 → 429', cuantos(juntos, 401) === 30 && cuantos(juntos, 429) === 10, juntos.map((x) => x.status).join(','));
+    juntos = await aLaVez(5, () => desde('10.24.0.1', 'emp1@prueba.com', 'Clave123'));
+    const gastados = await q(`SELECT cuenta FROM limites_uso WHERE clave = 'login:10.24.0.1'`);
+    check('…y 5 entradas correctas a la vez entran todas y no gastan el límite', cuantos(juntos, 200) === 5 && gastados.length === 1 && gastados[0].cuenta === 0, JSON.stringify([juntos.map((x) => x.status), gastados]));
+    await q(`DELETE FROM limites_uso WHERE clave = $1`, [`clave:u${ctx.e1.id}`]);
+    juntos = await aLaVez(15, () => api('PUT', '/api/cuenta/contrasena', { token: ctx.e1.token, body: { actual: 'Equivocada1', nueva: 'OtraClave123' } }));
+    check('Cambiar la contraseña: de 15 equivocadas a la vez se prueban 5 y 10 → 429', cuantos(juntos, 403) === 5 && cuantos(juntos, 429) === 10, juntos.map((x) => x.status).join(','));
+
     limite = await hasta429(() => api('POST', '/api/chat/ia', { token: ctx.e1.token, body: { mensajeUsuario: 'hola' } }), 15);
     check('Kan: más de 10 preguntas por minuto del mismo usuario → 429', limite.intentos !== null && limite.intentos <= 11, `intentos=${limite.intentos}`);
     r = await api('POST', '/api/chat/ia', { token: ctx.admin.token, body: { mensajeUsuario: 'hola' } });
