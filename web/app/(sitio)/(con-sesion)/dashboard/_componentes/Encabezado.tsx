@@ -38,7 +38,8 @@ export default function Encabezado({
             Hola, <span id="saludoNombre">{nombre}</span>
           </h1>
           <p className="hero-sub">
-            {subtitulo} ·{" "}
+            {subtitulo}
+            <span className="hero-sep"> · </span>
             <span id="ultimaActualizacion">
               {generado
                 ? `actualizado hoy a las ${new Date(generado).toLocaleTimeString("es-NI", { hour: "2-digit", minute: "2-digit" })}`
