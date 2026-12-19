@@ -183,6 +183,13 @@
       "when": 1797550599885,
       "tag": "0025_consumos_taller",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797655627078,
+      "tag": "0026_inventario_taller",
+      "breakpoints": true
     }
   ]
 }

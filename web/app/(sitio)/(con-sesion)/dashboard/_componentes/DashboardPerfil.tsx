@@ -19,6 +19,7 @@ import Encabezado from "./Encabezado";
 import { datosMiActividad, type MiActividad } from "./mi-actividad";
 import MisTratos from "./MisTratos";
 import PublicarMaterial from "./PublicarMaterial";
+import MiInventario from "./MiInventario";
 import MisGrupos from "./MisGrupos";
 
 type Resumen = {
@@ -544,6 +545,7 @@ export default function DashboardPerfil() {
             </section>
           )}
 
+          {rolUsuario === "emprendedor" && <MiInventario />}
           {rolUsuario === "emprendedor" && <MisGrupos />}
 
           {/* PUBLICAR (proveedor) O ACCESOS RÁPIDOS */}

@@ -60,6 +60,13 @@ export const GRUPOS: Grupo[] = [
         ],
       },
       {
+        p: "¿Cómo llevo el inventario de mi taller?",
+        r: [
+          "En tu **Dashboard**, en «Mi inventario», anotá cuánto tenés de cada material (cuero, forro, suelas, hilo, pegamento y herrajes) y, si querés, desde cuánto avisarte.",
+          "Cuando un trato de compra queda completado, lo comprado se suma solo (si la unidad se puede convertir: pie², m², pares, docenas, metros, gramos, kilos o libras; las subastas no, porque no guardan cantidad). Cuando fabricás, tocá **Ya lo fabriqué** en la calculadora y se resta lo que usaste. Con el inventario, la calculadora te muestra solo lo que te falta comprar.",
+        ],
+      },
+      {
         p: "No encuentro lo que necesito",
         r: [
           "Abrí un **pedido de cotización** en la pestaña *Pedidos* del Mercado: decís qué material, cuánto y en cuántos días querés respuestas. Les avisamos a los proveedores de esa categoría, te mandan su precio y elegís el que más te conviene.",

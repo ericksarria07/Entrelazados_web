@@ -24,6 +24,7 @@ import { textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { correoConfigurado, enviarAviso } from "@/lib/correo";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { ErrorHttp } from "@/lib/http";
+import { sumarCompra } from "@/lib/inventario";
 import { nombreLote } from "@/lib/lotes";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { aUsuario } from "@/lib/tiempo-real";
@@ -206,6 +207,8 @@ export async function cambiarEstado(
         estado,
         tratoId,
       ]);
+      // Confirmado: lo comprado entra solo al inventario del taller (lib/inventario.ts)
+      if (paso === "confirmar") await sumarCompra(c, tratoId);
     }
     if (acuerdo) {
       await c.query(
@@ -401,6 +404,8 @@ export async function completarTratosSinRespuesta(urlBase: string | null): Promi
   if (!rows.length) return 0;
   const pool = obtenerPool();
   for (const t of rows) {
+    // Lo comprado entra solo al inventario del taller; si falla, el trato igual queda completado
+    await enTransaccion((c) => sumarCompra(c, t.trato_id)).catch((err) => console.error("⚠️ Inventario no actualizado:", err.message));
     const lote = loteDelTrato(t.descripcion_resumen);
     const remitente = t.pidio ?? t.proveedor_id;
     const destinatario = remitente === t.proveedor_id ? t.emprendedor_id : t.proveedor_id;

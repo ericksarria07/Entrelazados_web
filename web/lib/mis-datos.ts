@@ -118,6 +118,13 @@ export async function misDatos(usuarioId: number) {
       `SELECT producto, material, cantidad AS "porParOPieza", actualizado_en AS fecha
        FROM consumos_taller WHERE usuario_id = $1 ORDER BY producto, material`
     ),
+    // Inventario del taller y sus movimientos (compras que se sumaron, lo fabricado y los ajustes)
+    inventario: await lista(
+      `SELECT material, cantidad, minimo, actualizado_en AS fecha FROM inventario_taller WHERE usuario_id = $1 ORDER BY material`
+    ),
+    movimientosDeInventario: await lista(
+      `SELECT material, cambio, motivo, creado_en AS fecha FROM inventario_movimientos WHERE usuario_id = $1 ORDER BY movimiento_id`
+    ),
     cotizacionesEnviadas: await lista(
       `SELECT p.titulo AS pedido, k.precio_unitario AS "precioUnitario", k.nota, k.estado, k.creada_en AS fecha, k.actualizada_en AS "actualizada"
        FROM cotizaciones k JOIN pedidos_cotizacion p ON p.pedido_id = k.pedido_id WHERE k.proveedor_id = $1 ORDER BY k.cotizacion_id`

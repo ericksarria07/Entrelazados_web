@@ -109,6 +109,13 @@ Un taller elige qué va a fabricar (botas, botines, zapato formal, sandalias, te
 - **Acciones:** *Solicitar compra* abre el Mercado con la ventana de compra y la cantidad calculada. *Pedí una cotización* abre el pedido ya lleno (`/mercado?pedir=1&titulo=…&cantidad=…&unidad=…#tab-pedidos`).
 - Se llega desde el inicio y el Mercado del emprendedor, desde Kan y desde `/ayuda`. Está en el sitemap.
 
+#### Inventario del taller (dashboard «Mi inventario»)
+El emprendedor anota cuánto tiene de cada material de la calculadora (en su unidad: pie², pares, metros, gramos o piezas) y, si quiere, un **mínimo**. Tablas `inventario_taller` e `inventario_movimientos` (migración 0026); reglas en `lib/inventario-reglas.ts`, servidor en `lib/inventario.ts`.
+- **Las compras se suman solas:** cuando un trato queda *Completado* (al confirmarlo o cuando se completa solo a los 7 días), `sumarCompra` busca la categoría de la publicación o del pedido de cotización, la pasa a un material y convierte la unidad (m², docenas, kilos, libras). Una sola vez por trato (índice único). No se suman las subastas (no guardan cantidad) ni las unidades que no se pueden convertir («por carrete»).
+- **Lo fabricado se descuenta** desde la calculadora («Ya lo fabriqué»): la misma cuenta, con el desperdicio, sin bajar de 0.
+- **La calculadora** muestra «Tenés X · te faltan Y» y busca en el mercado solo lo que falta (también *Solicitar compra* y *Pedí una cotización*).
+- API: `GET /api/inventario`, `PUT /api/inventario/{material}` (`cantidad`, `minimo`) y `POST /api/inventario/fabricado`. Se incluye en *Mis datos* y se borra al eliminar la cuenta.
+
 #### Compra en grupo
 Talleres cercanos juntan sus cantidades para llegar al **precio por cantidad** de una publicación (`lib/grupos.ts`, reglas en `lib/grupos-reglas.ts`, migración 0024).
 - **Abrir:** en la tarjeta de una publicación con precio por cantidad, *Comprar en grupo* (o desde la calculadora, cuando la cantidad queda debajo de un escalón). Quien la abre elige el escalón (la meta y el precio), su propia cantidad (menor que la meta), el plazo (3 a 14 días) y el radio (10 a 100 km). Se avisa por la campana a los emprendedores dentro del radio, medido por carretera desde quien la abrió (como mucho 50).

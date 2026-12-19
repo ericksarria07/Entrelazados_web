@@ -13,6 +13,7 @@ import {
   type Necesidad,
   necesidades,
 } from "@/lib/calculadora-reglas";
+import { faltante } from "@/lib/inventario-reglas";
 import { escalonesGuardados, precioPorCantidad } from "@/lib/volumen-reglas";
 
 const POR_MATERIAL = 3;
@@ -33,7 +34,9 @@ export type Opcion = {
   // El próximo precio por cantidad que no se alcanza solo: con otros talleres se puede llegar (compra en grupo)
   escalonSiguiente: { desde: number; precio: number } | null;
 };
-export type Resultado = Necesidad & { opciones: Opcion[] };
+// Con inventario (emprendedor con sesión): tengo = lo que ya hay y falta = lo que hay que comprar.
+// Las opciones del mercado se calculan sobre lo que falta.
+export type Resultado = Necesidad & { tengo: number | null; falta: number; opciones: Opcion[] };
 
 type Fila = {
   oferta_id: number;
@@ -48,7 +51,7 @@ type Fila = {
   categoria: string;
 };
 
-export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: number | null) {
+export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: number | null, inventario: Map<ClaveMaterial, number> | null = null) {
   const lista = necesidades(items, ajustes);
   const { rows } = await obtenerPool().query<Fila>(
     `SELECT o.oferta_id, o.titulo_material, o.precio, o.unidad_medida, o.escalones_precio, o.cantidad_disponible,
@@ -67,12 +70,15 @@ export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: numbe
   const distancias = usuarioId ? await distanciasA(usuarioId, [...new Set(rows.map((r) => r.proveedor_id))]) : new Map();
 
   const resultados: Resultado[] = lista.map((n) => {
+    const tengo = inventario ? (inventario.get(n.material) ?? 0) : null;
+    const falta = tengo === null ? n.cantidad : faltante(n.cantidad, tengo);
+    if (falta === 0) return { ...n, tengo, falta, opciones: [] };
     const opciones = rows
       .filter((r) => MATERIALES[n.material as ClaveMaterial].categoria.test(r.categoria))
       .map((r): Opcion => {
         const base = Number(r.precio);
         const factor = factorDeUnidad(n.unidad, r.unidad_medida);
-        const cantidad = factor === null ? null : cantidadEnOferta(n.cantidad, factor);
+        const cantidad = factor === null ? null : cantidadEnOferta(falta, factor);
         const escalones = escalonesGuardados(r.escalones_precio);
         const { precio, escalon } = cantidad === null ? { precio: base, escalon: null } : precioPorCantidad(base, escalones, cantidad);
         return {
@@ -98,11 +104,17 @@ export async function calcular(items: Item[], ajustes: Ajustes, usuarioId: numbe
           (a.subtotal ?? a.precioUnitario) - (b.subtotal ?? b.precioUnitario)
       )
       .slice(0, POR_MATERIAL);
-    return { ...n, opciones };
+    return { ...n, tengo, falta, opciones };
   });
 
   // Estimado: la primera opción comparable de cada material; lo que no tiene opción queda aparte
   const total = resultados.reduce((suma, r) => suma + (r.opciones.find((o) => o.subtotal !== null)?.subtotal ?? 0), 0);
-  const sinPrecio = resultados.filter((r) => !r.opciones.some((o) => o.subtotal !== null)).map((r) => r.nombre);
-  return { materiales: resultados, totalEstimado: Math.round(total * 100) / 100, sinPrecio, conDistancia: usuarioId !== null };
+  const sinPrecio = resultados.filter((r) => r.falta > 0 && !r.opciones.some((o) => o.subtotal !== null)).map((r) => r.nombre);
+  return {
+    materiales: resultados,
+    totalEstimado: Math.round(total * 100) / 100,
+    sinPrecio,
+    conDistancia: usuarioId !== null,
+    conInventario: inventario !== null,
+  };
 }

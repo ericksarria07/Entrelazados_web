@@ -2419,6 +2419,8 @@ paths:
                         nombre: { type: string }
                         unidad: { type: string, enum: [pie2, par, m, g, unidad] }
                         cantidad: { type: number }
+                        tengo: { type: [number, "null"], description: Lo que hay en el inventario (solo emprendedor con sesión) }
+                        falta: { type: number, description: Lo que hay que comprar; las opciones se calculan sobre esto }
                         opciones:
                           type: array
                           items:
@@ -2444,6 +2446,7 @@ paths:
                   totalEstimado: { type: number }
                   sinPrecio: { type: array, items: { type: string } }
                   conDistancia: { type: boolean }
+                  conInventario: { type: boolean }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
 
   /api/calculadora/interpretar:
@@ -2484,6 +2487,91 @@ paths:
         "422": { description: No reconoció ningún producto de la lista }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "503": { description: El asistente de IA no está disponible }
+  /api/inventario:
+    get:
+      tags: [Calculadora de materiales]
+      summary: Mi inventario
+      description: |
+        Solo emprendedores. Cuánto tengo de cada material de la calculadora (todos, con 0 los que nunca anoté),
+        en su unidad (pie2, par, m, g, unidad), el mínimo para avisarme y los últimos 20 movimientos
+        (Compra = un trato completado que se sumó solo, Fabricado = «Ya lo fabriqué», Ajuste = a mano).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Inventario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  materiales:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string, example: suela }
+                        nombre: { type: string }
+                        unidad: { type: string, enum: [pie2, par, m, g, unidad] }
+                        cantidad: { type: number }
+                        minimo: { type: [number, "null"] }
+                  movimientos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string }
+                        cambio: { type: number, description: Positivo suma y negativo resta }
+                        motivo: { type: string, enum: [Compra, Fabricado, Ajuste] }
+                        proveedor: { type: [string, "null"] }
+                        fecha: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
+  /api/inventario/{material}:
+    put:
+      tags: [Calculadora de materiales]
+      summary: Corregir un material de mi inventario
+      description: Solo emprendedores. Cambia lo que tengo (queda un movimiento Ajuste por la diferencia) y/o el mínimo (null o "" lo quita).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: material, in: path, required: true, schema: { type: string, enum: [cuero, forro, suela, plantilla, hilo, pegamento, ojalillos, hebillas, cierres] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cantidad: { type: number, minimum: 0, maximum: 1000000 }
+                minimo: { type: [number, "null"], minimum: 0, maximum: 1000000 }
+      responses:
+        "200": { description: El inventario actualizado (como en el GET) }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
+        "404": { description: Ese material no está en la lista }
+  /api/inventario/fabricado:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Ya lo fabriqué (descontar del inventario)
+      description: |
+        Solo emprendedores. Con los mismos `items` y `ajustes` de `POST /api/calculadora`, resta del
+        inventario lo que se usó (con el desperdicio). Ningún material baja de 0.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, items: { type: object, properties: { producto: { type: string }, cantidad: { type: integer } } } }
+                ajustes: { type: object, additionalProperties: { type: number } }
+      responses:
+        "200": { description: Lo descontado por material y el inventario actualizado }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
   /api/calculadora/consumos:
     get:
       tags: [Calculadora de materiales]
