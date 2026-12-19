@@ -77,7 +77,11 @@ export default function Campana() {
     () => false
   );
 
+  // Cuándo se pidió la lista por última vez: al conectarse el tiempo real justo después de abrir la
+  // página no hace falta pedirla otra vez (antes cada página la pedía dos veces)
+  const ultimaCarga = useRef(0);
   const cargar = useCallback(async () => {
+    ultimaCarga.current = Date.now();
     try {
       const res = await fetch("/api/notificaciones");
       if (!res.ok) return;
@@ -185,7 +189,7 @@ export default function Campana() {
   });
   // Al reconectarse pudo haberse perdido algo: se vuelve a pedir la lista
   useEventoTiempoReal<{ conectado: boolean }>("conexion", (d) => {
-    if (d?.conectado) cargar();
+    if (d?.conectado && Date.now() - ultimaCarga.current > 5000) cargar();
   });
   useEffect(() => () => clearTimeout(relojAviso.current), []);
 

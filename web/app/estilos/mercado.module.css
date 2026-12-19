@@ -192,6 +192,11 @@
     gap: 16px;
 }
 
+/* Alto reservado mientras llegan las ofertas (evita el salto de la página: CLS) */
+.pagina :global(.ofertas-cargando) {
+    min-height: min(70vh, 640px);
+}
+
 .pagina :global(.listing-card), .pagina :global(.auction-card) {
     background: var(--bg-card);
     border-radius: var(--radius-md);
