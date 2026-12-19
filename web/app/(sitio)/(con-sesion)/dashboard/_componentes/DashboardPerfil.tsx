@@ -329,15 +329,15 @@ export default function DashboardPerfil() {
         <div className={`cargando-capa${cargando && d ? " recargando" : ""}`} id="contenidoDashboard">
           {/* INDICADORES PRINCIPALES */}
           <section className="kpi-grid" id="kpiGrid" aria-label="Indicadores principales">
-            {r &&
-              (
-                [
-                  ["circle-check", t.completado, dinero(r.montoCompletado), plural(r.tratosCompletados, "trato completado", "tratos completados")],
-                  ["truck-delivery", t.enProceso, dinero(r.montoEnProceso), plural(r.tratosEnProceso, "trato en proceso", "tratos en proceso")],
-                  ["receipt", t.tratos, entero(r.tratosCompletados), plural(r.tratosCancelados, "cancelado", "cancelados")],
-                  ["calculator", t.promedio, dinero(r.ticketPromedio), "por trato completado"],
-                ] as [string, string, string, string][]
-              ).map(([icono, titulo, valor, pie]) => (
+            {/* Mientras cargan van con «—»: si no, la fila aparecía de golpe y empujaba todo (CLS) */}
+            {(
+              [
+                ["circle-check", t.completado, r ? dinero(r.montoCompletado) : "—", r ? plural(r.tratosCompletados, "trato completado", "tratos completados") : "Cargando…"],
+                ["truck-delivery", t.enProceso, r ? dinero(r.montoEnProceso) : "—", r ? plural(r.tratosEnProceso, "trato en proceso", "tratos en proceso") : "Cargando…"],
+                ["receipt", t.tratos, r ? entero(r.tratosCompletados) : "—", r ? plural(r.tratosCancelados, "cancelado", "cancelados") : "Cargando…"],
+                ["calculator", t.promedio, r ? dinero(r.ticketPromedio) : "—", "por trato completado"],
+              ] as [string, string, string, string][]
+            ).map(([icono, titulo, valor, pie]) => (
                 <div className="kpi" key={icono}>
                   <div className="kpi-cabecera">
                     <span>{titulo}</span>

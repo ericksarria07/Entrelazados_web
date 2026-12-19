@@ -70,13 +70,19 @@ export default function Mercado() {
 
   // ---------------------------------------------------------------- FILTROS
   const [texto, setTexto] = useState(() => params.get("q") ?? "");
-  const [categoria, setCategoria] = useState<string | null>(null); // null hasta tener las categorías
+  // Sin ?categoria= o con su número, las ofertas se piden enseguida. Solo un enlace viejo con el nombre
+  // («Cuero Vacuno») espera la lista de categorías (antes siempre se esperaba: era un viaje más al
+  // servidor antes de ver las ofertas). null hasta saber cuál es.
+  const [categoria, setCategoria] = useState<string | null>(() => {
+    const param = params.get("categoria");
+    return !param ? "todos" : /^\d+$/.test(param) ? param : null;
+  });
   const [km, setKm] = useState(() => Number(params.get("radio")) || RADIO.maximo);
   const [filtros, setFiltros] = useState<{
     q: string;
     categoria: string;
     km: number;
-  } | null>(null);
+  } | null>(() => (categoria === null ? null : { q: texto.trim(), categoria, km }));
   const [filtroFijo, setFiltroFijo] = useState<FiltroFijo>(() => {
     const oferta = parseInt(params.get("oferta") ?? "", 10);
     const proveedor = parseInt(params.get("proveedor") ?? "", 10);
@@ -620,38 +626,42 @@ export default function Mercado() {
               Ver todas las publicaciones
             </button>
           </div>
-          {ofertas?.datos.some((o) => o.Distancia && !o.Distancia.miPuntoMarcado) && (
-            <p className="nota-distancia" id="aviso-ubicacion">
-              <i className="ti ti-map-pin-question" aria-hidden="true" /> Medimos desde la cabecera de tu departamento.{" "}
-              <Link href="/perfil">Marcá tu ubicación en tu perfil</Link> para ver distancias exactas.
-            </p>
-          )}
-          <div className="listings" id="contenedor-ofertas">
-            {errorOfertas ? (
-              <p style={{ textAlign: "center", color: "#c92a2a", padding: 20 }}>Error al conectar con la base de datos.</p>
-            ) : !ofertas ? (
-              <p
-                style={{
-                  textAlign: "center",
-                  color: "var(--text-muted)",
-                  padding: 20,
-                }}
-              >
-                Cargando materiales disponibles...
+          {/* Mientras cargan, la zona guarda su alto (sin eso la página saltaba al llegar las ofertas
+              y el pie subía y bajaba); el aviso de ubicación va adentro: llega junto con las ofertas */}
+          <div className={ofertas || errorOfertas ? undefined : "ofertas-cargando"}>
+            {ofertas?.datos.some((o) => o.Distancia && !o.Distancia.miPuntoMarcado) && (
+              <p className="nota-distancia" id="aviso-ubicacion">
+                <i className="ti ti-map-pin-question" aria-hidden="true" /> Medimos desde la cabecera de tu departamento.{" "}
+                <Link href="/perfil">Marcá tu ubicación en tu perfil</Link> para ver distancias exactas.
               </p>
-            ) : !ofertas.datos.length ? (
-              <div className="vacio-oscuro">
-                <KanVacio pose="dudando">
-                  {filtroFijo
-                    ? filtroFijo.tipo === "oferta"
-                      ? "Esa publicación ya no está disponible."
-                      : "Este proveedor no tiene publicaciones por ahora."
-                    : `No hay ofertas disponibles que coincidan con tus filtros${km < RADIO.maximo ? ` a ${km} km o menos de ti` : ""}.`}
-                </KanVacio>
-              </div>
-            ) : (
-              ofertas.datos.map(tarjeta)
             )}
+            <div className="listings" id="contenedor-ofertas">
+              {errorOfertas ? (
+                <p style={{ textAlign: "center", color: "#c92a2a", padding: 20 }}>Error al conectar con la base de datos.</p>
+              ) : !ofertas ? (
+                <p
+                  style={{
+                    textAlign: "center",
+                    color: "var(--text-muted)",
+                    padding: 20,
+                  }}
+                >
+                  Cargando materiales disponibles...
+                </p>
+              ) : !ofertas.datos.length ? (
+                <div className="vacio-oscuro">
+                  <KanVacio pose="dudando">
+                    {filtroFijo
+                      ? filtroFijo.tipo === "oferta"
+                        ? "Esa publicación ya no está disponible."
+                        : "Este proveedor no tiene publicaciones por ahora."
+                      : `No hay ofertas disponibles que coincidan con tus filtros${km < RADIO.maximo ? ` a ${km} km o menos de ti` : ""}.`}
+                  </KanVacio>
+                </div>
+              ) : (
+                ofertas.datos.map(tarjeta)
+              )}
+            </div>
           </div>
           {ofertas?.datos.some((o) => o.Distancia?.porCarretera) && (
             <p className="nota-distancia">

@@ -26,16 +26,17 @@ import "./estilos/tema.css";
 import "./estilos/avisos.css";
 import "./estilos/diseno-cuero.css"; // estilo de cuero y pespunte de todo el sitio
 
+// Sin la cursiva: eran 2 archivos más (~75 KB) que todo teléfono descargaba al entrar, para 7 textos chicos
+// (<em> y notas); el navegador inclina la normal en su lugar
 const fuente = Source_Sans_3({
   subsets: ["latin"],
-  style: ["normal", "italic"],
   variable: "--fuente-base",
   display: "swap",
 });
 // Redondeada, para títulos, logo y botones (antes Arial Rounded, que no viene en Android)
 const redonda = Nunito({ subsets: ["latin"], variable: "--fuente-redonda", display: "swap" });
 // Para todo el texto (antes Leelawadee, que solo viene en Windows)
-const texto = Noto_Sans({ subsets: ["latin"], style: ["normal", "italic"], variable: "--fuente-texto", display: "swap" });
+const texto = Noto_Sans({ subsets: ["latin"], variable: "--fuente-texto", display: "swap" });
 
 // metadataBase: con él, las imágenes y enlaces de Open Graph salen con la dirección completa
 // (WhatsApp y Facebook no entienden rutas relativas). La imagen para compartir la arma
@@ -55,6 +56,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${fuente.variable} ${redonda.variable} ${texto.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+        {/* La textura de cuero va de fondo en el recuadro principal de casi todas las páginas: desde el CSS
+            el navegador la descubría tarde y era lo último en pintarse (LCP). Pesa 26 KB. */}
+        <link rel="preload" href="/textura.webp" as="image" type="image/webp" />
       </head>
       <body>
         <a className="saltar-contenido" href="#contenido-principal">

@@ -687,6 +687,20 @@ npm run dev                            # http://localhost:3000 y http://localhos
 Cada *pull request* hacia `migracion-nextjs` recibe una vista previa en Vercel. Al mezclarlo, se publica en el dominio.
 El CI corre en `web/` `npm run lint`, `npm run tipos`, `npm run db:revisar` y `npm run build` (check "Next.js (build)"), además de las pruebas de la API y los E2E.
 
+### Rendimiento en teléfonos lentos
+Medido con un build de producción, en un teléfono simulado (Pixel 7, CPU 4 veces más lenta, 4G lenta, caché vacía; mediana de 3 corridas). LCP es cuándo se ve lo principal, CLS cuánto salta la página (bueno: menos de 0.1).
+
+| Página | LCP antes → después | CLS antes → después |
+|---|---|---|
+| `/` | 4.7 s → 3.7 s | 0 → 0 |
+| `/inicio` | 4.9 s → 3.8 s | 0.001 → 0.001 |
+| `/mercado` | 5.2 s → 4.8 s | **0.46 → 0.04** |
+| `/dashboard` | 2.1 s → 1.9 s | **0.19 → 0.002** |
+| `/calculadora` | 2.9 s → 2.4 s | 0 → 0 |
+
+Qué se cambió: el Mercado guarda el alto de la lista mientras cargan las ofertas y las pide sin esperar la lista de categorías; el Dashboard muestra los indicadores con «—» mientras cargan y la hora de actualización va en su propia línea en el teléfono; la campana pide las notificaciones una sola vez (antes dos, al conectarse el tiempo real); la textura de cuero se precarga y pasó de 26 KB a 7 KB (1200 px); las fuentes ya no traen la cursiva (2 archivos y ~75 KB menos: el navegador inclina la normal).
+Pendiente si hace falta más: que el servidor mande las primeras ofertas del Mercado ya armadas (hoy llegan después de cargar el JavaScript).
+
 ### Despliegue continuo
 
 ```
