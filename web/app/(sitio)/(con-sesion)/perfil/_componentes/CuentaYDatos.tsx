@@ -18,10 +18,12 @@ const SIN_CONEXION = "No se pudo conectar al servidor. Intentá de nuevo en unos
 export default function CuentaYDatos({
   puedeEliminar,
   avisosChat,
+  avisosReposicion,
   dosPasos,
 }: {
   puedeEliminar: boolean;
   avisosChat?: boolean;
+  avisosReposicion?: boolean;
   dosPasos?: EstadoDosPasos;
 }) {
   const [descargando, setDescargando] = useState(false);
@@ -91,6 +93,7 @@ export default function CuentaYDatos({
         usamos.
       </p>
       {avisosChat !== undefined && <AvisosCorreo inicial={avisosChat} />}
+      {avisosReposicion !== undefined && <AvisosCorreo inicial={avisosReposicion} tipo="reposicion" />}
       <div className="cuenta-botones">
         <CambiarClave />
       </div>

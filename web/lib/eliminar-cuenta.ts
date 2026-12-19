@@ -118,7 +118,7 @@ export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Pro
     const avisosGrupos = await cancelarGruposDeCuenta(c, yo);
     await c.query("DELETE FROM ofertas WHERE proveedor_id = $1", [yo]); // fotos y favoritos, en cascada
     const documentos = await documentosDe(c, yo);
-    for (const tabla of ["favoritos", "alertas_busqueda", "consumos_taller", "inventario_movimientos", "inventario_taller", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
+    for (const tabla of ["favoritos", "alertas_busqueda", "consumos_taller", "inventario_movimientos", "inventario_taller", "recordatorios_reposicion", "verificaciones_antifraude", "proveedores", "emprendedores"]) {
       await c.query(`DELETE FROM ${tabla} WHERE usuario_id = $1`, [yo]);
     }
     // A quién seguía y quiénes la seguían (la cuenta no se borra, se anonimiza: el CASCADE no corre)

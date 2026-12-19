@@ -42,6 +42,7 @@ export const TIPOS: Record<string, string> = {
   GrupoLogrado: "Se logró una compra en grupo",
   GrupoLogradoProveedor: "Te llegó una compra en grupo",
   GrupoCerrado: "Terminó una compra en grupo",
+  Reposicion: "Te toca reponer material",
   DenunciaRecibida: "Hay una denuncia nueva",
   DenunciaRevisada: "Revisamos tu denuncia",
   VerificacionSolicitada: "Un proveedor pidió la verificación",

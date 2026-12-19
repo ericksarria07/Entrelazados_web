@@ -1340,20 +1340,22 @@ paths:
   /api/cuenta/avisos:
     put:
       tags: [Perfil y dashboard]
-      summary: Correo por mensajes sin leer
-      description: Enciende o apaga el correo que avisa de mensajes del chat sin leer desde hace más de 1 hora (como mucho uno al día, sin el texto).
+      summary: Avisos por correo (chat sin leer y reponer material)
+      description: |
+        Enciende o apaga el correo que avisa de mensajes del chat sin leer desde hace más de 1 hora (como mucho uno al día,
+        sin el texto) y/o el del recordatorio de reposición (emprendedores; en la campana llega igual). Hay que mandar al menos uno.
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [chatPorCorreo], properties: { chatPorCorreo: { type: boolean } } }
+            schema: { type: object, properties: { chatPorCorreo: { type: boolean }, reposicionPorCorreo: { type: boolean } } }
       responses:
         "200":
           description: Guardado
           content:
             application/json:
-              schema: { type: object, properties: { success: { type: boolean }, chatPorCorreo: { type: boolean }, message: { type: string } } }
+              schema: { type: object, properties: { success: { type: boolean }, chatPorCorreo: { type: boolean }, reposicionPorCorreo: { type: boolean }, message: { type: string } } }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "401": { $ref: "#/components/responses/SinSesion" }
 

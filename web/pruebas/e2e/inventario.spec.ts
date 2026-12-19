@@ -1,6 +1,7 @@
 // ==========================================================================
 // INVENTARIO DEL TALLER: el emprendedor anota sus suelas en «Mi inventario» del dashboard; la
-// calculadora le dice que ya tiene suficiente y «Ya lo fabriqué» las descuenta.
+// calculadora le dice que ya tiene suficiente y «Ya lo fabriqué» las descuenta. El correo de
+// reponer material se apaga en Mi perfil.
 // ==========================================================================
 import { expect, test } from "@playwright/test";
 import { cerrarBase, crearCuenta, entrar } from "./ayudas";
@@ -41,4 +42,16 @@ test("anotar el inventario, ver lo que falta en la calculadora y descontar lo fa
   await expect(p.locator("[data-inventario='suela']").getByLabel("Suelas: cuánto tengo")).toHaveValue("10");
   await p.locator("#cardInventario summary").click();
   await expect(p.locator("#cardInventario .inv-movimientos")).toContainText("fabricado");
+});
+
+test("el emprendedor puede apagar el correo de reponer material", async ({ browser }) => {
+  const yo = await crearCuenta("Emprendedor", "Taller Avisos", 1);
+  const p = await entrar(browser, yo);
+  await p.goto("/perfil");
+  const casilla = p.getByLabel("Avisarme por correo cuando me toca reponer material");
+  await expect(casilla).toBeChecked();
+  await casilla.uncheck();
+  await expect(p.getByText("Ya no te avisaremos por correo de reponer material")).toBeVisible();
+  await p.reload();
+  await expect(p.getByLabel("Avisarme por correo cuando me toca reponer material")).not.toBeChecked();
 });

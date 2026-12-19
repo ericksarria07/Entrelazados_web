@@ -15,7 +15,7 @@ export async function misDatos(usuarioId: number) {
   const [cuenta] = await lista(
     `SELECT u.correo_electronico AS correo, u.tipo_rol AS rol, u.estado_cuenta AS estado, u.fecha_registro AS "fechaRegistro",
             u.correo_verificado AS "correoConfirmado", u.terminos_version AS "terminosVersion", u.terminos_aceptados_en AS "terminosAceptadosEn",
-            u.avisos_chat_correo AS "avisosChatPorCorreo", u.ultimo_aviso_chat AS "ultimoAvisoChat",
+            u.avisos_chat_correo AS "avisosChatPorCorreo", u.avisos_reposicion_correo AS "avisosReposicionPorCorreo", u.ultimo_aviso_chat AS "ultimoAvisoChat",
             u.dos_pasos_metodo AS "verificacionDosPasos",
             u.motivo_suspension AS "motivoSuspension", u.suspendida_en AS "suspendidaEn", u.suspendida_hasta AS "suspendidaHasta",
             p.nombre_razon_social AS nombre, p.telefono_whatsapp AS telefono, d.nombre_departamento AS departamento,
@@ -124,6 +124,9 @@ export async function misDatos(usuarioId: number) {
     ),
     movimientosDeInventario: await lista(
       `SELECT material, cambio, motivo, creado_en AS fecha FROM inventario_movimientos WHERE usuario_id = $1 ORDER BY movimiento_id`
+    ),
+    recordatoriosDeReposicion: await lista(
+      `SELECT material, motivo, avisado_en AS fecha FROM recordatorios_reposicion WHERE usuario_id = $1 ORDER BY material`
     ),
     cotizacionesEnviadas: await lista(
       `SELECT p.titulo AS pedido, k.precio_unitario AS "precioUnitario", k.nota, k.estado, k.creada_en AS fecha, k.actualizada_en AS "actualizada"

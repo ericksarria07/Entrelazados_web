@@ -92,6 +92,7 @@ export type PerfilCompleto = {
   TipoRol: string;
   EstadoCuenta: string | null;
   AvisosChatCorreo: boolean;
+  AvisosReposicionCorreo: boolean;
   FotoPerfilURL: string | null;
   NombreRazonSocial: string | null;
   TelefonoWhatsApp: string | null;
@@ -113,7 +114,7 @@ export async function perfilCompleto(usuarioId: number): Promise<PerfilCompleto 
     rows: [perfil],
   } = await obtenerPool().query<PerfilCompleto>(
     `SELECT u.usuario_id AS "UsuarioID", u.correo_electronico AS "CorreoElectronico", u.tipo_rol AS "TipoRol",
-            u.estado_cuenta AS "EstadoCuenta", u.avisos_chat_correo AS "AvisosChatCorreo", p.nombre_razon_social AS "NombreRazonSocial",
+            u.estado_cuenta AS "EstadoCuenta", u.avisos_chat_correo AS "AvisosChatCorreo", u.avisos_reposicion_correo AS "AvisosReposicionCorreo", p.nombre_razon_social AS "NombreRazonSocial",
             p.foto_perfil_url AS "FotoPerfilURL", p.telefono_whatsapp AS "TelefonoWhatsApp", d.nombre_departamento AS "NombreDepartamento",
             p.latitud AS "Latitud", p.longitud AS "Longitud",
             prov.numero_ruc AS "NumeroRUC", prov.nombre_comercial AS "NombreComercial",
