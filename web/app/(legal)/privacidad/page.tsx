@@ -44,7 +44,7 @@ export default function PaginaPrivacidad() {
         </li>
         <li>
           <strong>Lo que haces en el sitio:</strong> publicaciones y fotos, subastas, pujas, tratos, mensajes y las fotos que mandas por el chat,
-          calificaciones, favoritos, alertas, los proveedores que sigues, pedidos de cotización y cotizaciones, compras en grupo, lo que tu taller usa de cada material en la calculadora y tu inventario de materiales, con sus movimientos (las compras completadas se suman solas; solo lo ves tú), y avisos. Sirve para que el sitio funcione. Un proveedor ve cuántas personas lo
+          calificaciones, favoritos, alertas, los proveedores que sigues, pedidos de cotización y cotizaciones, compras en grupo, lo que tu taller usa de cada material en la calculadora y tu inventario de materiales, con sus movimientos (las compras completadas se suman solas; solo lo ves tú), cuándo te avisamos que te toca reponer un material (según tu inventario y cada cuánto lo compras) y avisos. Sirve para que el sitio funcione. Un proveedor ve cuántas personas lo
           siguen, no quiénes. Un pedido de cotización lo ven los proveedores (con tu nombre, tu departamento y la distancia); el precio que cotiza un proveedor solo lo ve quien pidió.
           En una compra en grupo, los demás talleres ven cuántos son y cuánto llevan, nunca quiénes participan; para saber si puedes sumarte usamos la distancia entre tu
           ubicación y la de quien la abrió. Si el grupo se logra, el proveedor recibe tu solicitud de compra como cualquier otra.

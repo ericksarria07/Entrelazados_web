@@ -74,6 +74,8 @@ export const usuarios = pgTable(
     eliminadaEn: fecha(),
     // Correo si tiene mensajes del chat sin leer desde hace 1 hora (lib/avisos-chat.ts). Se apaga en Mi perfil
     avisosChatCorreo: boolean().notNull().default(true),
+    // Correo cuando le toca reponer material (lib/reposicion.ts). Se apaga en Mi perfil
+    avisosReposicionCorreo: boolean().notNull().default(true),
     // Último de esos correos: como mucho uno al día, y solo por mensajes llegados después
     ultimoAvisoChat: fecha(),
     // Verificación en dos pasos (lib/dos-pasos.ts): null = apagada, 'app' o 'correo'.
@@ -583,6 +585,25 @@ export const inventarioMovimientos = pgTable(
     index("idx_inventario_movimientos_usuario").on(t.usuarioId, t.creadoEn),
     uniqueIndex("uq_inventario_movimientos_trato").on(t.tratoId, t.material).where(sql`${t.tratoId} IS NOT NULL`),
     check("inventario_movimientos_motivo_check", sql`${t.motivo} IN ('Compra', 'Fabricado', 'Ajuste')`),
+  ]
+);
+
+// Último recordatorio de reposición por material («¿te toca pedir suelas?», lib/reposicion.ts), para
+// no repetirlo en cada corrida de la tarea de cada hora. motivo: Minimo (inventario bajo el mínimo)
+// o Costumbre (ya pasó el tiempo con que suele comprarlo).
+export const recordatoriosReposicion = pgTable(
+  "recordatorios_reposicion",
+  {
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    material: varchar({ length: 20 }).notNull(),
+    motivo: varchar({ length: 10 }).notNull(),
+    avisadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.usuarioId, t.material] }),
+    check("recordatorios_reposicion_motivo_check", sql`${t.motivo} IN ('Minimo', 'Costumbre')`),
   ]
 );
 

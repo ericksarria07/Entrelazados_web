@@ -1,11 +1,28 @@
 "use client";
-// Casilla de Mi perfil: correo si tengo mensajes del chat sin leer (lib/avisos-chat.ts).
+// Casillas de Mi perfil: correo si tengo mensajes del chat sin leer (lib/avisos-chat.ts) y, para el
+// emprendedor, correo cuando le toca reponer material (tipo "reposicion", lib/reposicion.ts).
 // Se guarda al cambiarla; si falla, vuelve como estaba.
 import { useState } from "react";
 import { api, conJSON, mensajeDeError } from "@/lib/cliente/api";
 import { avisar } from "@/lib/cliente/avisos";
 
-export default function AvisosCorreo({ inicial }: { inicial: boolean }) {
+const TEXTOS = {
+  chat: {
+    campo: "chatPorCorreo",
+    id: "avisos-chat-correo",
+    etiqueta: "Avisarme por correo si tengo mensajes sin leer",
+    ayuda: "Después de 1 hora sin leerlos y como mucho una vez al día. El correo no incluye lo que te escribieron.",
+  },
+  reposicion: {
+    campo: "reposicionPorCorreo",
+    id: "avisos-reposicion-correo",
+    etiqueta: "Avisarme por correo cuando me toca reponer material",
+    ayuda: "Cuando tu inventario baja del mínimo o ya pasó el tiempo con que solés comprar algo. En la campana te avisamos igual.",
+  },
+} as const;
+
+export default function AvisosCorreo({ inicial, tipo = "chat" }: { inicial: boolean; tipo?: keyof typeof TEXTOS }) {
+  const t = TEXTOS[tipo];
   const [encendido, setEncendido] = useState(inicial);
   const [guardando, setGuardando] = useState(false);
 
@@ -13,7 +30,7 @@ export default function AvisosCorreo({ inicial }: { inicial: boolean }) {
     setEncendido(valor);
     setGuardando(true);
     try {
-      const res = await api("/api/cuenta/avisos", conJSON("PUT", { chatPorCorreo: valor }));
+      const res = await api("/api/cuenta/avisos", conJSON("PUT", { [t.campo]: valor }));
       if (!res.ok) {
         setEncendido(!valor);
         return avisar(await mensajeDeError(res, "No se pudo guardar el cambio."), true);
@@ -28,20 +45,18 @@ export default function AvisosCorreo({ inicial }: { inicial: boolean }) {
   }
 
   return (
-    <label className="casilla-aviso" htmlFor="avisos-chat-correo">
+    <label className="casilla-aviso" htmlFor={t.id}>
       <input
         type="checkbox"
-        id="avisos-chat-correo"
+        id={t.id}
         checked={encendido}
         disabled={guardando}
         onChange={(e) => cambiar(e.target.checked)}
-        aria-describedby="avisos-chat-ayuda"
+        aria-describedby={`${t.id}-ayuda`}
       />
       <span>
-        Avisarme por correo si tengo mensajes sin leer
-        <small id="avisos-chat-ayuda">
-          Después de 1 hora sin leerlos y como mucho una vez al día. El correo no incluye lo que te escribieron.
-        </small>
+        {t.etiqueta}
+        <small id={`${t.id}-ayuda`}>{t.ayuda}</small>
       </span>
     </label>
   );

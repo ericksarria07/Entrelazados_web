@@ -116,6 +116,12 @@ El emprendedor anota cuánto tiene de cada material de la calculadora (en su uni
 - **La calculadora** muestra «Tenés X · te faltan Y» y busca en el mercado solo lo que falta (también *Solicitar compra* y *Pedí una cotización*).
 - API: `GET /api/inventario`, `PUT /api/inventario/{material}` (`cantidad`, `minimo`) y `POST /api/inventario/fabricado`. Se incluye en *Mis datos* y se borra al eliminar la cuenta.
 
+#### Recordatorio de reposición
+La corrida de cada hora (`avisarReposicion`, `lib/reposicion.ts`) avisa al emprendedor «¿Te toca pedir suelas?»:
+- **Mínimo:** su inventario de un material bajó del mínimo que fijó.
+- **Costumbre:** con 2 compras completadas o más de un material en los últimos 12 meses, si ya pasó el intervalo promedio entre ellas (7 días como mínimo) desde la última y no tiene un trato abierto de eso.
+El aviso va a la campana (tipo `Reposicion`) y por correo si no lo apagó en Mi perfil (`usuarios.avisos_reposicion_correo`, `PUT /api/cuenta/avisos` con `reposicionPorCorreo`). Lleva a *Volver a pedir* la última publicación si sigue disponible; si no, al Mercado con su categoría. Un aviso por material, no repetido antes de max(intervalo, 7 días): tabla `recordatorios_reposicion` (migración 0027), marcada antes de avisar para que dos corridas juntas no avisen dos veces. Reglas en `lib/reposicion-reglas.ts`.
+
 #### Compra en grupo
 Talleres cercanos juntan sus cantidades para llegar al **precio por cantidad** de una publicación (`lib/grupos.ts`, reglas en `lib/grupos-reglas.ts`, migración 0024).
 - **Abrir:** en la tarjeta de una publicación con precio por cantidad, *Comprar en grupo* (o desde la calculadora, cuando la cantidad queda debajo de un escalón). Quien la abre elige el escalón (la meta y el precio), su propia cantidad (menor que la meta), el plazo (3 a 14 días) y el radio (10 a 100 km). Se avisa por la campana a los emprendedores dentro del radio, medido por carretera desde quien la abrió (como mucho 50).

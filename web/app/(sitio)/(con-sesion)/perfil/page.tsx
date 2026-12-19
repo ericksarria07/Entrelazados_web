@@ -194,6 +194,7 @@ export default async function PaginaPerfil({ searchParams }: PageProps<"/perfil"
               <CuentaYDatos
                 puedeEliminar={!esAdmin}
                 avisosChat={data.AvisosChatCorreo !== false}
+                avisosReposicion={rol === "emprendedor" ? data.AvisosReposicionCorreo !== false : undefined}
                 dosPasos={dosPasos ?? { metodo: null, codigosRestantes: 0, correoDisponible: false, obligatoria: false }}
               />
             </div>

@@ -67,6 +67,13 @@ export const GRUPOS: Grupo[] = [
         ],
       },
       {
+        p: "¿Me avisan cuando se me acaba un material?",
+        r: [
+          "Sí. Si en «Mi inventario» ponés un mínimo, te avisamos cuando bajás de ahí. Y si comprás un material cada cierto tiempo (por ejemplo, suelas cada mes), te preguntamos «¿Te toca pedir suelas?» cuando ya pasó ese tiempo y no tenés un pedido abierto.",
+          "El aviso llega a la campana y por correo, con el botón **Volver a pedir** la última publicación. No se repite antes de una semana. El correo lo podés apagar en **Mi perfil**.",
+        ],
+      },
+      {
         p: "No encuentro lo que necesito",
         r: [
           "Abrí un **pedido de cotización** en la pestaña *Pedidos* del Mercado: decís qué material, cuánto y en cuántos días querés respuestas. Les avisamos a los proveedores de esa categoría, te mandan su precio y elegís el que más te conviene.",

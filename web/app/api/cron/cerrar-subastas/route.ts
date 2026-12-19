@@ -5,7 +5,8 @@
 // y el aviso de errores del servidor nuevos a los administradores (lib/errores.ts), y borra las fotos de las
 // verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts) y levanta las suspensiones
 // temporales vencidas (lib/suspension.ts) y borra la bitácora de administración de hace más de 2 años (lib/bitacora.ts)
-// y completa los tratos marcados como completados hace 7 días sin respuesta de la otra parte (lib/tratos.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
+// y completa los tratos marcados como completados hace 7 días sin respuesta de la otra parte (lib/tratos.ts)
+// y avisa a los talleres a los que les toca reponer material (lib/reposicion.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
 import { urlPublica } from "@/lib/config";
@@ -14,6 +15,7 @@ import { limpiarBitacoraVieja } from "@/lib/bitacora";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { cerrarPedidosVencidos } from "@/lib/cotizaciones";
 import { cerrarGruposVencidos } from "@/lib/grupos";
+import { avisarReposicion } from "@/lib/reposicion";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
 import { avisarErroresNuevos, limpiarErroresViejos } from "@/lib/errores";
 import { limpiarRutasViejas } from "@/lib/distancias";
@@ -41,5 +43,7 @@ export const GET = ruta(async (req) => {
   const documentosBorrados = await limpiarDocumentosViejos();
   const bitacoraBorrada = await limpiarBitacoraVieja();
   const tratosCompletados = await completarTratosSinRespuesta(urlPublica(req));
-  return json({ tratosCompletados, bitacoraBorrada, pedidosCerrados, gruposCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  // Después de completar tratos: lo recién comprado ya está en el inventario
+  const recordatoriosReposicion = await avisarReposicion(urlPublica(req));
+  return json({ recordatoriosReposicion, tratosCompletados, bitacoraBorrada, pedidosCerrados, gruposCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });
