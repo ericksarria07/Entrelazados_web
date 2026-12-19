@@ -34,6 +34,8 @@ export const CONTENIDO: Record<string, Contenido | ContenidoPorRol> = {
                     'En la página de **Ayuda** (/ayuda, también en el pie de cada página) están las preguntas frecuentes sobre comprar, vender, pagos y entregas, verificación y tu cuenta.'],
                 ['🧮 ¿Cuánto material necesito?', '¿Cómo calculo cuánto material necesito?',
                     'Usá la **Calculadora de materiales** (/calculadora, o el botón «Calcular materiales» del inicio y del Mercado): contale qué vas a hacer, por ejemplo «50 pares de botas», y te dice cuánto cuero, suelas, hilo y herrajes necesitás, con precios de proveedores cercanos.'],
+                ['📦 Mi inventario', '¿Cómo llevo el inventario de mi taller?',
+                    'En tu **Dashboard**, en *Mi inventario*, anotá cuánto material tenés. Las compras completadas se suman solas y, cuando fabricás, tocá **Ya lo fabriqué** en la calculadora para restar lo que usaste. Así la calculadora te dice solo lo que te falta comprar.'],
                 ['🤝 Comprar en grupo', '¿Cómo funciona la compra en grupo?',
                     'Si una publicación tiene **precio por cantidad** y necesitás menos, tocá **Comprar en grupo** en su tarjeta: talleres cercanos se suman con su cantidad en la pestaña *En grupo* del Mercado. Si juntan la meta antes del plazo, a cada uno le sale su solicitud con el precio rebajado; si no, no se compra nada.'],
             ]

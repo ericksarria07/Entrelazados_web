@@ -28,10 +28,11 @@ type Opcion = {
   escalonSiguiente: { desde: number; precio: number } | null;
 };
 type Resultado = {
-  materiales: { material: string; nombre: string; unidad: string; cantidad: number; opciones: Opcion[] }[];
+  materiales: { material: string; nombre: string; unidad: string; cantidad: number; tengo: number | null; falta: number; opciones: Opcion[] }[];
   totalEstimado: number;
   sinPrecio: string[];
   conDistancia: boolean;
+  conInventario?: boolean;
 };
 
 const UNIDAD: Record<string, [string, string]> = { pie2: ["pie²", "pie²"], par: ["par", "pares"], m: ["metro", "metros"], g: ["gramo", "gramos"], unidad: ["pieza", "piezas"] };
@@ -51,6 +52,11 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
   const [calculando, setCalculando] = useState(false);
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // Lo último que se calculó (para «Ya lo fabriqué»: se descuenta exactamente eso)
+  const [calculado, setCalculado] = useState<{ items: { producto: string; cantidad: number }[]; ajustes: Record<string, number> } | null>(null);
+  const [descontando, setDescontando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [descontado, setDescontado] = useState("");
 
   const nombreDe = (clave: string) => productos.find((p) => p.clave === clave);
 
@@ -123,18 +129,19 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
       }
     }
     setCalculando(true);
+    setDescontado("");
+    setConfirmando(false);
+    const pedido = { items: items.map((it) => ({ producto: it.producto, cantidad: Number(it.cantidad) })), ajustes };
     try {
       const res = await fetch("/api/calculadora", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((it) => ({ producto: it.producto, cantidad: Number(it.cantidad) })),
-          ajustes,
-        }),
+        body: JSON.stringify(pedido),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return setError(d.message || "No se pudo calcular. Intentá de nuevo.");
       setResultado(d as Resultado);
+      setCalculado(pedido);
       if (usuario) {
         const g = await fetch("/api/calculadora/consumos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ajustes }) }).catch(() => null);
         setGuardado(g?.ok ? "Guardamos estos consumos en tu cuenta para la próxima vez." : "No se pudieron guardar tus consumos; el cálculo sí está listo.");
@@ -144,6 +151,25 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
       setError("Error de conexión con el servidor. Intentá de nuevo.");
     } finally {
       setCalculando(false);
+    }
+  }
+
+  // «Ya lo fabriqué»: resta del inventario lo calculado (con el desperdicio) y vuelve a calcular
+  async function descontar() {
+    if (!calculado) return;
+    setConfirmando(false);
+    setDescontando(true);
+    try {
+      const res = await fetch("/api/inventario/fabricado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(calculado) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return setDescontado(d.message || "No se pudo descontar. Intentá de nuevo.");
+      setDescontado("Listo: lo restamos de tu inventario.");
+      const otra = await fetch("/api/calculadora", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(calculado) });
+      if (otra.ok) setResultado((await otra.json()) as Resultado);
+    } catch {
+      setDescontado("Error de conexión con el servidor. Intentá de nuevo.");
+    } finally {
+      setDescontando(false);
     }
   }
 
@@ -323,11 +349,17 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
                       <h3>{m.nombre}</h3>
                       <span className="calc-cuanto">{cuanto(m.cantidad, m.unidad)}</span>
                     </div>
-                    {m.opciones.length === 0 ? (
+                    {m.tengo !== null && (
+                      <p className="calc-inventario" data-inventario-material={m.material}>
+                        Tenés {cuanto(m.tengo, m.unidad)} ·{" "}
+                        {m.falta > 0 ? <strong>te faltan {cuanto(m.falta, m.unidad)}</strong> : <strong>ya tenés suficiente</strong>}
+                      </p>
+                    )}
+                    {m.falta === 0 ? null : m.opciones.length === 0 ? (
                       <p className="calc-sin">
                         Todavía nadie publica esto.{" "}
                         {emprendedor && (
-                          <Link href={`/mercado?pedir=1&titulo=${encodeURIComponent(m.nombre)}&cantidad=${m.cantidad}&unidad=${encodeURIComponent(UNIDAD[m.unidad]?.[0] ?? "")}#tab-pedidos`}>
+                          <Link href={`/mercado?pedir=1&titulo=${encodeURIComponent(m.nombre)}&cantidad=${m.falta}&unidad=${encodeURIComponent(UNIDAD[m.unidad]?.[0] ?? "")}#tab-pedidos`}>
                             Pedí una cotización
                           </Link>
                         )}
@@ -380,6 +412,31 @@ export default function Calculadora({ productos, materiales }: { productos: Prod
                   </li>
                 ))}
               </ol>
+              {emprendedor && resultado.conInventario && (
+                <div className="calc-fabricado">
+                  {confirmando ? (
+                    <p className="calc-confirmar" role="group" aria-label="Confirmar descuento">
+                      ¿Restar de tu inventario el material de este cálculo?{" "}
+                      <button type="button" className="btn-sm" onClick={descontar} autoFocus>
+                        Sí, descontar
+                      </button>{" "}
+                      <button type="button" className="calc-ejemplo" onClick={() => setConfirmando(false)}>
+                        Cancelar
+                      </button>
+                    </p>
+                  ) : (
+                    <button type="button" className="btn-sm" onClick={() => setConfirmando(true)} disabled={descontando}>
+                      <i className={`ti ${descontando ? "ti-loader-2 giro" : "ti-package-export"}`} aria-hidden="true" /> Ya lo fabriqué: descontar del inventario
+                    </button>
+                  )}
+                  <Link href="/dashboard#cardInventario">Ver mi inventario</Link>
+                  {descontado && (
+                    <p className="calc-nota" role="status">
+                      {descontado}
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
         </section>

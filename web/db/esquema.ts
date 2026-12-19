@@ -544,6 +544,48 @@ export const consumosTaller = pgTable(
   ]
 );
 
+// Inventario del taller (dashboard «Mi inventario»): cuánto material tiene cada emprendedor, en la
+// unidad de la calculadora (lib/calculadora-reglas.ts: pie², pares, metros, gramos o piezas), y desde
+// cuánto quiere que le avisemos. material es una clave de MATERIALES.
+export const inventarioTaller = pgTable(
+  "inventario_taller",
+  {
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    material: varchar({ length: 20 }).notNull(),
+    cantidad: numeric({ precision: 12, scale: 2 }).notNull().default("0"),
+    minimo: numeric({ precision: 12, scale: 2 }),
+    actualizadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.usuarioId, t.material] }),
+    check("inventario_taller_cantidad_check", sql`${t.cantidad} >= 0 AND (${t.minimo} IS NULL OR ${t.minimo} >= 0)`),
+  ]
+);
+
+// Lo que cambió el inventario: compras completadas (se suman solas), lo fabricado (desde la
+// calculadora) y los ajustes a mano. Un trato se suma una sola vez (índice único parcial).
+export const inventarioMovimientos = pgTable(
+  "inventario_movimientos",
+  {
+    movimientoId: id(),
+    usuarioId: integer()
+      .notNull()
+      .references(() => usuarios.usuarioId, { onDelete: "cascade" }),
+    material: varchar({ length: 20 }).notNull(),
+    cambio: numeric({ precision: 12, scale: 2 }).notNull(),
+    motivo: varchar({ length: 12 }).notNull(),
+    tratoId: integer().references(() => tratosCerrados.tratoId, { onDelete: "set null" }),
+    creadoEn: fecha().notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_inventario_movimientos_usuario").on(t.usuarioId, t.creadoEn),
+    uniqueIndex("uq_inventario_movimientos_trato").on(t.tratoId, t.material).where(sql`${t.tratoId} IS NOT NULL`),
+    check("inventario_movimientos_motivo_check", sql`${t.motivo} IN ('Compra', 'Fabricado', 'Ajuste')`),
+  ]
+);
+
 export const comprasGrupoParticipantes = pgTable(
   "compras_grupo_participantes",
   {

@@ -1218,3 +1218,28 @@
 .pagina :global(.lista-grupos span) { font-size: 14px; color: var(--texto-2, #6b5547); }
 :global(html[data-tema="oscuro"]) .pagina :global(.lista-grupos a) { color: #EBA574; }
 :global(html[data-tema="oscuro"]) .pagina :global(.lista-grupos span) { color: #c9ae98; }
+
+/* Mi inventario */
+.pagina :global(.tabla-scroll) { overflow-x: auto; }
+.pagina :global(.tabla-inventario) { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pagina :global(.tabla-inventario th), .pagina :global(.tabla-inventario td) { padding: 8px 6px; text-align: left; border-bottom: 1px dashed var(--borde, #e6d6c6); vertical-align: middle; }
+.pagina :global(.tabla-inventario thead th) { font-size: 13px; color: var(--texto-2, #6b5547); }
+.pagina :global(.tabla-inventario tbody th) { font-weight: 700; }
+.pagina :global(.tabla-inventario input) { width: 110px; padding: 6px 8px; }
+.pagina :global(.inv-campo) { display: inline-flex; align-items: center; gap: 6px; }
+.pagina :global(.inv-campo span) { color: var(--texto-2, #6b5547); font-size: 13px; }
+.pagina :global(.inv-etiqueta) { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #fde3d3; color: #8f3f20; font-size: 12px; font-weight: 700; }
+.pagina :global(.inv-alerta) { color: #8f3f20; }
+.pagina :global(.inv-movimientos) { margin-top: 12px; font-size: 14px; }
+.pagina :global(.inv-movimientos summary) { cursor: pointer; font-weight: 700; color: var(--color-principal); }
+.pagina :global(.inv-movimientos ul) { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.pagina :global(.inv-mas) { color: #2f7a3a; }
+.pagina :global(.inv-menos) { color: #8f3f20; }
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-etiqueta) { background: #5a2a17; color: #ffd9c4; }
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-alerta),
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-menos) { color: #f0a57e; }
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-mas) { color: #8fd18f; }
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-movimientos summary) { color: #EBA574; }
+:global(html[data-tema="oscuro"]) .pagina :global(.tabla-inventario thead th),
+:global(html[data-tema="oscuro"]) .pagina :global(.inv-campo span) { color: #c9ae98; }
+@media (max-width: 600px) { .pagina :global(.tabla-inventario input) { width: 80px; } }
