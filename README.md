@@ -4,7 +4,7 @@
 
 Los proveedores publican sus materiales, y cada publicación puede abrir una subasta. Los emprendedores comparan precios por cercanía, compran directo o pujan, y negocian por chat. **Kan**, el asistente virtual (con Google Gemini), orienta a los usuarios dentro de la plataforma.
 
-> **Sitio en producción: https://entrelazados.ericksv.com** (Next.js en Vercel, base de datos en Neon). La versión anterior (Express + MySQL en una VM de Azure, `backend/`) ya no está en línea: la VM de la escuela venció. Sigue en el repositorio hasta cerrar la migración (ver [ROADMAP](ROADMAP.md), sección 12).
+> **Sitio en producción: https://entrelazados.ericksv.com** (Next.js en Vercel, base de datos en Neon). La versión anterior (Express + MySQL en una VM de Azure) se archivó al cerrar la migración: está en la etiqueta [`v1-express`](https://github.com/ericksarria07/Entrelazados_web/tree/v1-express) (ver [Versión anterior](#versión-anterior-archivada)).
 
 ---
 
@@ -164,8 +164,6 @@ Una tarjeta de cuero arriba del inicio, «Dejá tu cuenta lista · 2 de 4», con
 
 ## Tecnologías
 
-**Versión actual (`web/`, en producción)**
-
 | Parte | Tecnología |
 |---|---|
 | App | **Next.js 16** (App Router, `cacheComponents` y prefetch parcial) con **React 19** y **TypeScript**, sobre **Node 26** |
@@ -179,21 +177,7 @@ Una tarjeta de cuero arriba del inicio, «Dejá tu cuenta lista · 2 de 4», con
 | Correo | `nodemailer` (Gmail con contraseña de aplicación u otro SMTP) |
 | IA | Gemini con el **Vercel AI SDK** (`ai` + `@ai-sdk/google`): Kan responde en streaming (`streamText`) y consulta la base con herramientas (`tool` + Zod, hasta 4 pasos con `stopWhen`); el asistente de publicación y el precio sugerido piden un objeto validado con un esquema Zod (`generateText` + `Output.object`) |
 | Pruebas | `node` para la API, **Playwright 1.57.0** para los E2E y el recorrido |
-| Producción | **Vercel** (dominio en Cloudflare), rama de producción `migracion-nextjs`, CD con migraciones automáticas |
-
-**Versión anterior (`backend/`, Express; se archiva al cerrar la migración)**
-
-| Parte | Tecnología |
-|---|---|
-| Frontend | HTML, CSS y JavaScript sin frameworks; Chart.js, ExcelJS, Leaflet, Tabler Icons |
-| Backend | Node.js 22 + Express 5 |
-| Tiempo real | Socket.IO (en el mismo servidor y puerto) |
-| Base de datos | MySQL 8 (`mysql2`) |
-| Seguridad | `bcrypt` (contraseñas), `jsonwebtoken` (sesiones), `dotenv` (claves), `express-rate-limit` (límite de intentos) |
-| Fotos | `multer` (recibir archivos); se guardan en disco, no en la base de datos |
-| Correo | `nodemailer` (Gmail con contraseña de aplicación u otro SMTP) |
-| IA | `@google/genai` (Gemini) |
-| Producción | VM Ubuntu 24.04 en Azure, PM2 y MySQL en la misma máquina (ya vencida) |
+| Producción | **Vercel** (dominio en Cloudflare), rama de producción `master`, CD con migraciones automáticas |
 
 ---
 
@@ -202,234 +186,48 @@ Una tarjeta de cuero arriba del inicio, «Dejá tu cuenta lista · 2 de 4», con
 ```text
 Entrelazados_web/
 ├── README.md
-├── ROADMAP.md                    # plan de migración a Next.js + Vercel + Neon
+├── ROADMAP.md                    # plan de la migración a Next.js + Vercel + Neon (cerrada)
 ├── .github/
 │   ├── workflows/pruebas.yml     # GitHub Actions: lint, tipos, build, pruebas de la API y E2E en cada push y PR
 │   ├── workflows/humo.yml        # prueba de humo después de cada despliegue en Vercel
 │   ├── workflows/limpiar-neon.yml # borra la rama preview/<rama> de Neon al cerrar su PR
 │   ├── workflows/respaldo.yml    # respaldo semanal cifrado de la base y las fotos (ver «Respaldos»)
 │   └── dependabot.yml            # actualizaciones semanales de las dependencias de web/
-├── web/                          # la app actual: Next.js 16 en Vercel
-│   ├── app/                      # rutas de Next.js
-│   │   ├── layout.tsx            # layout raíz: letra, íconos, tema oscuro, "Saltar al contenido"
-│   │   ├── (sitio)/              # páginas con la cabecera común (portada, perfil público)
-│   │   │   └── (con-sesion)/     # inicio, perfil, admin, reportes, dashboard, chat, mercado (exigen sesión)
-│   │   ├── (legal)/              # /terminos y /privacidad
-│   │   ├── login/, unirse/, restablecer/, verificar/, comprobante/   # páginas de cuenta
-│   │   ├── api/**/route.ts       # toda la API (la de Express ya está portada)
-│   │   └── estilos/              # tema.css (modo oscuro), base.css y los .module.css compartidos
-│   ├── componentes/sitio/        # cabecera, buscador, campana, Kan, tiempo real (ProveedorSitio)...
-│   ├── lib/                      # lógica del servidor: sesion.ts, http.ts, db.ts, subastas.ts, tratos.ts, kan.ts...
-│   ├── lib/cliente/              # ayudas del navegador: api.ts, sesion.ts, graficas.ts, excel.ts...
-│   ├── proxy.ts                  # protección CSRF de /api/* y /registro
-│   ├── instrumentation.ts        # guarda los errores de las páginas en errores_servidor (ver «Monitoreo»)
-│   ├── next.config.ts            # encabezados de seguridad, CSP y redirecciones de las URLs .html
-│   ├── db/esquema.ts             # las 18 tablas en Drizzle: fuente única del esquema
-│   ├── db/migraciones/           # SQL generado por drizzle-kit (+ 0001_extras.sql escrito a mano)
-│   ├── drizzle.config.ts         # drizzle-kit: conexión directa de Neon, snake_case
-│   ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs, respaldar-fotos.mjs, restaurar-fotos.mjs
-│   ├── pruebas/api/              # pruebas de integración de la API (npm run test:api), una sección por archivo
-│   ├── pruebas/e2e/              # E2E con Playwright (npm run e2e)
-│   ├── pruebas/recorrido/        # recorrido con capturas (npm run recorrido)
-│   ├── docs/openapi.yaml         # especificación de la API (se ve en /api/docs)
-│   ├── neon.ts                   # configuración de Neon (neon env pull escribe web/.env.local)
-│   ├── vercel.json               # build con migraciones y el cron de cierre de subastas
-│   └── public/                   # solo imágenes
-└── backend/                      # versión anterior (Express + MySQL); se archiva al cerrar la migración
-    ├── package.json              # dependencias y comandos: npm install, npm start, npm test
-    ├── entrelazados-api/
-    │   ├── index.js              # arranque: crea la base de datos, los servicios y la app, y escucha
-    │   ├── app.js                # Express: middlewares, rutas, archivos estáticos y errores
-    │   ├── config.js             # variables del .env, revisadas una sola vez
-    │   ├── db.js                 # conexión a MySQL (async/await) y enTransaccion()
-    │   ├── utilidades.js         # ErrorHttp, paginación, validaciones
-    │   ├── middlewares/
-    │   │   ├── autenticacion.js  # verificarToken, soloRoles, verificarAdmin (JWT)
-    │   │   ├── limites.js        # límites de intentos (login, registro, Kan...)
-    │   │   └── errores.js        # 404 de la API y manejador central de errores
-    │   ├── docs/
-    │   │   └── openapi.yaml      # especificación OpenAPI de las 54 rutas (se ve en /api/docs)
-    │   ├── rutas/                # una por tema, cada una con sus URLs al principio
-    │   │   ├── cuentas.js        # registro, login, recuperación y confirmación del correo
-    │   │   ├── ofertas.js, subastas.js, chat.js, kan.js, tratos.js
-    │   │   ├── usuarios.js       # perfil y reputación
-    │   │   ├── publicas.js       # ping, categorías, estadísticas
-    │   │   ├── dashboard.js
-    │   │   ├── reportes.js       # ventas, compras y mercado (GET /api/reportes)
-    │   │   ├── notificaciones.js # la campana: ver y marcar como leídas
-    │   │   ├── favoritos.js      # favoritos y alertas de búsqueda
-    │   │   ├── mapa.js           # proveedores por departamento (mapa del Mercado)
-    │   │   ├── ia.js             # asistente de IA para publicar (descripción y precio)
-    │   │   ├── admin.js          # panel de administrador
-    │   │   └── documentacion.js  # Swagger UI en /api/docs
-    │   ├── servicios/            # lógica que no depende de HTTP
-    │   │   ├── correo.js         # envío de correos (recuperación, confirmación y avisos)
-    │   │   ├── fotos.js          # recibir, validar, guardar y borrar fotos
-    │   │   ├── ofertas.js        # validar, borrar publicaciones y crear su subasta
-    │   │   ├── subastas.js       # cierre automático de subastas vencidas
-    │   │   ├── tratos.js         # estados de los tratos y calificaciones
-    │   │   ├── notificaciones.js # guardar avisos, empujarlos en tiempo real y por correo
-    │   │   ├── tiempoReal.js     # Socket.IO: quién está conectado y a quién avisar
-    │   │   ├── favoritos.js      # favoritos, alertas y sus avisos (nueva publicación, rebaja)
-    │   │   ├── departamentos.js  # los 17 departamentos de Nicaragua con sus coordenadas
-    │   │   ├── asistenteIA.js    # Gemini: describir una publicación y sugerir su precio
-    │   │   └── kan.js            # respuestas fijas de Kan + Gemini
-    │   ├── uploads/              # fotos subidas (NO se sube a git; va en los respaldos)
-    │   ├── .env.example          # plantilla de variables de entorno
-    │   ├── .env                  # claves reales (NO se sube a git)
-    │   └── public/               # lo único que ve el navegador
-    │       ├── preview.html      # portada pública (página de inicio)
-    │       ├── login.html, unirse.html, restablecer.html, verificar.html
-    │       ├── index.html        # inicio con sesión
-    │       ├── mercado.html      # el Mercado: solo el HTML; sus estilos y su código están en:
-    │       ├── mercado.css       #   estilos del Mercado (también los usa el perfil público)
-    │       ├── mercado.js        #   núcleo: inicio, ofertas, subastas y pujas, pestañas, tiempo real
-    │       ├── mercado-publicar.js  # fotos, publicar/editar, crear subasta y asistente de IA
-    │       ├── mercado-favoritos.js # favoritos (paginados) y alertas de búsqueda
-    │       ├── mercado-mapa.js   #   mapa de proveedores (Leaflet)
-    │       ├── perfil-publico.html  # perfil que se comparte (?id=N), se ve sin sesión
-    │       ├── chat.html, perfil.html
-    │       ├── dashboard.html, reportes.html, admin.html
-    │       ├── comprobante.html  # comprobante de un trato, para imprimir o guardar como PDF
-    │       ├── tema.js, tema.css # modo oscuro y accesibilidad (todas las páginas)
-    │       ├── panel.css         # estilos del dashboard y de los reportes
-    │       ├── sesion.js         # token en cada /api, tiempo real, mensajes no leídos, esc(), cerrarSesion()
-    │       ├── notificaciones.js # la campana del menú (se carga sola en las páginas con sesión)
-    │       ├── kan.js, kan.css   # el asistente Kan (un solo componente para todas las páginas)
-    │       ├── comun.css         # estilos que comparten las páginas internas (cabecera, menú)
-    │       ├── categorias.js     # llena los <select> de categorías desde la API
-    │       └── *.webp, logo.png  # imágenes
-    ├── sql/
-    │   ├── esquema_mysql.sql     # crea la base completa desde cero
-    │   ├── migracion_v7.sql      # rol Administrador
-    │   ├── migracion_v8.sql      # fotos en disco y cierre de subastas
-    │   ├── migracion_v9.sql      # subastas ligadas a su publicación, estado Cancelada
-    │   ├── migracion_v10.sql     # confirmar correo, calificaciones, mensajes no leídos
-    │   ├── migracion_v12.sql     # notificaciones
-    │   └── migracion_v13.sql     # favoritos, alertas de búsqueda y descripción de las publicaciones
-    ├── scripts/
-    │   ├── LEEME.md              # respaldos, correo y clave de Gemini en la VM
-    │   ├── respaldo.sh           # respaldo de MySQL + fotos (rota a los 7 días)
-    │   ├── restaurar.sh          # restaurar un respaldo
-    │   ├── instalar_cron.sh      # programa el respaldo diario
-    │   ├── configurar_correo.sh  # guarda EMAIL_USER / EMAIL_PASS / APP_URL y manda una prueba
-    │   └── probar_gemini.js      # comprueba la clave de Gemini (Kan)
-    └── pruebas/
-        ├── LEEME.md              # cómo correr las pruebas
-        ├── unidad/               # 78 pruebas unitarias (node:test, sin base de datos)
-        ├── correr_pruebas.js     # npm run test:api: prepara la base de pruebas, levanta el servidor y corre todo
-        ├── pruebas_api.js        # 402 pruebas de integración (incluye tiempo real con Socket.IO)
-        ├── cargar_esquema.js
-        └── datos_demo.js         # datos de ejemplo para el dashboard
+└── web/                          # la app: Next.js 16 en Vercel
+    ├── app/                      # rutas de Next.js
+    │   ├── layout.tsx            # layout raíz: letra, íconos, tema oscuro, "Saltar al contenido"
+    │   ├── (sitio)/              # páginas con la cabecera común (portada, perfil público)
+    │   │   └── (con-sesion)/     # inicio, perfil, admin, reportes, dashboard, chat, mercado (exigen sesión)
+    │   ├── (legal)/              # /terminos y /privacidad
+    │   ├── login/, unirse/, restablecer/, verificar/, comprobante/   # páginas de cuenta
+    │   ├── api/**/route.ts       # toda la API
+    │   └── estilos/              # tema.css (modo oscuro), base.css y los .module.css compartidos
+    ├── componentes/sitio/        # cabecera, buscador, campana, Kan, tiempo real (ProveedorSitio)...
+    ├── lib/                      # lógica del servidor: sesion.ts, http.ts, db.ts, subastas.ts, tratos.ts, kan.ts...
+    ├── lib/cliente/              # ayudas del navegador: api.ts, sesion.ts, graficas.ts, excel.ts...
+    ├── proxy.ts                  # protección CSRF de /api/* y /registro
+    ├── instrumentation.ts        # guarda los errores de las páginas en errores_servidor (ver «Monitoreo»)
+    ├── next.config.ts            # encabezados de seguridad, CSP y redirecciones de las URLs .html
+    ├── db/esquema.ts             # las 18 tablas en Drizzle: fuente única del esquema
+    ├── db/migraciones/           # SQL generado por drizzle-kit (+ 0001_extras.sql escrito a mano)
+    ├── drizzle.config.ts         # drizzle-kit: conexión directa de Neon, snake_case
+    ├── scripts/                  # crear-admin.ts, probar-neon.ts, migrar-en-build.mjs, estilos-a-modulo.mjs, respaldar-fotos.mjs, restaurar-fotos.mjs
+    ├── pruebas/api/              # pruebas de integración de la API (npm run test:api), una sección por archivo
+    ├── pruebas/e2e/              # E2E con Playwright (npm run e2e)
+    ├── pruebas/recorrido/        # recorrido con capturas (npm run recorrido)
+    ├── docs/openapi.yaml         # especificación de la API (se ve en /api/docs)
+    ├── neon.ts                   # configuración de Neon (neon env pull escribe web/.env.local)
+    ├── vercel.json               # build con migraciones y el cron de cierre de subastas
+    └── public/                   # solo imágenes
 ```
-
-### Cómo viaja una petición (versión Express)
-
-Ejemplo: un emprendedor puja en una subasta (`POST /api/pujas`).
-
-```
-navegador ──► app.js ──► middlewares ──────────────► rutas/subastas.js ──► db.js ──► MySQL
-              (JSON,     limites.api                  valida los datos,
-               límites)  verificarToken (¿quién es?)   UPDATE + INSERT en
-                         soloRoles('emprendedor')      una transacción
-                                                            │
-              middlewares/errores.js ◄── si algo falla ─────┘  (ErrorHttp → 4xx con su mensaje;
-                                                                cualquier otro → 500 genérico)
-```
-
-- **Rutas** (`rutas/`): leen la petición, validan y responden. No saben de SMTP ni de archivos.
-- **Servicios** (`servicios/`): la lógica que usan varias rutas o el cierre automático (correo, fotos, tratos, Kan...).
-- **Dependencias inyectadas**: `index.js` crea la base de datos y los servicios y se los pasa a cada ruta al crearla; ninguna ruta usa variables globales. Así cada pieza se puede probar o cambiar por separado.
-- **Errores centralizados**: las rutas lanzan `new ErrorHttp(404, 'mensaje')` y un único manejador responde. Express 5 atrapa solo los errores de las funciones `async`.
-- **Transacciones** con `enTransaccion(db, async (conn) => { ... })`: o se guarda todo, o nada.
 
 ---
 
 ## Instalación local
 
-Para correr la **versión actual** (`web/`, Next.js + Neon) mira [Correrla en tu máquina](#nextjs-en-vercel-web). Necesita Node 26 (`web/.nvmrc`) y una base de Neon; no usa MySQL.
+Necesita Node 26 (`web/.nvmrc`) y una base de Neon. Los pasos están en [Correrla en tu máquina](#nextjs-en-vercel-web).
 
-Lo que sigue es la **versión anterior** (`backend/`, Express + MySQL).
-
-### Requisitos
-- [Node.js](https://nodejs.org) 20 o superior
-- MySQL 8
-
-### 1. Clonar e instalar dependencias
-
-```bash
-git clone https://github.com/ericksarria07/Entrelazados_web.git
-cd Entrelazados_web/backend
-npm install
-```
-
-### 2. Crear la base de datos
-
-En MySQL (Workbench o consola), como root:
-
-```sql
-CREATE DATABASE entrelazadosdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'entrelazados_app'@'localhost' IDENTIFIED BY 'una_contraseña_segura';
-GRANT ALL PRIVILEGES ON entrelazadosdb.* TO 'entrelazados_app'@'localhost';
-```
-
-Después carga las tablas y las 15 categorías de materiales (los departamentos se crean solos cuando alguien se registra):
-
-```bash
-mysql -u entrelazados_app -p entrelazadosdb < sql/esquema_mysql.sql
-```
-
-Si ya tienes una base de una versión anterior, en lugar del esquema completo aplica las migraciones que te falten, en orden: `sql/migracion_v7.sql`, `sql/migracion_v8.sql`, `sql/migracion_v9.sql`, `sql/migracion_v10.sql`, `sql/migracion_v12.sql` y `sql/migracion_v13.sql` (no hay v11).
-
-### 3. Configurar el `.env`
-
-Copia la plantilla y llena los valores:
-
-```bash
-cp entrelazados-api/.env.example entrelazados-api/.env
-```
-
-| Variable | Obligatoria | Para qué |
-|---|---|---|
-| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Sí | Conexión a MySQL |
-| `JWT_SECRET` | Sí | Firma las sesiones. Genera una con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `GEMINI_API_KEY` | No | Clave de Google AI Studio para Kan. Sin ella, Kan solo contesta sus preguntas frecuentes predefinidas. Se prueba con `node backend/scripts/probar_gemini.js` |
-| `GEMINI_MODELO` | No | Modelo de Gemini (por defecto `gemini-3.8-flash`) |
-| `EMAIL_USER`, `EMAIL_PASS` | No | Cuenta de Gmail y [contraseña de aplicación](https://myaccount.google.com/apppasswords) para enviar los correos de recuperación |
-| `EMAIL_HOST`, `EMAIL_PORT` | No | Solo si usas otro servidor SMTP en lugar de Gmail |
-| `APP_URL` | No | Dirección pública del sitio para los enlaces de los correos |
-| `VERIFICAR_CORREO` | No | `1` exige confirmar el correo al registrarse, `0` no. Vacío: se exige solo si el correo está configurado |
-| `LIMITE_LOGIN`, `LIMITE_LOGIN_CUENTA`, `LIMITE_CODIGO_DOS_PASOS`, `LIMITE_ENVIO_CODIGO`, `LIMITE_REGISTRO`, `LIMITE_KAN_MINUTO`… | No | Cambiar los límites de intentos (valores por defecto en `.env.example`) |
-| `UPLOADS_DIR` | No | Carpeta de las fotos (por defecto `entrelazados-api/uploads`) |
-| `TRUST_PROXY` | No | `1` solo si pones nginx delante, para que los límites vean la IP real |
-| `CORS_ORIGENES` | No | Otros sitios que pueden usar la API. Vacío = solo el propio sitio |
-
-Si falta una variable obligatoria, el servidor no arranca y dice cuál falta. Si no configuras el correo, el enlace de recuperación se escribe en el log del servidor.
-
-> ⚠️ Nunca subas el `.env` a GitHub. Ya está en el `.gitignore`.
-
-### 4. Arrancar
-
-Desde `backend/`:
-
-```bash
-npm start
-```
-
-Abre http://localhost:3000.
-
-Para crear el primer administrador, registra una cuenta normal y cambia su rol en MySQL:
-
-```sql
-UPDATE Usuarios SET TipoRol = 'Administrador' WHERE CorreoElectronico = 'tu_correo@ejemplo.com';
-```
-
-Para comprobar el envío de correos sin usar la página:
-
-```bash
-npm run probar:correo -- tu_correo@gmail.com
-npm run probar:gemini          # comprueba la clave de Gemini (Kan)
-```
+> ⚠️ Nunca subas un `.env` a GitHub. Ya están en el `.gitignore`.
 
 ---
 
@@ -437,7 +235,7 @@ npm run probar:gemini          # comprueba la clave de Gemini (Kan)
 
 [![Pruebas](https://github.com/ericksarria07/Entrelazados_web/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ericksarria07/Entrelazados_web/actions/workflows/pruebas.yml)
 
-**Versión actual (`web/`)**, desde `web/`:
+Desde `web/`:
 
 | | Qué cubre | Comando |
 |---|---|---|
@@ -463,47 +261,17 @@ El CI de GitHub corre todo menos el recorrido en cada push y *pull request*, y l
 
 **Mensajes a la persona en `web/`:** no se usan `alert()`, `confirm()` ni `prompt()` (la regla `no-alert` de ESLint los rechaza). `lib/cliente/avisos.ts` tiene mensajes breves, confirmaciones y ventanas con texto o estrellas, y se puede llamar desde cualquier archivo del cliente. En los formularios, el error va junto a su campo con `lib/cliente/errores.tsx`.
 
-**Versión anterior (`backend/`, Express).** Hay dos tipos de pruebas:
-
-| | Cuántas | Qué necesitan | Comando (desde `backend/`) |
-|---|---|---|---|
-| **Unitarias** (`pruebas/unidad/`) | 78 | Nada: ni MySQL ni `.env`. Tardan ~1 s | `npm run test:unidad` |
-| **De integración** (`pruebas/pruebas_api.js`) | 402 | La base MySQL de pruebas | `CLAVE_PRUEBAS=... npm run test:api` |
-
-`npm test` corre las dos, una detrás de otra. `npm run test:cobertura` muestra qué porcentaje del código recorren las unitarias.
-
-Las **unitarias** usan el corredor de pruebas que trae Node (`node:test`) y prueban piezas sueltas, cambiando la base de datos por un objeto falso:
-- validaciones y utilidades (correos, paginación, publicaciones, comodines de búsqueda)
-- la máquina de estados de los tratos y las respuestas fijas de Kan
-- sesión y permisos: tokens falsos, vencidos o de cuentas suspendidas
-- el manejador de errores, que no revela detalles de un error inesperado
-- la aplicación Express completa sin MySQL: 404, 401, JSON mal escrito y que el `.env` no se pueda descargar
-- que **cada ruta del código esté documentada** en `openapi.yaml` (y que no sobre ninguna)
-- las notificaciones (agrupar avisos, correo una sola vez) y un servidor **Socket.IO** de verdad: quién puede conectarse y a quién le llega cada evento
-- las alertas de búsqueda (sin importar tildes ni mayúsculas), los departamentos del mapa y los cálculos del asistente de precios
-
-Las **de integración** recorren registro y confirmación del correo, login, ofertas (publicar, editar, paginar y filtrar), fotos, subastas (crear, cancelar y cerrar, con aviso a quienes pujaron), pujas, seguimiento y calificación de tratos, chat y mensajes no leídos, perfil, panel de administrador (incluida la corrección de correos), recuperación de contraseña, favoritos y alertas (a quién le llega cada aviso), comprobantes, el mapa de proveedores, el asistente de IA (con y sin Gemini), el perfil público (qué datos muestra y a quién no), la paginación de favoritos, tratos y reseñas, y límites de intentos. Usan una base MySQL **aparte** (`entrelazados_pruebas`) y nunca tocan la real.
-
-Una vez creada la base de pruebas (paso 1 de [`backend/pruebas/LEEME.md`](backend/pruebas/LEEME.md)), se corren todas con un solo comando desde `backend/`:
-
-```bash
-CLAVE_PRUEBAS=la_clave_de_la_base_de_pruebas npm test
-```
-
 ### En GitHub (integración continua)
 
-En cada `push` y en cada *pull request* a `master` o `migracion-nextjs`, **GitHub Actions** ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) corre:
+En cada `push` y en cada *pull request* a `master`, **GitHub Actions** ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) corre:
 
-- las unitarias del backend (78) con Node 24 y 26, y sus 402 de integración contra un MySQL 8.0 nuevo en Linux;
-- en `web/`, con Node 26: lint, tipos, revisión de migraciones y build; las pruebas de la API contra un Postgres 18 nuevo; y los E2E con Playwright (sobre `ubuntu-24.04`, porque Playwright 1.57.0 no soporta Ubuntu 26.04).
+- en `web/`, con Node 26: lint, tipos, pruebas unitarias, revisión de migraciones y build; las pruebas de la API contra un Postgres 18 nuevo; y los E2E con Playwright (sobre `ubuntu-24.04`, porque Playwright 1.57.0 no soporta Ubuntu 26.04).
 
 El resultado aparece como ✅ o ❌ junto a cada commit, en la pestaña **Actions** y en el *pull request*: si algo falla, no conviene mezclarlo a `master`.
 
-Las instrucciones completas están en [`backend/pruebas/LEEME.md`](backend/pruebas/LEEME.md). Ahí también se explica cómo cargar datos de demostración para ver el dashboard con información.
-
 ### Dependencias al día (Dependabot)
 
-[`.github/dependabot.yml`](.github/dependabot.yml) hace que GitHub revise cada lunes las dependencias de `web/`, y una vez al mes las acciones de los workflows. Si hay versiones nuevas, abre un *pull request* hacia `migracion-nextjs` y el CI lo prueba. Las versiones menores y los parches llegan juntos en un solo PR; las mayores, una por una.
+[`.github/dependabot.yml`](.github/dependabot.yml) hace que GitHub revise cada lunes las dependencias de `web/`, y una vez al mes las acciones de los workflows. Si hay versiones nuevas, abre un *pull request* hacia `master` y el CI lo prueba. Las versiones menores y los parches llegan juntos en un solo PR; las mayores, una por una.
 
 `npm audit --omit=dev` (en `web/`) no debe dar vulnerabilidades. Las que vienen de una dependencia de otra librería y todavía no tienen arreglo se fuerzan en `overrides` de `web/package.json`:
 
@@ -545,7 +313,7 @@ Cuando esas librerías publiquen una versión con el arreglo, el override se pue
 
 ## API
 
-📖 **Documentación interactiva:** abre **`/api/docs`** en https://entrelazados.ericksv.com/api/docs (o en tu servidor local, http://localhost:3000/api/docs). Es Swagger UI: muestra cada ruta con sus datos de entrada, sus respuestas y sus errores, y permite **probarla desde el navegador**: inicia sesión con `POST /api/login` desde ahí mismo y la cookie `sesion` queda guardada para las demás rutas. La especificación está en [`web/docs/openapi.yaml`](web/docs/openapi.yaml) (la de la versión Express, en `backend/entrelazados-api/docs/openapi.yaml`) y en crudo en `/api/openapi.json` (se puede importar en Postman o Insomnia).
+📖 **Documentación interactiva:** abre **`/api/docs`** en https://entrelazados.ericksv.com/api/docs (o en tu servidor local, http://localhost:3000/api/docs). Es Swagger UI: muestra cada ruta con sus datos de entrada, sus respuestas y sus errores, y permite **probarla desde el navegador**: inicia sesión con `POST /api/login` desde ahí mismo y la cookie `sesion` queda guardada para las demás rutas. La especificación está en [`web/docs/openapi.yaml`](web/docs/openapi.yaml) y en crudo en `/api/openapi.json` (se puede importar en Postman o Insomnia).
 
 Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `sesion` (la manda sola el navegador) o `Authorization: Bearer <valor de esa cookie>` para scripts y pruebas.
 
@@ -620,7 +388,7 @@ Resumen. Todas las rutas responden JSON. 🔒 = requiere sesión: la cookie `ses
 
 ## Neon (Postgres) con Drizzle
 
-La app actual (`web/`) usa Neon, y su esquema vive en código con **Drizzle**. La de Express (`backend/`) usaba MySQL.
+La app usa Neon, y su esquema vive en código con **Drizzle**.
 
 | | |
 |---|---|
@@ -666,13 +434,13 @@ Diferencias con MySQL que tienen en cuenta las consultas: nombres en snake_case,
 
 ## Next.js en Vercel (`web/`)
 
-La carpeta `web/` es la app en **Next.js 16** que reemplaza a Express (ver [ROADMAP](ROADMAP.md)). Vive en la rama `migracion-nextjs`, que es la rama de producción de Vercel; cada pieza entra por un *pull request* desde una rama `nextjs/<tema>`.
+La carpeta `web/` es la app en **Next.js 16** que reemplazó a Express (ver [ROADMAP](ROADMAP.md)). Vercel publica la rama `master`; cada cambio entra por un *pull request* desde una rama `nextjs/<tema>`.
 La **API** (Fase 1) y las **15 páginas en React** (Fase 2) ya están migradas. Funcionan registro, login, confirmación del correo, recuperación de contraseña, ofertas (con fotos), subastas, pujas, cierre de subastas, tratos, dashboard, chat, campana de notificaciones, tiempo real (Ably), favoritos, alertas de búsqueda, mapa de proveedores, Kan, asistente de IA para publicar, reportes, panel de admin, categorías, estadísticas y perfiles: **toda la API de Express** (las secciones de `web/pruebas/api`). Documentación interactiva en `/api/docs` (especificación en `web/docs/openapi.yaml`; la sección 12 avisa si una ruta de `app/api/` no está documentada).
 
 | | |
 |---|---|
 | Sitio | https://entrelazados.ericksv.com (CNAME en Cloudflare con nube gris, hacia Vercel) |
-| Vercel | proyecto `entrelazados`, *Root Directory* `web`, Node 26 (lo fija `engines` en `web/package.json`), rama de producción `migracion-nextjs` |
+| Vercel | proyecto `entrelazados`, *Root Directory* `web`, Node 26 (lo fija `engines` en `web/package.json`), rama de producción `master` |
 | Variables | `DATABASE_URL` (Neon con pooler) y `JWT_SECRET` en Vercel. Opcionales: `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_HOST`, `EMAIL_PORT`, `APP_URL`, `VERIFICAR_CORREO` y `LIMITE_*`, con el mismo significado que en Express. Sin correo configurado, las cuentas se crean ya confirmadas. `BLOB_PRIVADO_READ_WRITE_TOKEN` es el token del Blob store **privado** de las fotos del chat (al conectarlo al proyecto se elige el prefijo `BLOB_PRIVADO`); sin ella, en Vercel las fotos del chat están apagadas. `BLOB_READ_WRITE_TOKEN` (production y preview) la agregó el Blob store `entrelazados-fotos`: con ella las fotos van a Vercel Blob; sin ella, a disco (`UPLOADS_DIR`, por defecto una carpeta temporal) servidas en `/uploads/ofertas/`. `CRON_SECRET` protege la corrida de cada hora, que también manda los correos de mensajes sin leer (`schedules` en `web/vercel.json`, Vercel Schedules; objetivo `path` con `GET`, por eso Vercel manda el secreto) y `APP_URL` = `https://entrelazados.ericksv.com` arma los enlaces de los correos (las dos solo en production). `CIERRE_PEREZOSO=0` apaga el cierre perezoso. `ABLY_API_KEY` (production y preview; la llave de pruebas va en `web/.env.local`) enciende el tiempo real; los canales se separan por `ABLY_CANAL_PREFIJO` (por defecto `VERCEL_ENV`). `GEMINI_API_KEY` (production, *Sensitive*; clave gratis de [Google AI Studio](https://aistudio.google.com/apikey), se carga con `vercel env add GEMINI_API_KEY production --sensitive`) enciende la IA: sin ella Kan da sus respuestas fijas, la descripción con IA responde 503 y la sugerencia de precio usa la mediana. `GEMINI_MODELO` = `gemini-3.5-flash-lite` en producción: en el plan gratis los modelos flash grandes (3.6–3.8) respondían 503/504 por alta demanda, y flash-lite contesta en 1–4 s, también con fotos y JSON. Cada llamada a Gemini tiene 20 s como máximo y un solo reintento (`web/lib/gemini.ts`), así que si Gemini falla se usa el respaldo en segundos |
 | Código | Rutas en `web/app/**/route.ts`, con SQL a mano (`pg`). Ayudas en `web/lib/`: `http.ts` (`ruta()`, `ErrorHttp`), `sesion.ts` (`exigirSesion`, `exigirAdmin`, `leerSesionDesdeCookies`), `limites.ts` (contadores en la tabla `limites_uso`), `correo.ts` (nodemailer + `after()`). `web/proxy.ts` rechaza escrituras a `/api/*` que vienen de otro sitio |
 | Salud | `GET /api/salud` → `{"estado":"ok","bd":"ok"}` (503 si Neon no contesta) |
@@ -690,7 +458,7 @@ neon env pull                          # escribe .env.local (ver la sección Neo
 npm run dev                            # http://localhost:3000 y http://localhost:3000/api/salud
 ```
 
-Cada *pull request* hacia `migracion-nextjs` recibe una vista previa en Vercel. Al mezclarlo, se publica en el dominio.
+Cada *pull request* hacia `master` recibe una vista previa en Vercel. Al mezclarlo, se publica en el dominio.
 El CI corre en `web/` `npm run lint`, `npm run tipos`, `npm run db:revisar` y `npm run build` (check "Next.js (build)"), además de las pruebas de la API y los E2E.
 
 ### Rendimiento en teléfonos lentos
@@ -710,16 +478,16 @@ Pendiente si hace falta más: que el servidor mande las primeras ofertas del Mer
 ### Despliegue continuo
 
 ```
-PR ──▶ CI (5 checks obligatorios) ──▶ vista previa en Vercel, con su propia rama de Neon (copia de producción)
+PR ──▶ CI (3 checks obligatorios) ──▶ vista previa en Vercel, con su propia rama de Neon (copia de producción)
                                         └─ migraciones en esa rama · humo: /api/salud
-mezcla en migracion-nextjs ──▶ build de Vercel: migraciones en producción ──▶ next build
-                                 (si fallan, el build falla y sigue la versión anterior)
-                           ──▶ entrelazados.ericksv.com ──▶ humo: /api/salud, portada, /api/docs
+mezcla en master ──▶ build de Vercel: migraciones en producción ──▶ next build
+                       (si fallan, el build falla y sigue la versión anterior)
+                 ──▶ entrelazados.ericksv.com ──▶ humo: /api/salud, portada, /api/docs
 ```
 
 | Pieza | Cómo |
 |---|---|
-| Rama protegida | `migracion-nextjs` exige los 5 checks del CI y no admite push directo (también para administradores) |
+| Rama protegida | `master` exige los 3 checks del CI (Next.js, API y E2E) y no admite push directo (también para administradores) |
 | Base de las vistas previas | Integración **Neon ↔ Vercel** instalada desde Neon (proyecto `Entrelazados`, rama `production`, base `neondb`, rol `neondb_owner`). En producción pone `DATABASE_URL`/`DATABASE_URL_UNPOOLED` de la rama `production`; en cada vista previa crea una rama de Neon copiada de `production` y pone sus variables solo para esa rama de git. Las ramas viejas se borran solas. Ojo: una vista previa tiene una copia de los datos reales (por eso las vistas previas están protegidas por Vercel). Las vistas previas no tienen `BLOB_READ_WRITE_TOKEN` (las fotos van a disco temporal) |
 | Migraciones | `vercel.json` → `npm run vercel-build` = `scripts/migrar-en-build.mjs` (`drizzle-kit migrate` con `DATABASE_URL_UNPOOLED`) y `next build`. En producción, sin esa variable el build falla a propósito; en una vista previa sin base solo avisa |
 | Prueba de humo | `.github/workflows/humo.yml`, con cada despliegue que Vercel reporta a GitHub. Producción: `/api/salud` (app y base, 3 intentos), `/`, `/api/docs` y `/api/ping`. Si falla, el workflow queda en rojo y GitHub avisa por correo. Vistas previas: solo `/api/salud`, y como están protegidas por Vercel necesitan el secreto `VERCEL_BYPASS` ("Protection Bypass for Automation"); sin él, solo avisa. Se puede correr a mano (Actions → Prueba de humo) contra cualquier URL |
@@ -895,8 +663,7 @@ La columna `ofertas.distancia_simulada_km` (el número que antes escribía el pr
 
 ## Pruebas de la API en Next.js
 
-Las ~400 comprobaciones de integración de Express (`backend/pruebas/pruebas_api.js`) se portaron a
-`web/pruebas/api/`, para validar Next.js + Postgres a medida que se migran las rutas.
+Las pruebas de integración de la API están en `web/pruebas/api/`. Las primeras ~400 comprobaciones se portaron de la versión Express.
 
 | Archivo | Qué hace |
 |---|---|
@@ -1015,55 +782,27 @@ Si falta algo, el primer paso del workflow dice qué.
 
 ---
 
-## Despliegue en Azure (versión anterior, ya no se usa)
+## Versión anterior (archivada)
 
-> La VM de la escuela venció y el sitio ahora corre en Vercel (ver [Next.js en Vercel](#nextjs-en-vercel-web)). Esta sección queda como referencia de la versión Express y se archiva al cerrar la migración.
-
-| | |
-|---|---|
-| Servidor | VM Ubuntu 24.04 en Microsoft Azure |
-| Carpeta | `~/entrelazados` (clon de este repositorio) |
-| Proceso | PM2, proceso `0`, puerto `3000` |
-| Base de datos | MySQL en la misma VM (`entrelazadosdb`, usuario `entrelazados_app`) |
-| Puertos abiertos | 22 (SSH) y 3000 (web), en el NSG de Azure y en `ufw` |
-
-### Actualizar producción
+La primera versión era una app Express con MySQL y Socket.IO en una VM de Azure, en la carpeta `backend/`. La VM venció y la carpeta salió del repositorio al cerrar la migración. El código, su instalación y sus pruebas siguen en la etiqueta `v1-express`:
 
 ```bash
-ssh <usuario>@57.156.69.249
-cd ~/entrelazados
-git pull
-cd backend && npm install          # solo si cambiaron las dependencias
-pm2 restart 0 --update-env
-pm2 logs 0 --lines 30              # revisar que arrancó bien
+git show v1-express:README.md                         # cómo se instalaba y se desplegaba
+git worktree add ../entrelazados-express v1-express   # una copia completa en otra carpeta
 ```
 
-Si un cambio trae un archivo nuevo en `sql/`, aplícalo antes de reiniciar (el usuario `entrelazados_app` no tiene permiso para cambiar tablas, por eso se usa `sudo mysql`):
-
-```bash
-sudo mysql entrelazadosdb < backend/sql/<archivo>.sql
-```
-
-Los pasos exactos para pasar a cada versión están en [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
-
-### Respaldos (VM)
-
-Los respaldos de la versión actual están en [Respaldos](#respaldos). En la VM, `backend/scripts/respaldo.sh` guarda cada día la base de datos y las fotos en `~/respaldos/entrelazados` y conserva 7 días. Cómo programarlo con `cron` y cómo restaurar: [`backend/scripts/LEEME.md`](backend/scripts/LEEME.md).
-
-> Las fotos viven en `backend/entrelazados-api/uploads/` en la VM: `git pull` no las toca, pero si se pierde la VM solo quedan las de los respaldos.
+Es solo una referencia: ya no recibe correcciones de seguridad, así que no conviene ponerla en línea.
 
 ---
 
 ## Flujo de trabajo con git
 
-- **`master`** es la rama principal y todavía tiene la app anterior (Express + MySQL). Solo recibe correcciones urgentes, siempre por *pull request*.
-- **`migracion-nextjs`** es la rama de larga duración donde se convierte la app a Next.js (ver [ROADMAP](ROADMAP.md)). **Vercel publica el sitio desde esta rama.** Se cierra cuando todo esté convertido y revisado.
-  - Nadie hace *push* directo: cada pieza se trabaja en una rama corta **`nextjs/<tema>`** (por ejemplo `nextjs/proyecto-base`, `nextjs/pagina-login`) que sale de `migracion-nextjs` y vuelve por *pull request* con **squash** (un commit por pieza).
-  - Cuando algo entra a `master`, se abre un *pull request* `master → migracion-nextjs` para mantenerlas sincronizadas.
-  - Para cerrarla: *pull request* `migracion-nextjs → master` con **merge commit** (conserva la historia), etiqueta `v2.0` y se borra la rama. La lista de lo que debe estar terminado está en el ROADMAP.
-- `master` y `migracion-nextjs` están protegidas: exigen *pull request* y las pruebas en verde.
+- **`master`** es la rama principal, y **Vercel publica el sitio desde ella**.
+- Nadie hace *push* directo: cada cambio se trabaja en una rama corta **`nextjs/<tema>`** que sale de `master` y vuelve por *pull request* con **squash** (un commit por cambio).
+- `master` está protegida: exige *pull request* y las pruebas en verde.
+- `migracion-nextjs` fue la rama larga de la migración a Next.js. Se cerró en diciembre de 2026 (etiqueta `v2.0`) y ya no recibe cambios.
 - La rama `main` ya no se usa (la versión 14 se mezcló a `master` en el PR #14).
-- Antes de subir cambios en `web/`, corre `npm run lint`, `npm run tipos` y `npm run test:api` (y `npm run e2e` si tocaste una página). Para el backend viejo, mira `backend/pruebas/LEEME.md`. Al subirlos, GitHub Actions las vuelve a correr; revisa que el *pull request* tenga ✅ antes de mezclarlo.
+- Antes de subir cambios en `web/`, corre `npm run lint`, `npm run tipos` y `npm run test:api` (y `npm run e2e` si tocaste una página). Al subirlos, GitHub Actions las vuelve a correr; revisa que el *pull request* tenga ✅ antes de mezclarlo.
 - Si agregas o cambias una ruta, actualiza `web/docs/openapi.yaml`: la sección 12 de las pruebas de la API avisa si una ruta de `app/api/` no está documentada.
 
 ---

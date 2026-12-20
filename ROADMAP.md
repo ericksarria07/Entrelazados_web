@@ -2,8 +2,8 @@
 
 Plan para pasar EntreLazados de un monolito Express en una VM a **Next.js en Vercel**, con base de datos **Postgres en Neon**, servido en **https://entrelazados.ericksv.com**.
 
-> Estado: **planificación**. Todavía no se ha migrado código.
-> Última actualización: 2026-11-14
+> Estado: **migración cerrada**. La app corre entera en Next.js y se publica desde `master`; la versión Express está en la etiqueta `v1-express`.
+> Última actualización: 2026-12-19. Lo que sigue se conserva como registro del plan: donde dice «hoy», habla de la versión Express.
 
 ---
 
@@ -310,7 +310,7 @@ Hay **CI** (`.github/workflows/pruebas.yml`: unitarias en Node 20 y 22, e integr
 ### Checklist
 - [x] Conectar el repo de GitHub al proyecto de Vercel
 - [x] Activar la integración Neon ↔ Vercel (ramas de BD para las vistas previas)
-- [x] Protección de rama (`migracion-nextjs` mientras dure la migración; `master` al cerrarla): CI obligatorio, sin push directo
+- [x] Protección de rama (`migracion-nextjs` durante la migración; `master` desde el cierre): CI obligatorio, sin push directo
 - [x] Adaptar `pruebas.yml` a Postgres y sumar lint
 - [x] Migraciones al fusionar: en el build de Vercel (`vercel-build`), antes de que la versión nueva quede activa
 - [x] Endpoint `/api/salud` y prueba de humo después del despliegue (`.github/workflows/humo.yml`)
@@ -323,16 +323,16 @@ Hay **CI** (`.github/workflows/pruebas.yml`: unitarias en Node 20 y 22, e integr
 
 Todo el trabajo de las Fases 1 y 2 se hace en la rama de larga duración **`migracion-nextjs`**, que sale de `master` y se cierra cuando la app entera esté en Next.js. El detalle del flujo (ramas cortas `nextjs/<tema>`, squash, sincronización con `master`) está en el README, sección "Flujo de trabajo con git".
 
-Mientras dure la migración, Vercel publica `migracion-nextjs` en `entrelazados.ericksv.com` (*Production Branch*), y cada *pull request* tiene su vista previa.
+Durante la migración, Vercel publicó `migracion-nextjs` en `entrelazados.ericksv.com` (*Production Branch*), y cada *pull request* tuvo su vista previa. Desde el cierre publica `master`.
 
 ### Criterios para cerrar la rama
-- [ ] Las 14 páginas (incluida `perfil-publico`, de la versión 14) en React
-- [ ] Toda la API en Route Handlers, sobre Neon (✅ en `migracion-nextjs`); MySQL y Socket.IO retirados (al cerrar la migración)
-- [ ] Pruebas adaptadas y en verde en el CI
-- [ ] Sitio funcionando en `entrelazados.ericksv.com` desde la rama larga
-- [ ] Carpeta Express (`backend/entrelazados-api`) eliminada o archivada
+- [x] Las 14 páginas (incluida `perfil-publico`, de la versión 14) en React
+- [x] Toda la API en Route Handlers, sobre Neon; MySQL y Socket.IO retirados
+- [x] Pruebas adaptadas y en verde en el CI
+- [x] Sitio funcionando en `entrelazados.ericksv.com` desde la rama larga
+- [x] Carpeta Express (`backend/`) archivada en la etiqueta `v1-express`
 
-**Cierre:** *pull request* `migracion-nextjs → master` con merge commit, cambiar en Vercel la *Production Branch* a `master`, etiqueta `v2.0` y borrar la rama.
+**Cierre:** *pull request* a `master` con merge commit (trae toda la historia de `migracion-nextjs`), *Production Branch* de Vercel en `master` y etiqueta `v2.0`. La rama larga se conserva hasta terminar de revisar sus PRs.
 
 ---
 
