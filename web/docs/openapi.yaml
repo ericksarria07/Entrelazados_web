@@ -1,0 +1,3614 @@
+# ==========================================================================
+# ESPECIFICACIÓN OPENAPI DE LA API DE ENTRELAZADOS
+#
+# Se ve como página interactiva en /api/docs (Swagger UI) y en crudo en
+# /api/openapi.json. La sección 12 de npm run test:api falla si una ruta de
+# app/api/ no está aquí (o si aquí sobra alguna): al agregar o quitar una
+# ruta, actualiza también este archivo.
+# ==========================================================================
+openapi: 3.1.0
+info:
+  title: API de EntreLazados
+  version: "14.0"
+  description: |
+    Mercado de materia prima para calzado y marroquinería: proveedores publican materiales
+    (cada publicación abre una subasta), emprendedores pujan, conversan por chat y cierran tratos.
+
+    **Cómo probar las rutas con sesión**
+    1. Abre `POST /api/login`, pulsa *Try it out*, escribe tu correo y contraseña y ejecuta.
+    2. Listo: la respuesta guarda la sesión en la cookie httpOnly `sesion` y el navegador la manda
+       sola en las demás rutas. `POST /api/logout` la cierra.
+
+    Fuera del navegador (pruebas, scripts) se puede mandar el mismo token como
+    `Authorization: Bearer <token>` (el valor de la cookie `sesion`) con el botón **Authorize**.
+
+    Todas las respuestas son JSON. Los errores esperados responden `{ "message": "..." }` con su
+    código HTTP. Cualquier ruta puede responder **429** si se supera un límite de intentos y
+    **500** si ocurre un error inesperado (el detalle solo queda en el log del servidor).
+
+    **Tiempo real (Ably)**
+
+    Además de esta API, el servidor avisa al instante a las páginas abiertas por Ably. La página pide
+    un permiso de solo lectura a `GET /api/tiempo-real/token` (con la misma sesión) y se
+    suscribe a los canales que trae la respuesta: el público y, con sesión, el propio.
+
+    | Evento | Canal | Datos |
+    |---|---|---|
+    | `puja:nueva` | público | `{ subastaId, precioActual, totalPujas }` |
+    | `subastas:cambio` | público | `{ motivo }`: nueva, editada, cancelada o cerrada |
+    | `chat:mensaje` | del remitente y del destinatario | `{ remitenteId, destinatarioId }` |
+    | `notificacion:nueva` | del usuario | la notificación, igual que en `GET /api/notificaciones` |
+
+    Una cuenta suspendida o eliminada pierde su permiso al instante (Ably la desconecta) y no recibe otro.
+servers:
+  - url: /
+    description: Este mismo servidor
+
+tags:
+  - name: Cuentas
+    description: Registro, inicio de sesión, confirmación del correo y recuperación de contraseña (rutas/cuentas.js)
+  - name: Públicas
+    description: Consultas sin sesión para la portada (rutas/publicas.js)
+  - name: Ofertas
+    description: Publicaciones de materiales (rutas/ofertas.js). Publicar abre una subasta de 7 días.
+  - name: Subastas
+    description: Subastas y pujas. Las vencidas se cierran al listar subastas, pujar, ver tratos o el dashboard, y con una corrida cada hora (Vercel Schedules).
+  - name: Chat y Kan
+    description: Mensajes entre usuarios y el asistente Kan (rutas/chat.js, rutas/kan.js)
+  - name: Tratos
+    description: Seguimiento y calificación de los tratos cerrados (rutas/tratos.js)
+  - name: Pedidos de cotización
+    description: Un emprendedor pide un material y los proveedores le cotizan (lib/cotizaciones.ts)
+  - name: Perfil y dashboard
+    description: Perfil, reputación y dashboard (rutas/usuarios.js, rutas/dashboard.js)
+  - name: Notificaciones
+    description: La campana del menú (rutas/notificaciones.js). Las nuevas también llegan por tiempo real (notificacion:nueva).
+  - name: Favoritos y alertas
+    description: Publicaciones guardadas y alertas de búsqueda (rutas/favoritos.js). Las alertas avisan por la campana y por correo.
+  - name: Mapa
+    description: Proveedores por departamento para el mapa del Mercado (rutas/mapa.js)
+  - name: Asistente de IA
+    description: Gemini ayuda a redactar una publicación y a ponerle precio (rutas/ia.js). Solo proveedores, 30 consultas por hora.
+  - name: Compra en grupo
+    description: Talleres cercanos juntan sus cantidades para llegar al precio por cantidad de una publicación (lib/grupos.ts). Solo emprendedores.
+  - name: Calculadora de materiales
+    description: Cuánto material hace falta para un pedido (tabla fija de consumos, lib/calculadora-reglas.ts) y las publicaciones del mercado para cada material (lib/calculadora.ts).
+  - name: Reportes
+    description: Ventas, compras y mercado con gráficas, para exportar a Excel o PDF (rutas/reportes.js)
+  - name: Denuncias y bloqueos
+    description: Avisar a los administradores de una publicación, persona o conversación, y bloquear a alguien (solo Next.js).
+  - name: Administración
+    description: Panel del administrador (rutas/admin.js). Todas exigen rol de administrador.
+
+paths:
+  # ------------------------------------------------------------------ CUENTAS
+  /registro:
+    post:
+      tags: [Cuentas]
+      summary: Crear una cuenta
+      description: Crea una cuenta de Proveedor o Emprendedor (nunca de administrador). Límite de cuentas nuevas por IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, email, password, rol, deptoId, telefono, terminosVersion]
+              properties:
+                nombre: { type: string, example: Curtiembre La Esperanza }
+                email: { type: string, format: email, example: ventas@esperanza.com }
+                password: { type: string, minLength: 8, maxLength: 72, example: Clave123 }
+                rol: { type: string, enum: [Proveedor, Emprendedor] }
+                deptoId: { type: string, description: Nombre del departamento, example: León }
+                telefono: { type: string, example: "88887777" }
+                terminosVersion: { type: string, description: "Versión de los términos y la privacidad que aceptó (la que muestran /terminos y /privacidad). Se guarda con la fecha", example: "2026-12-16" }
+                numeroRuc: { type: string, description: Solo proveedor }
+                nombreComercial: { type: string, description: Solo proveedor }
+                tipoMateriaPrimaPrincipal: { type: string, description: Solo proveedor }
+                descripcionEmpresa: { type: string, description: Solo proveedor }
+                nombreMarca: { type: string, description: Solo emprendedor }
+                especialidadCalzado: { type: string, description: Solo emprendedor }
+                capacidadProduccionMensual: { type: integer, description: Solo emprendedor }
+      responses:
+        "200":
+          description: Cuenta creada. Si hay que confirmar el correo, se envía un enlace que vence en 24 h.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  verificacionPendiente: { type: boolean }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "409": { description: Aceptó una versión de los términos que ya no es la vigente }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "500": { description: El correo ya está registrado, o error interno }
+
+  /api/login:
+    post:
+      tags: [Cuentas]
+      summary: Iniciar sesión
+      description: |
+        Guarda la sesión (8 horas) en la cookie httpOnly `sesion` (`Secure; SameSite=Lax`). El token no va en
+        el cuerpo. Solo cuentan los intentos fallidos (10 cada 15 min por IP).
+
+        Si la cuenta tiene verificación en dos pasos, la contraseña correcta **no** abre la sesión:
+        responde `{ dosPasos: true, metodo, message }` y deja la cookie `dos_pasos` (10 minutos, solo
+        para `/api/login`). La sesión se abre en `POST /api/login/codigo`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: admin@prueba.com }
+                password: { type: string, example: Admin123! }
+      responses:
+        "200":
+          description: "Sesión iniciada; o, con verificación en dos pasos, { dosPasos: true, metodo: app | correo, message } sin sesión"
+          headers:
+            Set-Cookie:
+              description: "`sesion=<JWT>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`"
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, example: 12 }
+                  nombre: { type: string, example: Curtiembre La Esperanza }
+                  rol: { type: string, example: Proveedor }
+                  departamento: { type: string, example: León }
+                  estado: { type: string, example: Activo }
+                  sesion:
+                    type: object
+                    description: Inicio y vencimiento de la sesión (segundos desde 1970)
+                    properties:
+                      inicio: { type: integer, example: 1795000000 }
+                      vence: { type: integer, example: 1795028800 }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { description: Correo o contraseña incorrectos (mismo mensaje exista o no la cuenta) }
+        "403":
+          description: Cuenta suspendida, o falta confirmar el correo (`verificacionPendiente`)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  verificacionPendiente: { type: boolean }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/login/codigo:
+    post:
+      tags: [Cuentas]
+      summary: Segundo paso de la verificación en dos pasos
+      description: |
+        Con la cookie `dos_pasos` que dejó `/api/login`. Acepta el código de 6 dígitos de la app, el que
+        llegó por correo o un código de respaldo (`ABCD-EFGH`). Si es correcto abre la sesión igual que
+        `/api/login`; con un código de respaldo dice cuántos quedan. 5 códigos equivocados en 15 minutos
+        bloquean y borran el desafío.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [codigo], properties: { codigo: { type: string, example: "123456" } } }
+      responses:
+        "200": { description: "Sesión iniciada (mismos campos que /api/login, y codigosRestantes si se usó un código de respaldo)" }
+        "400": { description: Falta el código }
+        "401": { description: "Código equivocado (campo: codigo), o el desafío venció o no es válido (reiniciar: true: volver a poner la contraseña)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/login/codigo/reenviar:
+    post:
+      tags: [Cuentas]
+      summary: Otro código por correo durante el segundo paso
+      description: Solo para cuentas con el método correo. Máximo 5 correos por hora.
+      responses:
+        "200": { description: Código enviado }
+        "400": { description: La cuenta usa una app }
+        "401": { description: "El desafío venció (reiniciar: true)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: El correo no está configurado }
+
+  /api/logout:
+    post:
+      tags: [Cuentas]
+      summary: Cerrar sesión
+      description: Borra la cookie `sesion` y sube la versión de la sesión, así el token deja de servir aunque alguien lo haya copiado (se cierra en todos los dispositivos). No pide sesión (si ya venció, igual se borra).
+      responses:
+        "200":
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  message: { type: string, example: Sesión cerrada. }
+  /api/sesion:
+    get:
+      tags: [Cuentas]
+      summary: Quién tiene la sesión abierta
+      description: Datos de la cuenta de la sesión actual. Las páginas lo usan porque no pueden leer la cookie.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Sesión válida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, example: 12 }
+                  nombre: { type: string, example: Curtiembre La Esperanza }
+                  rol: { type: string, example: Proveedor }
+                  email: { type: string, format: email }
+                  departamento: { type: string, example: León }
+                  estado: { type: string, example: Activo }
+                  esAdmin: { type: boolean, example: false }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Cuenta suspendida }
+  /api/verificar-correo:
+    get:
+      tags: [Cuentas]
+      summary: Confirmar el correo
+      description: Lo llama /verificar con el token del enlace del correo. Cada enlace sirve una sola vez.
+      parameters:
+        - $ref: "#/components/parameters/TokenEnlace"
+      responses:
+        "200":
+          description: Correo confirmado
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean, const: true }, message: { type: string } } }
+        "400":
+          description: Enlace inválido, usado o vencido
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean, const: false }, message: { type: string } } }
+
+  /api/reenviar-verificacion:
+    post:
+      tags: [Cuentas]
+      summary: Reenviar el enlace de confirmación
+      description: Responde lo mismo exista o no la cuenta (no revela correos). Uno por minuto por correo.
+      requestBody: { $ref: "#/components/requestBodies/SoloCorreo" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/solicitar-recuperacion:
+    post:
+      tags: [Cuentas]
+      summary: Pedir el enlace para restablecer la contraseña
+      description: El enlace vale 1 hora y un solo uso. Misma respuesta exista o no la cuenta.
+      requestBody: { $ref: "#/components/requestBodies/SoloCorreo" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/validar-token-recuperacion:
+    get:
+      tags: [Cuentas]
+      summary: Revisar si el enlace de recuperación sigue vigente
+      parameters:
+        - $ref: "#/components/parameters/TokenEnlace"
+      responses:
+        "200":
+          description: Enlace vigente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valido: { type: boolean, const: true }
+                  correo: { type: string, example: e***k@gmail.com }
+                  expira: { type: string, format: date-time }
+        "400":
+          description: Enlace inválido o vencido
+          content:
+            application/json:
+              schema: { type: object, properties: { valido: { type: boolean, const: false } } }
+
+  /api/restablecer-password:
+    post:
+      tags: [Cuentas]
+      summary: Cambiar la contraseña con el enlace del correo
+      description: También da el correo por confirmado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, nuevaContrasena]
+              properties:
+                token: { type: string, pattern: "^[a-f0-9]{64}$" }
+                nuevaContrasena: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  # ------------------------------------------------------------------ PÚBLICAS
+  /api/ping:
+    get:
+      tags: [Públicas]
+      summary: Comprobar que el servidor responde
+      responses:
+        "200":
+          description: Servidor en línea
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: ok }, message: { type: string } } }
+
+  /api/salud:
+    get:
+      tags: [Públicas]
+      summary: Salud de la app y de la base de datos
+      description: La usan la prueba de humo del despliegue y un monitor externo.
+      responses:
+        "200":
+          description: La app y Neon responden
+          content:
+            application/json:
+              schema: { type: object, properties: { estado: { type: string, example: ok }, bd: { type: string, example: ok } } }
+        "503":
+          description: La base de datos no responde
+          content:
+            application/json:
+              schema: { type: object, properties: { estado: { type: string, example: error }, bd: { type: string, example: sin conexión } } }
+
+  /api/tiempo-real/token:
+    get:
+      tags: [Públicas]
+      summary: Permiso de Ably para recibir avisos en tiempo real
+      description: |
+        Solo lectura. Con sesión cubre el canal público y el propio; sin sesión, solo el público.
+        El SDK de Ably del navegador usa `tokenRequest` para conectarse y lo renueva solo (dura 1 hora).
+      security: [{}, { cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Permiso y nombres de los canales
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokenRequest: { type: object, description: TokenRequest firmado de Ably }
+                  canales:
+                    type: object
+                    properties:
+                      publico: { type: string, example: "production:publico" }
+                      usuario: { type: [string, "null"], example: "production:usuario:12" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "503":
+          description: El tiempo real no está configurado (sin ABLY_API_KEY); las páginas siguen preguntando cada cierto tiempo
+
+  /api/cron/cerrar-subastas:
+    get:
+      tags: [Subastas]
+      summary: Corrida de cada hora (Vercel Schedules)
+      description: Lo llama Vercel Schedules cada hora con `Authorization Bearer <CRON_SECRET>`. Cierra las subastas vencidas, hace limpieza, manda los correos de mensajes sin leer y el aviso de errores del servidor nuevos a los administradores. Sin ese secreto responde 401.
+      responses:
+        "200":
+          description: Cuántas subastas cerró
+          content:
+            application/json:
+              schema: { type: object, properties: { cerradas: { type: integer, example: 2 }, limitesBorrados: { type: integer, example: 14, description: "Contadores vencidos de los límites de intentos que se borraron" }, avisosChat: { type: integer, description: "Correos de mensajes sin leer enviados" }, avisosChatSinCorreo: { type: array, items: { type: integer }, description: "Solo sin correo configurado: a quiénes se habría avisado" }, erroresAvisados: { type: integer, description: "Errores del servidor nuevos que se avisaron" }, erroresBorrados: { type: integer, description: "Errores resueltos hace más de 90 días que se borraron" } } }
+        "401":
+          description: Falta el secreto del cron o no coincide
+
+  /api/categorias:
+    get:
+      tags: [Públicas]
+      summary: Categorías de materiales
+      description: En orden alfabético. Si la base falla responde una lista vacía.
+      responses:
+        "200":
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    CategoriaID: { type: integer, example: 1 }
+                    NombreCategoria: { type: string, example: Cueros }
+
+  /api/estadisticas:
+    get:
+      tags: [Públicas]
+      summary: Contadores de la portada
+      responses:
+        "200":
+          description: Contadores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proveedores: { type: integer }
+                  emprendedores: { type: integer }
+                  subastas: { type: integer }
+
+  # ------------------------------------------------------------------ OFERTAS
+  /api/ofertas:
+    get:
+      tags: [Ofertas]
+      summary: Listar publicaciones
+      description: De la más reciente a la más antigua. Sin `pagina` devuelve la lista completa; con `pagina` devuelve una página. La sesión es opcional; con ella, cada publicación trae `Distancia` desde tu ubicación.
+      parameters:
+        - { name: q, in: query, description: "Palabras a buscar, en cualquier orden y sin acentos: cada una en el título, la descripción o la categoría. Primero las que tienen más palabras en el título", schema: { type: string } }
+        - { name: categoria, in: query, description: ID de la categoría, schema: { type: integer } }
+        - { name: maxKm, in: query, description: "Distancia máxima en km desde tu ubicación. Solo filtra con sesión", schema: { type: number } }
+        - { name: proveedorId, in: query, schema: { type: integer } }
+        - { name: id, in: query, description: "Una sola publicación (p. ej. desde una notificación)", schema: { type: integer } }
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 50 (por defecto 12)", schema: { type: integer, maximum: 50 } }
+      responses:
+        "200":
+          description: Lista, o página si se pidió `pagina`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/Oferta" }
+                  - allOf:
+                      - $ref: "#/components/schemas/Pagina"
+                      - properties: { datos: { type: array, items: { $ref: "#/components/schemas/Oferta" } } }
+    post:
+      tags: [Ofertas]
+      summary: Publicar un material
+      description: "Solo proveedores (20 publicaciones con fotos por hora). Abre su subasta de 7 días con precio base = precio, salvo con `subasta: false`."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/OfertaNueva" }
+          application/json:
+            schema: { $ref: "#/components/schemas/OfertaNueva" }
+      responses:
+        "200":
+          description: Publicada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  ofertaId: { type: integer }
+                  fotos: { type: array, items: { type: string } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/ofertas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Ofertas]
+      summary: Editar una publicación
+      description: Proveedor dueño o administrador. Si tiene una subasta abierta, esta toma el título y la categoría nuevos (no el precio). Máximo 5 fotos en total.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/OfertaNueva"
+                - properties:
+                    fotosQuitar: { type: string, description: Lista JSON con las direcciones de las fotos a quitar }
+      responses:
+        "200":
+          description: Editada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  ofertaId: { type: integer }
+                  fotos: { type: array, items: { type: string } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Ofertas]
+      summary: Eliminar una publicación
+      description: Borra la publicación y sus fotos y cancela su subasta abierta. El proveedor no puede si la subasta ya tiene pujas (409).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/OfertaEliminada" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No existe o no es tuya }
+        "409":
+          description: Su subasta ya tiene pujas
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string }, pujas: { type: integer } } }
+
+  /api/ofertas/{id}/compra:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Ofertas]
+      summary: Solicitar la compra de una oferta
+      description: |
+        Solo emprendedores (20 por hora). Crea un trato `Pendiente` de origen `Oferta`; el total lo calcula el servidor
+        con el precio de la publicación. El proveedor la acepta (`EnProceso`) o la rechaza (`Cancelado`) en
+        `PUT /api/tratos/{id}/estado`. No se paga en el sitio.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number, description: "Mayor que 0, hasta 100000 y con 2 decimales como máximo", example: 3 }
+                precioVisto: { type: number, description: "Precio normal que veía quien compra; si ya cambió, responde 409" }
+                precioUnitarioVisto: { type: number, description: "Precio por unidad que se aplicaba a esa cantidad (precio por volumen); si ya cambió, responde 409" }
+                precioPropuesto: { type: [number, "null"], description: "Opcional: el comprador propone otro precio por unidad, menor que el de la publicación (ronda 1 de 3). Se responde con PUT /api/tratos/{id}/propuesta" }
+      responses:
+        "201":
+          description: Solicitud enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  tratoId: { type: integer }
+                  total: { type: number }
+                  cantidad: { type: number }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409":
+          description: Ya hay una solicitud abierta, su subasta tiene pujas, el proveedor está suspendido, cambió el precio (trae `precio` y `escalones`), está agotada (trae `agotada`) o pide más de lo que queda (trae `disponible`)
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string }, precio: { type: number }, agotada: { type: boolean }, disponible: { type: number } } }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/ofertas/{id}/agotada:
+    put:
+      tags: [Ofertas]
+      summary: Marcar como agotada o volver a vender
+      description: Solo su proveedor. Agotada no recibe solicitudes de compra nuevas; las que ya tiene siguen.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [agotada], properties: { agotada: { type: boolean } } }
+      responses:
+        "200":
+          description: Cambiada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, agotada: { type: boolean }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  # ------------------------------------------------------------------ SUBASTAS
+  /api/subastas:
+    get:
+      tags: [Subastas]
+      summary: Subastas abiertas
+      description: Activas y sin vencer, primero las que cierran antes.
+      parameters:
+        - { name: q, in: query, description: "Palabras a buscar: cada una en el título del lote o en la descripción o categoría de su publicación. Primero las que tienen más palabras en el título", schema: { type: string } }
+        - { name: categoria, in: query, schema: { type: integer } }
+        - { name: proveedorId, in: query, description: Solo las subastas de este proveedor, schema: { type: integer } }
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 50 (por defecto 10)", schema: { type: integer, maximum: 50 } }
+      responses:
+        "200":
+          description: Lista, o página si se pidió `pagina`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/Subasta" }
+                  - allOf:
+                      - $ref: "#/components/schemas/Pagina"
+                      - properties: { datos: { type: array, items: { $ref: "#/components/schemas/Subasta" } } }
+    post:
+      tags: [Subastas]
+      summary: Crear una subasta
+      description: Solo proveedores. A partir de una publicación propia (`ofertaId`) o como lote nuevo (`tituloLote` + `categoriaId`).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [precioBase]
+              properties:
+                precioBase: { type: number, exclusiveMinimum: 0, example: 500 }
+                dias: { type: integer, minimum: 1, maximum: 14, default: 7 }
+                ofertaId: { type: integer }
+                tituloLote: { type: string }
+                categoriaId: { type: integer }
+                precioMinimo: { type: [number, "null"], description: "Opcional, mayor que precioBase. Si ninguna puja llega, cierra sin venta" }
+      responses:
+        "201":
+          description: Subasta creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  subastaId: { type: integer }
+                  fechaFin: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { description: La publicación no existe o no es tuya }
+        "409": { description: Esa publicación ya tiene una subasta abierta }
+
+  /api/subastas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Subastas]
+      summary: Cambiar la duración o el precio mínimo de mi subasta
+      description: |
+        Solo su proveedor, mientras esté abierta y sin pujas. `dias` cuenta desde que abrió (1 a 14) y el cierre nuevo
+        debe quedar al menos 1 hora en el futuro. `precioMinimo: null` lo quita.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dias: { type: integer, minimum: 1, maximum: 14 }
+                precioMinimo: { type: [number, "null"] }
+      responses:
+        "200": { description: "{ success, subastaId, fechaFin, precioMinimo, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu subasta, o no eres proveedor }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya terminó o ya tiene pujas }
+    delete:
+      tags: [Subastas]
+      summary: Cancelar mi subasta
+      description: Solo su proveedor, mientras esté abierta y sin pujas. La publicación se queda.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu subasta, o no eres proveedor }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya terminó o ya tiene pujas }
+
+  /api/pujas:
+    post:
+      tags: [Subastas]
+      summary: Pujar
+      description: |
+        Solo emprendedores. La validación y el nuevo precio se hacen en un solo UPDATE atómico y el historial en la misma transacción.
+        Una puja cuando faltan menos de 5 minutos hace que la subasta cierre 5 minutos después de ella (como mucho 12 veces).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subastaId, montoPuja]
+              properties:
+                subastaId: { type: integer, example: 8 }
+                montoPuja: { type: number, example: 520 }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres emprendedor, o es tu propia subasta }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409":
+          description: La subasta ya terminó, o el monto no supera el precio actual
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Tu puja debe ser mayor al precio actual de C$540. }
+                  precioActual: { type: number, example: 540 }
+
+  # ------------------------------------------------------------------ CHAT Y KAN
+  /api/chat/contactos:
+    get:
+      tags: [Chat y Kan]
+      summary: Personas con quien conversar
+      description: |
+        Sin parámetros, solo las personas con quienes ya hubo mensajes: primero las que tienen mensajes sin
+        leer, luego las conversaciones más recientes. Con `q` busca entre todas las cuentas activas.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, description: "Buscar por nombre, sin acentos (2 letras o más; máximo 20 resultados). No muestra a quien me bloqueó", schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: id, in: query, description: Una sola persona, aunque no hayan hablado, schema: { type: integer } }
+      responses:
+        "200":
+          description: Contactos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    UsuarioID: { type: integer }
+                    NombreRazonSocial: { type: string }
+                    TipoRol: { type: string }
+                    NombreDepartamento: { type: string }
+                    NoLeidos: { type: integer }
+                    UltimoMensaje: { type: [string, "null"], format: date-time }
+                    Bloqueada: { type: boolean, description: Si yo bloqueé a esta persona }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/chat/no-leidos:
+    get:
+      tags: [Chat y Kan]
+      summary: Mensajes sin leer
+      description: El menú de todas las páginas lo consulta cada 30 segundos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Totales
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 3 }
+                  porContacto: { type: object, additionalProperties: { type: integer }, example: { "12": 2, "15": 1 } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/chat/mensajes:
+    get:
+      tags: [Chat y Kan]
+      summary: Conversación con una persona
+      description: |
+        Los últimos 50 mensajes, y marca como leídos los que esa persona te envió.
+        Con `antes` da los 50 anteriores a ese mensaje, sin marcar nada.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: destinatarioId, in: query, required: true, schema: { type: integer } }
+        - { name: antes, in: query, description: MensajeID del mensaje más antiguo que ya tienes, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Mensajes, del más antiguo al más nuevo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    MensajeID: { type: integer }
+                    RemitenteID: { type: integer }
+                    DestinatarioID: { type: integer }
+                    ContenidoTexto: { type: string }
+                    FechaEnvio: { type: string, format: date-time }
+                    EsLeido: { type: integer, enum: [0, 1] }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/chat/enviar:
+    post:
+      tags: [Chat y Kan]
+      summary: Enviar un mensaje
+      description: El remitente es siempre el usuario de la sesión. Máximo 20 mensajes por minuto.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [destinatarioId, texto]
+              properties:
+                destinatarioId: { type: integer }
+                texto: { type: string, maxLength: 2000 }
+      responses:
+        "200":
+          description: Enviado
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/chat/ia:
+    post:
+      tags: [Chat y Kan]
+      summary: Preguntar a Kan
+      description: |
+        Primero busca una respuesta fija (gratis); si no hay, pregunta a Gemini (Vercel AI SDK), que consulta el
+        mercado real con herramientas: ofertas, subastas activas, las subastas o pujas del propio usuario y
+        precios de referencia por categoría. Si Gemini falla, responde un mensaje amable. Límite: 10 por minuto y 150 al día por usuario.
+
+        Por defecto responde JSON con el texto completo. Con `Accept: text/plain` la respuesta llega en trozos
+        mientras Gemini la escribe (streaming; lo usan el widget de Kan y el chat). Los errores 400/401/429 siempre son JSON.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mensajeUsuario]
+              properties:
+                mensajeUsuario: { type: string, maxLength: 1000, example: ¿y cuánto cuesta ese? }
+                historial:
+                  type: array
+                  description: |
+                    Opcional. Los mensajes anteriores de la conversación, para que Kan los recuerde (kan.js manda los
+                    últimos 10). Se usan solo los 10 últimos con rol válido, cada texto cortado a 1000 caracteres; si no
+                    es una lista se ignora.
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [rol, texto]
+                    properties:
+                      rol: { type: string, enum: [usuario, kan] }
+                      texto: { type: string, maxLength: 1000 }
+                  example:
+                    - { rol: usuario, texto: ¿Qué cuero me recomiendas para billeteras? }
+                    - { rol: kan, texto: Te recomiendo el cuero vacuno flor entera... }
+      responses:
+        "200":
+          description: Respuesta de Kan
+          content:
+            application/json:
+              schema: { type: object, properties: { respuesta: { type: string } } }
+            text/plain:
+              schema: { type: string, description: "Con Accept: text/plain, el texto llega en trozos (streaming)" }
+        "400":
+          description: Mensaje vacío o demasiado largo
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  # ------------------------------------------------------------------ TRATOS
+  /api/tratos:
+    get:
+      tags: [Tratos]
+      summary: Mis tratos
+      description: Subastas ganadas o vendidas y compras directas, primero las abiertas. Sin `pagina`, los últimos 50; con `pagina`, una página.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: origen, in: query, description: "Solo los tratos de una subasta (`Subasta`), de una compra directa (`Oferta`) o de un pedido de cotización (`Cotizacion`)", schema: { type: string, enum: [Subasta, Oferta, Cotizacion] } }
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 20 (por defecto 6)", schema: { type: integer, maximum: 20 } }
+      responses:
+        "200":
+          description: Lista, o página si se pidió `pagina`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/Trato" }
+                  - allOf:
+                      - $ref: "#/components/schemas/Pagina"
+                      - properties: { datos: { type: array, items: { $ref: "#/components/schemas/Trato" } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/tratos/{id}/estado:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Tratos]
+      summary: Cambiar el estado de un trato
+      description: "Pendiente → EnProceso → Completado; se puede cancelar mientras no esté terminado. En una compra directa, solo el proveedor la pasa a EnProceso y no se completa sin aceptarla. **Completado lo confirman los dos**: la primera parte que lo manda lo pide (`confirmacion: pedida`; el estado no cambia) y la otra lo confirma mandando también `Completado` (`confirmacion: confirmada`) o responde con `/falta-algo`. Si no responde en 7 días, la corrida de cada hora lo completa. Cualquier otro cambio borra la petición. La otra parte recibe un aviso."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [EnProceso, Completado, Cancelado] }
+                motivo: { type: string, description: Solo al cancelar }
+      responses:
+        "200":
+          description: Estado cambiado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  tratoId: { type: integer }
+                  estadoAnterior: { type: string }
+                  estado: { type: string, description: "El estado que quedó (al pedir completar, el mismo de antes)" }
+                  confirmacion: { type: [string, "null"], enum: [pedida, confirmada, null] }
+                  contraparteId: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas }
+        "409": { description: "Ya está en ese estado, ya terminó, el proveedor no ha aceptado la solicitud, hay una propuesta de precio sin responder o ya pediste completarlo y falta la otra parte" }
+
+  /api/tratos/{id}/falta-algo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Tratos]
+      summary: Decir que todavía falta algo
+      description: "La otra parte marcó el trato como completado y quien responde dice qué falta. Se borra la petición, el motivo queda en el chat y en un aviso, y el trato sigue abierto."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200": { description: Avisado }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas }
+        "409": { description: "Nadie lo marcó como completado, o lo marcaste tú" }
+
+  /api/tratos/{id}/propuesta:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Tratos]
+      summary: Responder una propuesta de precio
+      description: "Solo en compras directas pendientes, y solo quien no hizo la última propuesta. `aceptar` deja el trato en proceso con ese precio (recalcula el total y descuenta la cantidad disponible); `rechazar` borra la propuesta y queda el precio de la publicación; `contraofertar` propone otro precio, menor que el de la publicación. Como mucho 3 propuestas en total: con 3 solo se acepta o se rechaza. La otra parte recibe un aviso en el chat y la campana."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion: { type: string, enum: [aceptar, rechazar, contraofertar] }
+                precio: { type: number, description: Solo al contraofertar }
+      responses:
+        "200":
+          description: Respondida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  accion: { type: string }
+                  estado: { type: string, enum: [Pendiente, EnProceso] }
+                  precio: { type: [number, "null"] }
+                  total: { type: [number, "null"], description: Solo al aceptar }
+                  rondas: { type: integer, description: Solo al rechazar o contraofertar }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas }
+        "409": { description: "No hay propuesta, la propuesta es tuya, el trato ya no está pendiente o ya van 3 propuestas" }
+
+  /api/tratos/{id}/calificacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Tratos]
+      summary: Calificar a la otra parte
+      description: Solo tratos completados, una vez por persona y trato.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [puntuacion]
+              properties:
+                puntuacion: { type: integer, minimum: 1, maximum: 5 }
+                comentario: { type: string, maxLength: 300 }
+      responses:
+        "201":
+          description: Calificación guardada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  tratoId: { type: integer }
+                  puntuacion: { type: integer }
+                  calificadoId: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No participas en ese trato }
+        "409": { description: El trato no está completado o ya calificaste }
+
+  # ------------------------------------------------------------------ PERFIL Y DASHBOARD
+  /api/tratos/{id}/comprobante:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Tratos]
+      summary: Datos del comprobante de un trato
+      description: |
+        Para imprimir o guardar como PDF en `/comprobante?trato=ID`. Lo pueden ver las dos partes
+        del trato y el administrador. Trae el folio, las dos partes con sus datos de contacto y, si el
+        trato salió de una subasta, el lote, su precio base y cuántas pujas recibió.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Comprobante
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  folio: { type: string, example: EL-000042 }
+                  tratoId: { type: integer }
+                  origen: { type: string, example: Subasta }
+                  concepto: { type: string, example: Cuero vacuno curtido }
+                  monto: { type: number }
+                  moneda: { type: string, example: NIO }
+                  estado: { type: string, enum: [Pendiente, EnProceso, Completado, Cancelado] }
+                  fechaCierre: { type: string, format: date-time }
+                  emitido: { type: string, format: date-time }
+                  proveedor: { $ref: "#/components/schemas/ParteTrato" }
+                  comprador: { $ref: "#/components/schemas/ParteTrato" }
+                  subasta:
+                    type: [object, "null"]
+                    properties:
+                      id: { type: integer }
+                      lote: { type: string }
+                      categoria: { type: [string, "null"] }
+                      precioBase: { type: number }
+                      pujas: { type: integer }
+                      inicio: { type: string, format: date-time }
+                      cierre: { type: string, format: date-time }
+                  compra:
+                    type: [object, "null"]
+                    description: Solo en las compras directas
+                    properties:
+                      cantidad: { type: number }
+                      unidad: { type: string }
+                      precioUnitario: { type: number }
+                      precioLista: { type: [number, "null"], description: "Solo si se negoció otro precio: el de la publicación" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no participas en él }
+        "409": { description: El proveedor todavía no acepta la solicitud de compra }
+
+  /api/perfil/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Perfil y dashboard]
+      summary: Perfil completo
+      description: Solo el propio perfil, o cualquiera si eres administrador. Incluye los datos del rol.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  UsuarioID: { type: integer }
+                  CorreoElectronico: { type: string }
+                  TipoRol: { type: string }
+                  EstadoCuenta: { type: string }
+                  NombreRazonSocial: { type: string }
+                  TelefonoWhatsApp: { type: string }
+                  NombreDepartamento: { type: string }
+                additionalProperties: true
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu perfil }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    put:
+      tags: [Perfil y dashboard]
+      summary: Editar mi perfil
+      description: |
+        Solo el propio perfil (tampoco el administrador edita el de otro). Los datos generales son
+        obligatorios; los del rol (proveedor o emprendedor) son opcionales y vacío los borra.
+        El departamento se guarda con su nombre oficial ("leon" → "León"). El correo, la contraseña
+        y el rol no se cambian aquí. Responde el perfil completo ya actualizado.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, telefono, departamento]
+              properties:
+                nombre: { type: string, minLength: 2, maxLength: 150 }
+                ubicacion:
+                  type: [object, "null"]
+                  description: Punto del negocio dentro de Nicaragua (10 cambios al día). Sin el campo no cambia; null lo borra. Solo lo ven su dueño y el administrador.
+                  required: [lat, lng]
+                  properties:
+                    lat: { type: number, example: 12.1364 }
+                    lng: { type: number, example: -86.2514 }
+                telefono: { type: string, maxLength: 20, pattern: "^[0-9+\\-() ]+$", example: "+505 8888-8888" }
+                departamento: { type: string, description: Uno de los 17 departamentos de Nicaragua, example: León }
+                numeroRuc: { type: string, maxLength: 50, description: Solo proveedor }
+                nombreComercial: { type: string, maxLength: 150, description: Solo proveedor }
+                tipoMateriaPrimaPrincipal: { type: string, maxLength: 100, description: Solo proveedor }
+                descripcionEmpresa: { type: string, maxLength: 2000, description: Solo proveedor }
+                nombreMarca: { type: string, maxLength: 150, description: Solo emprendedor }
+                especialidadCalzado: { type: string, maxLength: 100, description: Solo emprendedor }
+                capacidadProduccionMensual: { type: integer, minimum: 0, maximum: 1000000, nullable: true, description: Solo emprendedor (pares al mes) }
+      responses:
+        "200":
+          description: Perfil actualizado (mismo formato que el GET)
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es tu perfil }
+
+  /api/cuenta:
+    delete:
+      tags: [Perfil y dashboard]
+      summary: Eliminar mi cuenta
+      description: |
+        Borra el perfil, los datos del negocio, las publicaciones con sus fotos, los favoritos y las
+        alertas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se
+        conservan a nombre de «Cuenta eliminada». Cierra todas las sesiones y no se puede deshacer.
+        Un administrador no puede eliminarse por aquí.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contrasena]
+              properties:
+                contrasena: { type: string, description: La contraseña actual }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Contraseña equivocada, o es una cuenta de administrador }
+        "409": { description: "Hay algo a medias con otra persona: tratos abiertos, una subasta propia con pujas o una que va ganando" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/terminos:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Aceptar los términos con una cuenta que ya existe
+      description: |
+        Guarda la versión aceptada y la fecha. Mientras falte, las páginas con sesión muestran la
+        pantalla de aceptación. Repetirlo con la misma versión no cambia la fecha.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: string, description: La versión que muestran /terminos y /privacidad, example: "2026-12-16" }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "409": { description: Esa versión ya no es la vigente }
+
+  /api/chat/foto:
+    post:
+      tags: [Chat y Kan]
+      summary: Mandar una foto por el chat
+      description: Las mismas reglas que un mensaje (bloqueos, cuentas eliminadas, 20 por minuto) y 30 fotos por hora. La foto es privada. En Vercel, sin el Blob store privado, responde 503.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto, destinatarioId]
+              properties:
+                foto: { type: string, format: binary }
+                destinatarioId: { type: integer }
+                texto: { type: string, maxLength: 2000 }
+      responses:
+        "200": { description: Enviada }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "409": { description: La otra persona eliminó su cuenta }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Las fotos en el chat no están configuradas }
+
+  /api/chat/foto/{id}:
+    get:
+      tags: [Chat y Kan]
+      summary: La foto de un mensaje del chat
+      description: Solo para las dos personas de la conversación y la administración. 404 si es ajena o no tiene foto.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: La imagen (JPG, PNG o WebP), con caché privada
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/cuenta/foto:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Poner o cambiar mi foto de perfil
+      description: Una foto JPG, PNG o WebP de hasta 5 MB en el campo `foto`. La anterior se borra. 10 cambios por hora.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [foto], properties: { foto: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: Guardada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, foto: { type: string }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    delete:
+      tags: [Perfil y dashboard]
+      summary: Quitar mi foto de perfil
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Quitada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, foto: { type: "null" }, message: { type: string } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/cuenta/verificacion:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Estado de mi verificación con documentos
+      description: Solo proveedores. `estado` es `sin-enviar`, `en-revision`, `verificado` o `rechazado` (con `motivo`).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "{ estado, motivo, enviada, revisada }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es proveedor }
+    post:
+      tags: [Perfil y dashboard]
+      summary: Mandar los documentos para la insignia «Verificado»
+      description: |
+        Dos fotos JPG, PNG o WebP de hasta 5 MB en el campo `documento`: primero la cédula o el RUC, después la selfie
+        sosteniéndola. Son privadas (solo la administración las ve) y se borran 30 días después de revisarlas. 3 envíos al día.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [documento], properties: { documento: { type: array, minItems: 2, maxItems: 2, items: { type: string, format: binary } } } }
+      responses:
+        "200": { description: "Recibidos: { success, estado: en-revision, motivo, enviada, revisada, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No es proveedor }
+        "409": { description: Ya está verificado o en revisión }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Sin el Blob store privado }
+
+  /api/cuenta/avisos:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Avisos por correo (chat sin leer y reponer material)
+      description: |
+        Enciende o apaga el correo que avisa de mensajes del chat sin leer desde hace más de 1 hora (como mucho uno al día,
+        sin el texto) y/o el del recordatorio de reposición (emprendedores; en la campana llega igual). Hay que mandar al menos uno.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { chatPorCorreo: { type: boolean }, reposicionPorCorreo: { type: boolean } } }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, chatPorCorreo: { type: boolean }, reposicionPorCorreo: { type: boolean }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/cuenta/contrasena:
+    put:
+      tags: [Perfil y dashboard]
+      summary: Cambiar mi contraseña
+      description: |
+        Pide la actual. Cierra las sesiones de los otros dispositivos y entrega una cookie de
+        sesión nueva para este. Avisa por correo. Cinco contraseñas actuales equivocadas en
+        15 minutos bloquean el intento (el mismo límite que eliminar la cuenta).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actual, nueva]
+              properties:
+                actual: { type: string }
+                nueva: { type: string, minLength: 8, description: Máximo 72 bytes }
+      responses:
+        "200":
+          description: Contraseña cambiada (con Set-Cookie de la sesión nueva)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  sesion: { type: object, properties: { inicio: { type: integer }, vence: { type: integer } } }
+        "400": { description: "Falta un dato, la nueva es corta, larga o igual a la actual (campo: actual | nueva)" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: "La contraseña actual no es correcta (campo: actual)" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/dos-pasos:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Estado de mi verificación en dos pasos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Estado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  metodo: { type: string, enum: [app, correo], nullable: true }
+                  codigosRestantes: { type: integer }
+                  correoDisponible: { type: boolean, description: Si se puede elegir el correo }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/cuenta/dos-pasos/iniciar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Empezar a activar la verificación en dos pasos
+      description: Con app devuelve el QR (data:image/png), la clave en base32 y el enlace otpauth://. Con correo manda un código. Queda pendiente 10 minutos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [metodo], properties: { metodo: { type: string, enum: [app, correo] } } }
+      responses:
+        "200": { description: "{ metodo, qr, secreto, enlace } o { metodo, message }" }
+        "400": { description: Método no válido }
+        "409": { description: Ya está activa }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Correo no configurado }
+
+  /api/cuenta/dos-pasos/confirmar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Activar la verificación en dos pasos
+      description: Con el código de la app o del correo. Devuelve los 8 códigos de respaldo (única vez), cierra las demás sesiones y renueva la cookie.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [codigo], properties: { codigo: { type: string } } }
+      responses:
+        "200": { description: "{ success, codigos: string[8], sesion }" }
+        "403": { description: "Código equivocado (campo: codigo). 403 y no 401: la sesión sigue" }
+        "410": { description: Pasaron más de 10 minutos desde iniciar }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/dos-pasos/desactivar:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Desactivar la verificación en dos pasos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contrasena, codigo], properties: { contrasena: { type: string }, codigo: { type: string, description: De la app, del correo o de respaldo } } }
+      responses:
+        "200": { description: "Desactivada; cierra las demás sesiones y renueva la cookie" }
+        "403": { description: "Contraseña o código equivocados (campo: contrasena | codigo)" }
+        "409": { description: No está activa }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/cuenta/dos-pasos/codigos-respaldo:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Códigos de respaldo nuevos
+      description: Los anteriores dejan de servir. Pide la contraseña.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contrasena], properties: { contrasena: { type: string } } }
+      responses:
+        "200": { description: "{ success, codigos: string[8] }" }
+        "403": { description: Contraseña equivocada }
+        "409": { description: No está activa }
+
+  /api/cuenta/dos-pasos/enviar-codigo:
+    post:
+      tags: [Perfil y dashboard]
+      summary: Mandarme un código por correo (para desactivarla)
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Enviado }
+        "400": { description: La cuenta no usa el correo }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: Correo no configurado }
+
+  /api/cuenta/datos:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Descargar mis datos
+      description: Archivo JSON con todo lo que el sitio guarda de quien lo pide, sin la contraseña. Máximo 5 por hora.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Archivo `mis-datos-entrelazados.json`
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/usuarios/{id}/reputacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Perfil y dashboard]
+      summary: Calificaciones que recibió un usuario
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Reputación
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuarioId: { type: integer }
+                  total: { type: integer }
+                  promedio: { type: [number, "null"], example: 4.5 }
+                  ultimas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        puntuacion: { type: integer }
+                        comentario: { type: [string, "null"] }
+                        fecha: { type: string, format: date-time }
+                        autor: { type: string }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/usuarios/{id}/publico:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Perfil y dashboard]
+      summary: Perfil público de un proveedor o emprendedor
+      description: >-
+        No pide sesión: es la página que se puede compartir (`/perfil-publico?id=`). Nunca trae correo,
+        teléfono, dirección ni RUC. Administradores, cuentas suspendidas o inexistentes → 404.
+      responses:
+        "200":
+          description: Perfil público
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  rol: { type: string, enum: [Proveedor, Emprendedor] }
+                  nombre: { type: string }
+                  departamento: { type: [string, "null"] }
+                  miembroDesde: { type: string, format: date-time }
+                  nombreComercial: { type: [string, "null"], description: Solo proveedores }
+                  materiaPrincipal: { type: [string, "null"], description: Solo proveedores }
+                  descripcion: { type: [string, "null"], description: Solo proveedores }
+                  marca: { type: [string, "null"], description: Solo emprendedores }
+                  especialidad: { type: [string, "null"], description: Solo emprendedores }
+                  estadisticas:
+                    type: object
+                    properties:
+                      publicaciones: { type: integer }
+                      subastasActivas: { type: integer }
+                      tratosCompletados: { type: integer }
+                  reputacion:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      promedio: { type: [number, "null"], example: 4.5 }
+                      distribucion: { type: object, description: "Cuántas calificaciones de cada estrella", example: { "5": 3, "4": 1, "3": 0, "2": 0, "1": 0 } }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/usuarios/{id}/resenas:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Perfil y dashboard]
+      summary: Reseñas que recibió (paginadas)
+      description: No pide sesión. Siempre responde paginado (por defecto la página 1 con 5 reseñas).
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 20 (por defecto 5)", schema: { type: integer, maximum: 20 } }
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Pagina"
+                  - properties:
+                      datos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            puntuacion: { type: integer }
+                            comentario: { type: [string, "null"] }
+                            fecha: { type: string, format: date-time }
+                            autor: { type: string }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/dashboard:
+    get:
+      tags: [Perfil y dashboard]
+      summary: Datos del dashboard
+      description: |
+        Todo lo que muestra el dashboard en una sola llamada (las consultas van en paralelo).
+        La respuesta depende de quién la pide:
+        - **Administrador** (`esAdmin: true`): los datos de toda la plataforma (`resumen`, `categorias`,
+          `departamentos`, `actividad`, `subastas` y `pujasRecientes`, con el nombre de quien pujó).
+        - **Proveedor o emprendedor** (`esAdmin: false`): solo lo suyo. `miActividad`, `miResumen` (sus
+          compras o ventas en el periodo) y `precios` (el precio de cada material en el mercado). Los
+          datos de la plataforma no vienen en la respuesta.
+
+        En `miResumen` cuentan los tratos del periodo (por su fecha de cierre). `montoCompletado` son los
+        tratos completados; `montoEnProceso`, los que están en proceso y las subastas ganadas sin
+        acordar. No cuentan los cancelados ni las solicitudes de compra que el proveedor no ha aceptado.
+        La categoría de cada trato sale de la oferta, la subasta o el pedido de cotización que lo originó.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: meses, in: query, schema: { type: integer, enum: [3, 6, 12], default: 6 } }
+      responses:
+        "200":
+          description: Datos (de la plataforma para el administrador; propios para los demás)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  generado: { type: string, format: date-time }
+                  periodoMeses: { type: integer }
+                  esAdmin: { type: boolean }
+                  resumen: { type: object, description: Solo administrador }
+                  categorias: { type: array, items: { type: object }, description: Solo administrador }
+                  departamentos: { type: array, items: { type: object }, description: Solo administrador }
+                  actividad: { type: array, items: { type: object }, description: Serie mensual. Solo administrador }
+                  subastas: { type: array, items: { type: object }, description: Solo administrador }
+                  pujasRecientes: { type: array, items: { type: object }, description: Solo administrador }
+                  miActividad: { type: object, description: Totales propios según el rol (proveedor o emprendedor) }
+                  miResumen:
+                    type: object
+                    description: Solo proveedor o emprendedor
+                    properties:
+                      rol: { type: string, enum: [proveedor, emprendedor] }
+                      montoCompletado: { type: number }
+                      montoEnProceso: { type: number }
+                      tratosCompletados: { type: integer }
+                      tratosEnProceso: { type: integer }
+                      tratosCancelados: { type: integer }
+                      ticketPromedio: { type: number, description: montoCompletado ÷ tratosCompletados }
+                      porMes:
+                        type: array
+                        description: Todos los meses del periodo, también los que no tuvieron tratos
+                        items: { type: object, properties: { mes: { type: string, example: "2026-12" }, completado: { type: number }, enProceso: { type: number } } }
+                      categorias:
+                        type: array
+                        description: De mayor a menor monto
+                        items:
+                          type: object
+                          properties:
+                            categoriaId: { type: integer, nullable: true }
+                            categoria: { type: string }
+                            tratos: { type: integer }
+                            monto: { type: number }
+                            precioUnitario: { type: number, nullable: true, description: Precio por unidad promedio que pagó o cobró }
+                      contrapartes:
+                        type: array
+                        description: Los 3 proveedores a los que más compra o los 3 clientes que más le compran
+                        items: { type: object, properties: { id: { type: integer }, nombre: { type: string }, eliminada: { type: boolean }, tratos: { type: integer }, monto: { type: number } } }
+                      publicaciones:
+                        type: array
+                        description: Solo proveedor. Sus 5 publicaciones más vendidas por compra directa
+                        items: { type: object, properties: { ofertaId: { type: integer }, titulo: { type: string }, existe: { type: boolean }, tratos: { type: integer }, monto: { type: number } } }
+                  precios:
+                    type: array
+                    description: Solo proveedor o emprendedor. Todas las categorías, con las publicaciones disponibles (sin las agotadas)
+                    items:
+                      type: object
+                      properties:
+                        categoriaId: { type: integer }
+                        categoria: { type: string }
+                        ofertas: { type: integer }
+                        precioMinimo: { type: number, nullable: true }
+                        precioPromedio: { type: number, nullable: true }
+                        precioMaximo: { type: number, nullable: true }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  # ------------------------------------------------------------------ NOTIFICACIONES
+  /api/notificaciones:
+    get:
+      tags: [Notificaciones]
+      summary: Mis notificaciones
+      description: Las 30 más recientes y cuántas faltan por leer.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Notificaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  noLeidas: { type: integer, example: 2 }
+                  notificaciones: { type: array, items: { $ref: "#/components/schemas/Notificacion" } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/notificaciones/leidas:
+    put:
+      tags: [Notificaciones]
+      summary: Marcar todas como leídas
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Marcadas
+          content:
+            application/json:
+              schema: { type: object, properties: { message: { type: string }, marcadas: { type: integer } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/notificaciones/{id}/leida:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Notificaciones]
+      summary: Marcar una como leída
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o es de otra persona }
+
+  # ------------------------------------------------------------------ FAVORITOS Y ALERTAS
+  /api/favoritos:
+    get:
+      tags: [Favoritos y alertas]
+      summary: Mis publicaciones guardadas
+      description: Con los mismos campos que `GET /api/ofertas` más `FechaGuardado`. Sin `pagina`, las últimas 100; con `pagina`, una página.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 50 (por defecto 10)", schema: { type: integer, maximum: 50 } }
+      responses:
+        "200":
+          description: Lista, o página si se pidió `pagina`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/Oferta" }
+                  - allOf:
+                      - $ref: "#/components/schemas/Pagina"
+                      - properties: { datos: { type: array, items: { $ref: "#/components/schemas/Oferta" } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/favoritos/ids:
+    get:
+      tags: [Favoritos y alertas]
+      summary: Números de mis publicaciones guardadas
+      description: Para pintar el corazón lleno en el Mercado.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Lista de OfertaID
+          content:
+            application/json:
+              schema: { type: array, items: { type: integer } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/pedidos:
+    get:
+      tags: [Pedidos de cotización]
+      summary: Pedidos de cotización
+      description: "Un emprendedor recibe sus pedidos (los últimos 50, primero los abiertos) con las cotizaciones de la más barata a la más cara. Un proveedor o un administrador recibe los pedidos abiertos que puede cotizar (sin bloqueos de por medio), con la distancia a quien pide; de los demás proveedores solo ve cuántas cotizaciones hay."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: categoria, in: query, schema: { type: integer }, description: Solo proveedores - filtrar por categoría }
+        - { name: maxKm, in: query, schema: { type: number }, description: Solo proveedores - distancia máxima a quien pide }
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PedidoCotizacion" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+    post:
+      tags: [Pedidos de cotización]
+      summary: Pedir cotización
+      description: "Solo emprendedores, como mucho 10 pedidos abiertos. Se avisa (campana; correo, uno al día) a los proveedores activos que publican en esa categoría, como mucho 50, sin bloqueos de por medio."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo, categoriaId, cantidad, unidad]
+              properties:
+                titulo: { type: string, maxLength: 120 }
+                categoriaId: { type: integer }
+                cantidad: { type: number, description: "Mayor que 0, 2 decimales como máximo" }
+                unidad: { type: string, maxLength: 30 }
+                precioMaximo: { type: [number, "null"], description: Por unidad; opcional }
+                dias: { type: integer, minimum: 1, maximum: 30, default: 7, description: Días para recibir cotizaciones }
+                descripcion: { type: [string, "null"], maxLength: 1000 }
+      responses:
+        "201":
+          description: Pedido creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  fechaLimite: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres emprendedor }
+        "409": { description: Ya tienes 10 pedidos abiertos }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/pedidos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Pedidos de cotización]
+      summary: Cancelar mi pedido
+      description: Solo quien lo pidió y mientras siga abierto. Se avisa a quienes cotizaron.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cancelado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  avisados: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o no es tuyo }
+        "409": { description: Ya no está abierto }
+
+  /api/pedidos/{id}/cotizacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Pedidos de cotización]
+      summary: Mandar o cambiar mi cotización
+      description: "Solo proveedores, una cotización por pedido (la segunda vez la cambia). El precio por unidad no puede pasar del máximo del pedido. Quien pidió recibe un aviso agrupado por pedido (correo solo con la primera cotización)."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [precio]
+              properties:
+                precio: { type: number, description: Por unidad }
+                nota: { type: [string, "null"], maxLength: 300 }
+      responses:
+        "200": { description: Cotización cambiada }
+        "201":
+          description: Cotización enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  cotizacionId: { type: integer }
+                  nueva: { type: boolean }
+                  precio: { type: number }
+                  total: { type: number }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres proveedor o hay un bloqueo de por medio }
+        "404": { description: No existe }
+        "409": { description: Ya no recibe cotizaciones (vencido, cancelado o elegido) }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/pedidos/{id}/elegir:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Pedidos de cotización]
+      summary: Elegir una cotización
+      description: "Solo quien pidió, con el pedido abierto o ya vencido (el plazo es para recibir precios, no para elegir). Crea el trato (`origen` Cotizacion) ya en proceso con la cantidad y el precio cotizados, deja un mensaje en el chat y avisa al elegido; a los demás, después de responder."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cotizacionId]
+              properties:
+                cotizacionId: { type: integer }
+                precioVisto: { type: number, description: "Opcional: el precio por unidad que se mostró. Si el proveedor lo cambió desde entonces, responde 409 con `precio` (el nuevo) y no elige" }
+      responses:
+        "201":
+          description: Elegida; trato creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  pedidoId: { type: integer }
+                  cotizacionId: { type: integer }
+                  tratoId: { type: integer }
+                  precio: { type: number }
+                  total: { type: number }
+                  proveedor: { type: string }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Hay un bloqueo de por medio }
+        "404": { description: El pedido no es tuyo o la cotización no es de ese pedido }
+        "409": { description: "Cancelado, ya elegido o el proveedor ya no está activo" }
+
+  /api/seguimientos:
+    get:
+      tags: [Favoritos y alertas]
+      summary: Proveedores que sigo
+      description: Solo los que tienen la cuenta activa, primero los más recientes.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proveedorId: { type: integer }
+                    nombre: { type: string }
+                    foto: { type: [string, "null"] }
+                    departamento: { type: [string, "null"] }
+                    publicaciones: { type: integer }
+                    desde: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/seguimientos/{proveedorId}:
+    parameters:
+      - { name: proveedorId, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Favoritos y alertas]
+      summary: Seguir a un proveedor
+      description: |
+        Solo emprendedores, y solo a un proveedor activo sin bloqueos de por medio. Cuando publica algo llega una notificación
+        `ProveedorSeguidoPublico` (por correo, como mucho una al día por proveedor). El proveedor ve cuántos lo siguen, no quiénes.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "Ya lo seguías ({ message, proveedorId, nuevo: false, seguidores })" }
+        "201": { description: "Ahora lo sigues ({ message, proveedorId, nuevo: true, seguidores })" }
+        "400": { description: No es un proveedor, o eres tú }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: No eres emprendedor, o hay un bloqueo entre los dos }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    delete:
+      tags: [Favoritos y alertas]
+      summary: Dejar de seguir a un proveedor
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: "Hecho ({ message, proveedorId, borrado, seguidores })" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/favoritos/{ofertaId}:
+    parameters:
+      - { name: ofertaId, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Favoritos y alertas]
+      summary: Guardar una publicación
+      description: No se puede guardar una publicación propia. Si baja de precio, llega una notificación `FavoritoRebajado`.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Ya estaba guardada }
+        "201": { description: Guardada }
+        "400": { description: Es tu propia publicación }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Favoritos y alertas]
+      summary: Quitar una publicación de favoritos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Hecho (quitada dice si estaba guardada)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  quitada: { type: boolean }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/alertas:
+    get:
+      tags: [Favoritos y alertas]
+      summary: Mis alertas de búsqueda
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Alerta" } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+    post:
+      tags: [Favoritos y alertas]
+      summary: Crear una alerta
+      description: |
+        Hace falta la palabra clave o la categoría (el precio máximo es opcional). Máximo 10 alertas por persona.
+        Cuando se publica algo que cumple, llega una notificación `AlertaBusqueda` y un correo.
+        La palabra clave no distingue mayúsculas ni tildes, y todas sus palabras deben aparecer en el título o la descripción.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                palabraClave: { type: string, maxLength: 60, example: cuero café }
+                categoriaId: { type: [integer, "null"], example: 1 }
+                precioMaximo: { type: [number, "null"], example: 500 }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  alerta: { $ref: "#/components/schemas/Alerta" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "409": { description: Ya tienes 10 alertas o una igual }
+
+  /api/alertas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Favoritos y alertas]
+      summary: Borrar una alerta
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No existe o es de otra persona }
+
+  # ------------------------------------------------------------------ MAPA
+  /api/mapa/proveedores:
+    get:
+      tags: [Mapa]
+      summary: Proveedores agrupados por departamento
+      description: |
+        Proveedores activos con las coordenadas de la cabecera de su departamento. El departamento se
+        reconoce sin importar mayúsculas ni tildes (también RACCN, RACCS, Bluefields, Bilwi...).
+        Quienes escribieron un departamento que no se reconoce van en `sinUbicacion`.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: categoria, in: query, description: Solo proveedores con publicaciones de esta categoría, schema: { type: integer } }
+      responses:
+        "200":
+          description: Proveedores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  departamentos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        departamento: { type: string, example: Masaya }
+                        lat: { type: number }
+                        lng: { type: number }
+                        proveedores: { type: array, items: { $ref: "#/components/schemas/ProveedorMapa" } }
+                  sinUbicacion: { type: array, items: { $ref: "#/components/schemas/ProveedorMapa" } }
+                  miUbicacion:
+                    type: [object, "null"]
+                    properties:
+                      nombre: { type: string }
+                      lat: { type: number }
+                      lng: { type: number }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  # ------------------------------------------------------------------ ASISTENTE DE IA
+  /api/ia/publicacion:
+    post:
+      tags: [Asistente de IA]
+      summary: Proponer título, descripción, categoría y unidad
+      description: |
+        A partir de una foto del material y/o del título escrito. Necesita Gemini: si no está configurado
+        o no responde, devuelve 503 y el proveedor llena el formulario a mano. Nada se guarda.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                fotos: { type: string, format: binary, description: Una foto JPG, PNG o WebP }
+                titulo: { type: string }
+      responses:
+        "200":
+          description: Propuesta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  titulo: { type: string }
+                  descripcion: { type: string }
+                  categoriaId: { type: [integer, "null"] }
+                  categoria: { type: [string, "null"] }
+                  unidad: { type: string }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { description: La foto no muestra un material para calzado o marroquinería }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: El asistente de IA no está disponible }
+
+  /api/grupos:
+    get:
+      tags: [Compra en grupo]
+      summary: Compras en grupo abiertas cerca de mí
+      description: Las abiertas a las que me puedo sumar (estoy dentro de su radio, medido por carretera desde quien la abrió) y aquellas en las que ya estoy. Nunca dice quiénes participan.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: oferta, in: query, schema: { type: integer }, description: Solo las de esa publicación }
+      responses:
+        "200":
+          description: Grupos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    grupoId: { type: integer }
+                    ofertaId: { type: integer }
+                    titulo: { type: string }
+                    unidad: { type: string }
+                    proveedor: { type: string }
+                    proveedorId: { type: integer }
+                    precioNormal: { type: number }
+                    precioMeta: { type: number }
+                    meta: { type: number }
+                    radioKm: { type: integer }
+                    venceEn: { type: string, format: date-time }
+                    cierre: { type: string, example: "cierra en 2 d 5 h" }
+                    estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                    talleres: { type: integer }
+                    lleva: { type: number }
+                    falta: { type: number }
+                    porcentaje: { type: integer }
+                    logrado: { type: boolean }
+                    miCantidad: { type: [number, "null"] }
+                    soyCreador: { type: boolean }
+                    km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+    post:
+      tags: [Compra en grupo]
+      summary: Abrir una compra en grupo
+      description: |
+        Sobre una publicación con precio por cantidad. La meta y el precio salen del escalón elegido
+        (por defecto, el más grande). Quien la abre pone su propia cantidad, que tiene que ser menor que
+        la meta. Se avisa por la campana a los emprendedores dentro del radio (como mucho 50).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ofertaId, cantidad]
+              properties:
+                ofertaId: { type: integer }
+                escalon: { type: number, description: El «desde» del escalón al que se apunta }
+                cantidad: { type: number }
+                dias: { type: integer, minimum: 3, maximum: 14, default: 7 }
+                radioKm: { type: integer, minimum: 10, maximum: 100, default: 30 }
+      responses:
+        "201":
+          description: Abierta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grupoId: { type: integer }
+                  avisados: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: "Agotada, proveedor no disponible o ya abriste una de esta publicación" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/grupos/mios:
+    get:
+      tags: [Compra en grupo]
+      summary: Mis compras en grupo
+      description: Abiertas y las cerradas en los últimos 60 días.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Grupos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    grupoId: { type: integer }
+                    ofertaId: { type: integer }
+                    titulo: { type: string }
+                    unidad: { type: string }
+                    proveedor: { type: string }
+                    proveedorId: { type: integer }
+                    precioNormal: { type: number }
+                    precioMeta: { type: number }
+                    meta: { type: number }
+                    radioKm: { type: integer }
+                    venceEn: { type: string, format: date-time }
+                    cierre: { type: string, example: "cierra en 2 d 5 h" }
+                    estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                    talleres: { type: integer }
+                    lleva: { type: number }
+                    falta: { type: number }
+                    porcentaje: { type: integer }
+                    logrado: { type: boolean }
+                    miCantidad: { type: [number, "null"] }
+                    soyCreador: { type: boolean }
+                    km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+
+  /api/grupos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Compra en grupo]
+      summary: Cómo va una compra en grupo
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: El grupo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grupoId: { type: integer }
+                  ofertaId: { type: integer }
+                  titulo: { type: string }
+                  unidad: { type: string }
+                  proveedor: { type: string }
+                  proveedorId: { type: integer }
+                  precioNormal: { type: number }
+                  precioMeta: { type: number }
+                  meta: { type: number }
+                  radioKm: { type: integer }
+                  venceEn: { type: string, format: date-time }
+                  cierre: { type: string, example: "cierra en 2 d 5 h" }
+                  estado: { type: string, enum: [Abierta, Lograda, Vencida, Cancelada] }
+                  talleres: { type: integer }
+                  lleva: { type: number }
+                  falta: { type: number }
+                  porcentaje: { type: integer }
+                  logrado: { type: boolean }
+                  miCantidad: { type: [number, "null"] }
+                  soyCreador: { type: boolean }
+                  km: { type: [number, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Compra en grupo]
+      summary: Cancelar mi compra en grupo
+      description: Solo quien la abrió y mientras siga abierta. Se avisa a los demás; no se compra nada.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Cancelada }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya cerró }
+
+  /api/grupos/{id}/participacion:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Compra en grupo]
+      summary: Sumarme a una compra en grupo
+      description: |
+        Hay que estar dentro del radio (por carretera desde quien la abrió). La suma no puede pasar de
+        la cantidad disponible. Si con esta cantidad se llega a la meta, el grupo queda «Lograda» y se crea
+        una solicitud de compra por participante, al precio de la meta (`lograda: true`).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number }
+      responses:
+        "200": { description: "El grupo actualizado, con `lograda`" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: "Fuera del radio, propia publicación o bloqueo" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: "Ya cerró, agotada o pasa de lo disponible" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+    patch:
+      tags: [Compra en grupo]
+      summary: Cambiar mi cantidad
+      description: Igual que sumarse; si con el cambio se llega a la meta, se logra.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad: { type: number }
+      responses:
+        "200": { description: "El grupo actualizado, con `lograda`" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "409": { description: Ya cerró o pasa de lo disponible }
+    delete:
+      tags: [Compra en grupo]
+      summary: Salir de una compra en grupo
+      description: Quien la abrió no sale, la cancela.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Saliste }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { description: No estás en el grupo o no existe }
+        "409": { description: Ya cerró o la abriste vos }
+
+  /api/calculadora:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Calcular los materiales de un pedido
+      description: |
+        Pública. Con la tabla fija de consumos aproximados por par o por pieza (más un margen de
+        desperdicio) calcula cuánto de cada material hace falta, y busca hasta 3 publicaciones
+        disponibles para cada uno, con el precio por cantidad ya aplicado. Con sesión van primero las
+        más cercanas (distancia por carretera); sin sesión, las más baratas. Las publicaciones cuya
+        unidad no se puede comparar (p. ej. «por carrete») salen con `cantidad` y `subtotal` en null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [producto, cantidad]
+                    properties:
+                      producto: { type: string, enum: [botas, botines, zapatoFormal, sandalia, tenis, cartera, billetera, cinturon, mochila] }
+                      cantidad: { type: integer, minimum: 1, maximum: 5000, description: Pares (calzado) o piezas }
+                ajustes:
+                  type: object
+                  description: 'Consumo propio por par o pieza, p. ej. { "botas.cuero": 4.5 } (0 a 1000; en calzado, por par)'
+                  additionalProperties: { type: number }
+      responses:
+        "200":
+          description: Materiales, opciones del mercado y costo estimado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  materiales:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string }
+                        nombre: { type: string }
+                        unidad: { type: string, enum: [pie2, par, m, g, unidad] }
+                        cantidad: { type: number }
+                        tengo: { type: [number, "null"], description: Lo que hay en el inventario (solo emprendedor con sesión) }
+                        falta: { type: number, description: Lo que hay que comprar; las opciones se calculan sobre esto }
+                        opciones:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              ofertaId: { type: integer }
+                              titulo: { type: string }
+                              proveedorId: { type: integer }
+                              proveedor: { type: string }
+                              departamento: { type: [string, "null"] }
+                              unidad: { type: string }
+                              km: { type: [number, "null"] }
+                              cantidad: { type: [number, "null"] }
+                              precioUnitario: { type: number }
+                              porVolumen: { type: boolean }
+                              subtotal: { type: [number, "null"] }
+                              escalonSiguiente:
+                                type: [object, "null"]
+                                description: El próximo precio por cantidad que no se alcanza solo (se puede llegar con una compra en grupo)
+                                properties:
+                                  desde: { type: number }
+                                  precio: { type: number }
+                  totalEstimado: { type: number }
+                  sinPrecio: { type: array, items: { type: string } }
+                  conDistancia: { type: boolean }
+                  conInventario: { type: boolean }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+
+  /api/calculadora/interpretar:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Entender lo que el taller va a fabricar (Kan)
+      description: |
+        Gemini convierte un texto libre («50 pares de botas y 20 carteras») en productos de la lista y
+        cantidades. Las cantidades de material las calcula siempre la tabla (`POST /api/calculadora`).
+        Con sesión; comparte el límite del asistente de IA (30 por hora).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texto]
+              properties:
+                texto: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: Productos reconocidos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        producto: { type: string }
+                        cantidad: { type: integer }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "422": { description: No reconoció ningún producto de la lista }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+        "503": { description: El asistente de IA no está disponible }
+  /api/inventario:
+    get:
+      tags: [Calculadora de materiales]
+      summary: Mi inventario
+      description: |
+        Solo emprendedores. Cuánto tengo de cada material de la calculadora (todos, con 0 los que nunca anoté),
+        en su unidad (pie2, par, m, g, unidad), el mínimo para avisarme y los últimos 20 movimientos
+        (Compra = un trato completado que se sumó solo, Fabricado = «Ya lo fabriqué», Ajuste = a mano).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Inventario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  materiales:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string, example: suela }
+                        nombre: { type: string }
+                        unidad: { type: string, enum: [pie2, par, m, g, unidad] }
+                        cantidad: { type: number }
+                        minimo: { type: [number, "null"] }
+                  movimientos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        material: { type: string }
+                        cambio: { type: number, description: Positivo suma y negativo resta }
+                        motivo: { type: string, enum: [Compra, Fabricado, Ajuste] }
+                        proveedor: { type: [string, "null"] }
+                        fecha: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
+  /api/inventario/{material}:
+    put:
+      tags: [Calculadora de materiales]
+      summary: Corregir un material de mi inventario
+      description: Solo emprendedores. Cambia lo que tengo (queda un movimiento Ajuste por la diferencia) y/o el mínimo (null o "" lo quita).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: material, in: path, required: true, schema: { type: string, enum: [cuero, forro, suela, plantilla, hilo, pegamento, ojalillos, hebillas, cierres] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cantidad: { type: number, minimum: 0, maximum: 1000000 }
+                minimo: { type: [number, "null"], minimum: 0, maximum: 1000000 }
+      responses:
+        "200": { description: El inventario actualizado (como en el GET) }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
+        "404": { description: Ese material no está en la lista }
+  /api/inventario/fabricado:
+    post:
+      tags: [Calculadora de materiales]
+      summary: Ya lo fabriqué (descontar del inventario)
+      description: |
+        Solo emprendedores. Con los mismos `items` y `ajustes` de `POST /api/calculadora`, resta del
+        inventario lo que se usó (con el desperdicio). Ningún material baja de 0.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, items: { type: object, properties: { producto: { type: string }, cantidad: { type: integer } } } }
+                ajustes: { type: object, additionalProperties: { type: number } }
+      responses:
+        "200": { description: Lo descontado por material y el inventario actualizado }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo para emprendedores }
+  /api/calculadora/consumos:
+    get:
+      tags: [Calculadora de materiales]
+      summary: Lo que mi taller usa de cada material
+      description: |
+        Los consumos que la cuenta guardó, por par (calzado) o por pieza, con claves `producto.material`.
+        Solo trae lo distinto del ejemplo de la tabla; la página muestra el calzado por zapato.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Consumos guardados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ajustes: { type: object, additionalProperties: { type: number }, example: { botas.cuero: 4.6 } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+    put:
+      tags: [Calculadora de materiales]
+      summary: Guardar lo que mi taller usa de cada material
+      description: |
+        Reemplaza lo guardado de los productos que vienen en `ajustes` (los demás no se tocan). Los valores
+        iguales al ejemplo de la tabla se borran. Claves o valores fuera de la tabla (0 a 1000) se ignoran.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ajustes: { type: object, additionalProperties: { type: number, minimum: 0, maximum: 1000 }, example: { botas.cuero: 4.6, botas.hilo: 8 } }
+      responses:
+        "200": { description: Consumos guardados (como en el GET) }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  /api/ia/precio:
+    post:
+      tags: [Asistente de IA]
+      summary: Sugerir un precio
+      description: |
+        Compara con las publicaciones de la misma categoría (si hay al menos 2, solo las de la misma unidad)
+        y con las subastas cerradas. Gemini propone un precio dentro del rango (`fuente: ia`); si no responde,
+        se sugiere la mediana (`fuente: estadistica`). Sin publicaciones parecidas, `sugerido` es null.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoriaId]
+              properties:
+                titulo: { type: string }
+                categoriaId: { type: integer }
+                unidad: { type: string, example: por pie² }
+                ofertaId: { type: integer, description: Al editar, para no compararla consigo misma }
+      responses:
+        "200":
+          description: Sugerencia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sugerido: { type: [number, "null"] }
+                  fuente: { type: string, enum: [ia, estadistica, sin-datos] }
+                  explicacion: { type: string }
+                  categoria: { type: string }
+                  muestras: { type: integer }
+                  mismaUnidad: { type: boolean }
+                  rango:
+                    type: [object, "null"]
+                    properties:
+                      minimo: { type: number }
+                      maximo: { type: number }
+                      promedio: { type: number }
+                      mediana: { type: number }
+                  ejemplos: { type: array, items: { type: object } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  # ------------------------------------------------------------------ REPORTES
+  /api/reportes:
+    get:
+      tags: [Reportes]
+      summary: Reporte de ventas, compras o de la plataforma
+      description: |
+        El administrador ve toda la plataforma (`alcance: plataforma`), el proveedor sus ventas (`ventas`)
+        y el emprendedor sus compras (`compras`). Los precios por categoría son de todo el mercado.
+        Lo usa /reportes, que lo exporta a Excel y a PDF.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: meses, in: query, schema: { type: integer, enum: [3, 6, 12], default: 6 } }
+      responses:
+        "200":
+          description: Reporte
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reporte" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  # ------------------------------------------------------------------ DENUNCIAS Y BLOQUEOS
+  /api/denuncias:
+    post:
+      tags: [Denuncias y bloqueos]
+      summary: Denunciar una publicación, una persona o una conversación
+      description: |
+        El servidor guarda una copia de lo denunciado (la publicación, el perfil o los últimos 30
+        mensajes de la conversación con esa persona). Avisa a los administradores por la campana y
+        el correo; la persona denunciada no recibe aviso. Máximo 10 al día por persona.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, motivo]
+              properties:
+                tipo: { type: string, enum: [Publicacion, Persona, Conversacion] }
+                ofertaId: { type: integer, description: Con tipo Publicacion }
+                usuarioId: { type: integer, description: Con tipo Persona o Conversacion (la otra persona) }
+                motivo: { type: string, enum: [Estafa, Material, Acoso, Publicidad, Otro] }
+                detalle: { type: string, maxLength: 1000, description: Obligatorio con motivo Otro }
+      responses:
+        "201": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya hay una denuncia pendiente igual, o la conversación no tiene mensajes }
+        "429": { $ref: "#/components/responses/DemasiadosIntentos" }
+
+  /api/bloqueos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: La otra persona }
+    get:
+      tags: [Denuncias y bloqueos]
+      summary: Si bloqueé a esta persona y cuántos tratos abiertos tenemos
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Situación
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bloqueada: { type: boolean }
+                  tratosAbiertos: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Es un administrador }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    put:
+      tags: [Denuncias y bloqueos]
+      summary: Bloquear
+      description: |
+        Ninguna de las dos personas puede escribirle a la otra, pedirle una compra nueva ni pujar en
+        sus subastas (403). Los tratos abiertos y las pujas hechas siguen. No se avisa a la otra persona.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Es un administrador }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Denuncias y bloqueos]
+      summary: Desbloquear
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+
+  # ------------------------------------------------------------------ ADMINISTRACIÓN
+  /api/admin/denuncias:
+    get:
+      tags: [Administración]
+      summary: Denuncias, las pendientes primero
+      description: De a 10. No incluye las denuncias contra la cuenta de quien consulta.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        "200":
+          description: Una página de denuncias
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        tipo: { type: string, enum: [Publicacion, Persona, Conversacion] }
+                        motivo: { type: string }
+                        detalle: { type: [string, "null"] }
+                        copia: { type: [object, "null"], description: Cómo era lo denunciado. null 6 meses después de revisarla }
+                        estado: { type: string, enum: [Pendiente, Resuelta, Descartada] }
+                        nota: { type: [string, "null"] }
+                        creada: { type: string, format: date-time }
+                        revisada: { type: [string, "null"], format: date-time,  }
+                        denunciante: { type: [string, "null"] }
+                        denunciadoId: { type: integer }
+                        denunciado: { type: string }
+                        estadoCuenta: { type: string }
+                        cuentaEliminada: { type: boolean }
+                        personasQueDenunciaron: { type: integer }
+                        ofertaId: { type: [integer, "null"], description: null si la publicación ya no existe }
+                  total: { type: integer }
+                  pendientes: { type: integer }
+                  pagina: { type: integer }
+                  porPagina: { type: integer }
+                  paginas: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+
+  /api/admin/denuncias/{id}:
+    put:
+      tags: [Administración]
+      summary: Cerrar una denuncia
+      description: A quien denunció le llega un aviso, sin la decisión ni la nota.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [Resuelta, Descartada] }
+                nota: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Ya fue revisada }
+
+  /api/admin/metricas:
+    get:
+      tags: [Administración]
+      summary: Contadores de la plataforma
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Contadores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalUsuarios: { type: integer }
+                  totalProveedores: { type: integer }
+                  totalEmprendedores: { type: integer }
+                  totalAdmins: { type: integer }
+                  totalOfertas: { type: integer }
+                  subastasActivas: { type: integer }
+                  totalMensajes: { type: integer }
+                  correosInvalidos: { type: integer }
+                  cuentasSinVerificar: { type: integer }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+
+  /api/admin/usuarios:
+    get:
+      tags: [Administración]
+      summary: Lista de usuarios
+      description: De los más nuevos a los más antiguos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: buscar, in: query, description: Nombre o correo, schema: { type: string } }
+        - { name: problemas, in: query, description: "1 = solo cuentas con el correo inválido o sin confirmar", schema: { type: string, enum: ["1"] } }
+        - $ref: "#/components/parameters/Pagina"
+        - { name: porPagina, in: query, description: "Máximo 100 (por defecto 20)", schema: { type: integer, maximum: 100 } }
+      responses:
+        "200":
+          description: Lista, o página si se pidió `pagina`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: "#/components/schemas/UsuarioAdmin" }
+                  - allOf:
+                      - $ref: "#/components/schemas/Pagina"
+                      - properties: { datos: { type: array, items: { $ref: "#/components/schemas/UsuarioAdmin" } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+
+  /api/admin/usuarios/{id}/correo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Corregir el correo de una cuenta
+      description: Por ejemplo `erick@gmail` sin `.com`. La cuenta queda confirmada.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [correo], properties: { correo: { type: string, format: email } } }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+        "409": { description: Otra cuenta ya usa ese correo }
+
+  /api/admin/usuarios/{id}/verificar:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Dar por confirmado el correo de una cuenta
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/verificaciones:
+    get:
+      tags: [Administración]
+      summary: Verificaciones con documentos
+      description: Las pendientes (la más vieja primero) o las revisadas (la última primero).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [pendientes, revisadas], default: pendientes } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ datos: [{ usuarioId, nombre, correo, ruc, nombreComercial, departamento, estado, enviada, revisada, revisor, motivo, tieneFotos }], total, pagina, paginas, pendientes }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
+  /api/admin/verificaciones/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Aprobar o rechazar una verificación
+      description: "`id` es el usuario. `{ aprobar: true }` o `{ aprobar: false, motivo }` (motivo obligatorio, 5–300 caracteres). Se avisa al proveedor."
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [aprobar], properties: { aprobar: { type: boolean }, motivo: { type: string, maxLength: 300 } } }
+      responses:
+        "200": { description: "{ success, estado: verificado | rechazado, message }" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe }
+        "409": { description: No está esperando revisión }
+
+  /api/admin/verificaciones/{id}/foto/{tipo}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - { name: tipo, in: path, required: true, schema: { type: string, enum: [identidad, selfie] } }
+    get:
+      tags: [Administración]
+      summary: Un documento de la verificación
+      description: La foto, sin caché. No tiene dirección pública.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: La imagen, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe o ya se borró }
+
+  /api/admin/errores:
+    get:
+      tags: [Administración]
+      summary: Errores del servidor
+      description: |
+        Los errores que el servidor no esperaba (500), agrupados: el mismo error suma `veces`. Se guardan sin
+        correos, tokens ni conexiones. La corrida de cada hora avisa por correo a los administradores los nuevos.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [abiertos, resueltos], default: abiertos } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ datos: [{ id, metodo, ruta, mensaje, pila, veces, primeraVez, ultimaVez, avisado, resuelto }], total, pagina, paginas, abiertos }" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
+  /api/admin/bitacora:
+    get:
+      tags: [Administración]
+      summary: Bitácora de administración
+      description: |
+        Lo que hizo cada administrador, el más reciente primero. Cada acción del panel que cambia algo (estado, correo,
+        insignia, dos pasos y eliminación de cuentas; revisión de verificaciones y denuncias; retirar publicaciones;
+        crear categorías; resolver errores; cerrar subastas) y cada vez que se abre una foto de verificación deja un
+        registro en la misma transacción que la acción. `detalle` lleva lo de antes y lo que quedó, sin contraseñas ni
+        documentos. Se borra a los 2 años. Las fechas se filtran en hora de Nicaragua. `porPagina` llega hasta 5000
+        (descarga en Excel).
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 20 } }
+        - { name: admin, in: query, description: ID del administrador, schema: { type: integer } }
+        - { name: accion, in: query, schema: { type: string, enum: [usuario_estado, usuario_eliminar, usuario_correo, usuario_confirmar_correo, usuario_quitar_dos_pasos, usuario_insignia, verificacion_revisar, verificacion_ver_foto, oferta_eliminar, categoria_crear, denuncia_revisar, error_resolver, subastas_cerrar] } }
+        - { name: usuario, in: query, description: ID de la cuenta afectada, schema: { type: integer } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: "{ datos: [{ id, fecha, adminId, admin, accion, texto, objetivo, objetivoId, usuarioId, usuario, detalle, ip }], total, pagina, porPagina, paginas, acciones, admins }" }
+        "400": { description: Un filtro mal escrito }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { description: Solo el administrador }
+
+  /api/admin/errores/{id}/resuelto:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Marcar un error del servidor como resuelto
+      description: Si vuelve a pasar, se reabre solo y se avisa otra vez.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Resuelto }
+        "400": { description: Id no válido }
+        "403": { description: Solo el administrador }
+        "404": { description: No existe }
+        "409": { description: Ya estaba resuelto }
+
+  /api/admin/usuarios/{id}/dos-pasos:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Administración]
+      summary: Quitarle la verificación en dos pasos a una cuenta
+      description: Soporte, si la persona perdió el teléfono, el correo y los códigos. Cierra sus sesiones y le avisa por correo.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { description: Quitada }
+        "403": { description: Solo el administrador }
+        "404": { description: Usuario no encontrado }
+        "409": { description: Esa cuenta no la tiene }
+
+  /api/admin/usuarios/{id}/verificacion:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Dar o quitar la insignia "Verificado" a un proveedor
+      description: La insignia sale en sus publicaciones. No cambia la confirmación del correo.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verificado]
+              properties:
+                verificado: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/Exito" }
+        "400": { description: Falta `verificado` o la cuenta no es de un proveedor }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/usuarios/{id}/estado:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Administración]
+      summary: Activar o suspender una cuenta
+      description: >-
+        Para suspender hace falta el motivo (10 a 300 caracteres): la persona lo ve al entrar y en la API
+        (403 con `suspendida: true`) y le llega por correo. Con `dias` (1 a 90) la suspensión es temporal y la
+        corrida de cada hora la levanta; sin días dura hasta reactivarla. Una cuenta suspendida pierde el acceso
+        al instante. Al pasar a Activo o Inactivo se borran el motivo y las fechas.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nuevoEstado]
+              properties:
+                nuevoEstado: { type: string, enum: [Activo, Inactivo, Suspendido] }
+                motivo: { type: string, minLength: 10, maxLength: 300, description: "Obligatorio al suspender" }
+                dias: { type: [integer, "null"], minimum: 1, maximum: 90, description: "Vacío: sin fecha de fin" }
+      responses:
+        "200":
+          description: Estado cambiado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  suspendidaHasta: { type: [string, "null"], format: date-time }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/usuarios/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Administración]
+      summary: Eliminar una cuenta
+      description: Borra la cuenta con todos sus registros y fotos en una transacción, y avisa a quienes pujaron en sus subastas abiertas.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Eliminada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  pujadoresAvisados: { type: integer }
+        "400": { description: No puedes eliminarte a ti mismo }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/ofertas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Administración]
+      summary: Retirar una publicación (moderación)
+      description: Aunque su subasta tenga pujas; se avisa a quienes pujaron.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/OfertaEliminada" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/admin/subastas/cerrar-vencidas:
+    post:
+      tags: [Administración]
+      summary: Cerrar ahora las subastas vencidas
+      description: Normalmente se cierran solas (al listar subastas, pujar, ver tratos o el dashboard, y con la corrida de cada hora). Cada subasta con pujas crea un trato con el ganador.
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        "200":
+          description: Subastas cerradas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  cerradas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        subastaId: { type: integer }
+                        lote: { type: string }
+                        proveedorId: { type: integer }
+                        ganadorId: { type: [integer, "null"] }
+                        monto: { type: [number, "null"] }
+                        tratoId: { type: [integer, "null"] }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+
+  /api/admin/categorias:
+    post:
+      tags: [Administración]
+      summary: Crear una categoría de materiales
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombreCategoria]
+              properties:
+                nombreCategoria: { type: string, example: Hebillas }
+                descripcion: { type: string }
+      responses:
+        "200":
+          description: Creada
+          content:
+            application/json:
+              schema: { type: object, properties: { success: { type: boolean }, id: { type: integer }, message: { type: string } } }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "401": { $ref: "#/components/responses/SinSesion" }
+        "403": { $ref: "#/components/responses/SoloAdmin" }
+        "500": { description: La categoría ya existe, o error interno }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: El token de la sesión (el valor de la cookie `sesion`, dura 8 horas). Para pruebas y scripts.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sesion
+      description: La cookie httpOnly que guarda POST /api/login. El navegador la manda sola.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Pagina:
+      name: pagina
+      in: query
+      description: Número de página (desde 1). Si no se envía, se devuelve la lista completa.
+      schema: { type: integer, minimum: 1 }
+    TokenEnlace:
+      name: token
+      in: query
+      required: true
+      description: Token del enlace del correo (64 caracteres hexadecimales)
+      schema: { type: string, pattern: "^[a-f0-9]{64}$" }
+
+  requestBodies:
+    SoloCorreo:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email: { type: string, format: email }
+
+  responses:
+    Mensaje:
+      description: Correcto
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    Exito:
+      description: Correcto
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, message: { type: string } } }
+    OfertaEliminada:
+      description: Eliminada
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              message: { type: string }
+              subastasCanceladas: { type: integer }
+              pujadoresAvisados: { type: integer }
+    DatosInvalidos:
+      description: Faltan datos o no son válidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    SinSesion:
+      description: Falta el token, es inválido o venció
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    SinPermiso:
+      description: Tu rol no puede usar esta ruta
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    SoloAdmin:
+      description: Solo el administrador
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    NoEncontrado:
+      description: No existe
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Mensaje" }
+    DemasiadosIntentos:
+      description: Se superó un límite de intentos
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string, example: Demasiados intentos. Intenta de nuevo en 5 minutos. }
+              reintentarEnSegundos: { type: integer, example: 287 }
+
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+
+    Pagina:
+      type: object
+      description: Respuesta paginada (cuando se envía `pagina`)
+      properties:
+        datos: { type: array, items: {} }
+        total: { type: integer }
+        pagina: { type: integer }
+        porPagina: { type: integer }
+        paginas: { type: integer }
+
+    OfertaNueva:
+      type: object
+      required: [titulo, precio, unidad, categoriaId]
+      properties:
+        titulo: { type: string, maxLength: 120, example: Cuero vacuno curtido }
+        descripcion: { type: string, maxLength: 1000, description: Opcional. La puede redactar el asistente de IA }
+        precio: { type: number, exclusiveMinimum: 0, example: 450 }
+        unidad: { type: string, maxLength: 30, example: pie² }
+        categoriaId: { type: integer, example: 1 }
+        subasta: { type: boolean, default: true, description: Abrir también su subasta de 7 días (solo al publicar) }
+        cantidadDisponible: { type: string, description: "Opcional, de 0 a 100000 con 2 decimales. Vacía = sin indicar; al editar, si no se envía, queda como estaba", example: "40" }
+        escalones:
+          type: string
+          description: |
+            Precio por volumen, como texto JSON: hasta 3 `{ desde, precio }`. Cada uno desde más de 1 unidad, más barato que
+            `precio` y que el de una cantidad menor. "[]" los quita; al editar, si no se envía, quedan como estaban. Si no es válido: 400 con `campo: "escalones"`
+          example: '[{"desde":50,"precio":400}]'
+        fotos:
+          type: array
+          maxItems: 5
+          description: Hasta 5 fotos JPG, PNG o WebP de 5 MB como máximo (solo con multipart/form-data)
+          items: { type: string, format: binary }
+
+    Oferta:
+      type: object
+      properties:
+        OfertaID: { type: integer }
+        ProveedorID: { type: integer }
+        TituloMaterial: { type: string }
+        Descripcion: { type: [string, "null"] }
+        Precio: { type: number }
+        UnidadMedida: { type: string }
+        ProveedorVerificado: { type: boolean, description: Un administrador verificó al proveedor }
+        Departamento: { type: [string, "null"], description: Departamento del proveedor }
+        Distancia:
+          type: [object, "null"]
+          description: Desde quien mira hasta el proveedor. Null sin sesión, en las propias o si no se reconoce la ubicación
+          properties:
+            km: { type: integer, example: 95 }
+            minutos: { type: [integer, "null"], description: En carro, example: 92 }
+            porCarretera: { type: boolean, description: "false = línea recta" }
+            aproximada: { type: boolean, description: A alguno de los dos le falta marcar su punto en el mapa }
+            mismoDepartamento: { type: boolean }
+            miPuntoMarcado: { type: boolean }
+        CategoriaID: { type: integer }
+        NombreCategoria: { type: string }
+        FechaPublicacion: { type: string, format: date-time }
+        Fotos: { type: array, items: { type: string } }
+        NombreProveedor: { type: string }
+        CalificacionProveedor: { type: [number, "null"] }
+        TotalCalificaciones: { type: integer }
+        ConPujas: { type: boolean, description: "Su subasta abierta ya tiene pujas: no se vende directo" }
+        SolicitudAbierta: { type: boolean, description: Quien mira ya solicitó comprarla }
+        CantidadDisponible: { type: [number, "null"], description: "Lo que le queda para vender; null si no lo indicó. Baja al aceptar una compra directa y vuelve si se cancela" }
+        Agotada: { type: boolean, description: Marcada como agotada o con cantidad 0. No recibe solicitudes de compra }
+        EscalonesPrecio:
+          type: array
+          description: Precio por volumen, ordenado por cantidad. Desde `desde` unidades, cada una cuesta `precio`
+          items: { type: object, properties: { desde: { type: number }, precio: { type: number } } }
+
+    Subasta:
+      type: object
+      properties:
+        SubastaID: { type: integer }
+        ProveedorID: { type: integer }
+        OfertaID: { type: [integer, "null"] }
+        CategoriaID: { type: integer }
+        NombreCategoria: { type: string }
+        TituloLote: { type: string }
+        PrecioBase: { type: number }
+        PrecioActual: { type: number }
+        FechaFin: { type: string, format: date-time }
+        Estado: { type: string }
+        TotalPujas: { type: integer }
+        Foto: { type: [string, "null"] }
+        FechaInicio: { type: string, format: date-time }
+        TienePrecioMinimo: { type: boolean }
+        MinimoAlcanzado: { type: [boolean, "null"], description: null si no tiene precio mínimo }
+        PrecioMinimo: { type: [number, "null"], description: Solo para su proveedor }
+
+    Trato:
+      type: object
+      properties:
+        id: { type: integer }
+        origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto, Cotizacion] }
+        origenId: { type: integer }
+        cantidad: { type: [number, "null"], description: Solo en las compras directas }
+        unidad: { type: [string, "null"] }
+        descripcion: { type: string }
+        monto: { type: number }
+        estado: { type: string, enum: [Pendiente, EnProceso, Completado, Cancelado] }
+        fecha: { type: string, format: date-time }
+        soyProveedor: { type: boolean }
+        contraparteId: { type: integer }
+        contraparte: { type: string }
+        miCalificacion: { type: [integer, "null"] }
+        suCalificacion: { type: [integer, "null"] }
+        volverAPedir:
+          type: [string, "null"]
+          enum: [si, abierta, agotada, en-subasta, no-disponible, null]
+          description: "Solo en las compras directas completadas, para quien compró: si se puede pedir otra vez (`si`) o por qué no"
+        precioUnitario: { type: [number, "null"], description: "Compras directas: el precio por unidad (el acordado, si se negoció)" }
+        precioLista: { type: [number, "null"], description: "Compras directas: el precio por unidad de la publicación al pedirla" }
+        propuesta:
+          type: [object, "null"]
+          description: "Compras directas pendientes con una propuesta de precio esperando respuesta"
+          properties:
+            precio: { type: number }
+            deMi: { type: boolean, description: "true si la hice yo (le toca responder a la otra parte)" }
+            rondas: { type: integer, description: "Cuántas propuestas van (máximo 3)" }
+        confirmacion:
+          type: [object, "null"]
+          description: "Alguien marcó el trato como completado y falta que la otra parte lo confirme"
+          properties:
+            pedidaPorMi: { type: boolean }
+            pedidaEn: { type: string, format: date-time }
+            seCompletaEl: { type: string, format: date-time, description: "Si nadie responde, la corrida de cada hora lo completa ese día" }
+
+    PedidoCotizacion:
+      type: object
+      properties:
+        id: { type: integer }
+        titulo: { type: string }
+        descripcion: { type: [string, "null"] }
+        categoriaId: { type: integer }
+        categoria: { type: string }
+        cantidad: { type: number }
+        unidad: { type: string }
+        precioMaximo: { type: [number, "null"] }
+        fechaLimite: { type: string, format: date-time }
+        creadoEn: { type: string, format: date-time }
+        estado: { type: string, enum: [Abierto, Cerrado, Cancelado, Elegido], description: Solo para quien pidió }
+        tratoId: { type: [integer, "null"], description: "Solo para quien pidió: el trato creado al elegir" }
+        cotizaciones:
+          description: "Para quien pidió, la lista (de la más barata a la más cara); para un proveedor, cuántas hay"
+          oneOf:
+            - type: integer
+            - type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  proveedorId: { type: integer }
+                  proveedor: { type: string }
+                  verificado: { type: boolean }
+                  precio: { type: number }
+                  total: { type: number }
+                  nota: { type: [string, "null"] }
+                  estado: { type: string, enum: [Enviada, Elegida, NoElegida] }
+                  actualizada: { type: string, format: date-time }
+        emprendedorId: { type: integer, description: Solo para proveedores }
+        emprendedor: { type: string, description: Solo para proveedores }
+        departamento: { type: [string, "null"], description: Solo para proveedores }
+        distanciaKm: { type: [number, "null"], description: Solo para proveedores }
+        distanciaAproximada: { type: [boolean, "null"], description: Solo para proveedores }
+        miCotizacion:
+          type: [object, "null"]
+          description: Solo para proveedores
+          properties:
+            precio: { type: number }
+            nota: { type: [string, "null"] }
+
+    ParteTrato:
+      type: object
+      properties:
+        id: { type: integer }
+        rol: { type: string, enum: [Proveedor, Emprendedor] }
+        nombre: { type: string }
+        nombreComercial: { type: [string, "null"], description: Nombre comercial del proveedor o marca del emprendedor }
+        ruc: { type: [string, "null"] }
+        correo: { type: [string, "null"] }
+        telefono: { type: [string, "null"] }
+        departamento: { type: [string, "null"] }
+        direccion: { type: [string, "null"] }
+
+    Alerta:
+      type: object
+      properties:
+        id: { type: integer }
+        palabraClave: { type: [string, "null"] }
+        categoriaId: { type: [integer, "null"] }
+        categoria: { type: [string, "null"] }
+        precioMaximo: { type: [number, "null"] }
+        descripcion: { type: string, example: "«cuero» en Cuero Bovino / Vacuno hasta C$500" }
+        fecha: { type: string, format: date-time }
+
+    ProveedorMapa:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        razonSocial: { type: string }
+        especialidad: { type: [string, "null"] }
+        ofertas: { type: integer }
+        categorias: { type: array, items: { type: string } }
+        calificacion: { type: [number, "null"] }
+        totalCalificaciones: { type: integer }
+        departamentoEscrito: { type: [string, "null"] }
+
+    Notificacion:
+      type: object
+      properties:
+        id: { type: integer }
+        tipo:
+          type: string
+          enum: [PujaSuperada, PujaRecibida, SubastaGanada, SubastaTerminada, SubastaCancelada, SolicitudCompra, TratoActualizado, CalificacionRecibida, AlertaBusqueda, FavoritoRebajado]
+        titulo: { type: string, example: "Te superaron en «Cuero café»" }
+        mensaje: { type: string, example: "Alguien ofreció C$540.00. Puja de nuevo antes de que cierre la subasta." }
+        enlace: { type: [string, "null"], example: "/mercado#tab-auctions" }
+        referenciaId: { type: [integer, "null"], description: SubastaID o TratoID }
+        leida: { type: boolean }
+        fecha: { type: string, format: date-time }
+
+    Reporte:
+      type: object
+      properties:
+        generado: { type: string, format: date-time }
+        periodoMeses: { type: integer }
+        desde: { type: string, format: date-time }
+        alcance: { type: string, enum: [plataforma, ventas, compras] }
+        resumen:
+          type: object
+          properties:
+            tratos: { type: integer }
+            completados: { type: integer }
+            enCurso: { type: integer }
+            cancelados: { type: integer }
+            monto: { type: number, description: Sin los cancelados }
+            montoCompletado: { type: number }
+            ticketPromedio: { type: number }
+            subastas: { type: integer }
+            tasaExito: { type: [number, "null"], description: Fracción de las subastas terminadas que tuvieron ganador }
+        ventasPorMes:
+          type: array
+          items:
+            type: object
+            properties:
+              mes: { type: string, example: "2026-11" }
+              tratos: { type: integer }
+              completados: { type: integer }
+              cancelados: { type: integer }
+              monto: { type: number }
+              montoCompletado: { type: number }
+        estadoSubastas:
+          type: array
+          items:
+            type: object
+            properties:
+              estado: { type: string, enum: [Con ganador, Sin pujas, Canceladas, En curso] }
+              total: { type: integer }
+        materialesMasPedidos:
+          type: array
+          items:
+            type: object
+            properties:
+              categoria: { type: string }
+              pujas: { type: integer }
+              subastas: { type: integer }
+              pujaMaxima: { type: number }
+        lotesMasDisputados:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              lote: { type: string }
+              categoria: { type: string }
+              pujas: { type: integer }
+              precioBase: { type: number }
+              precioFinal: { type: number }
+              incremento: { type: number, description: "Fracción: 0.25 = subió 25 %" }
+              estado: { type: string }
+        preciosPorCategoria:
+          type: object
+          properties:
+            meses: { type: array, items: { type: string } }
+            series:
+              type: array
+              items:
+                type: object
+                properties:
+                  categoria: { type: string }
+                  lotes: { type: integer }
+                  valores: { type: array, items: { type: [number, "null"] } }
+        tratos:
+          type: array
+          description: Máximo 200, los más recientes
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              fecha: { type: string, format: date-time }
+              lote: { type: string }
+              origen: { type: string, enum: [Subasta, Oferta, AcuerdoDirecto, Cotizacion] }
+              monto: { type: number }
+              estado: { type: string }
+              proveedor: { type: string }
+              comprador: { type: string }
+
+    UsuarioAdmin:
+      type: object
+      properties:
+        UsuarioID: { type: integer }
+        CorreoElectronico: { type: string }
+        TipoRol: { type: string }
+        EstadoCuenta: { type: string }
+        FechaCreacion: { type: string, format: date-time }
+        CorreoVerificado: { type: integer, enum: [0, 1] }
+        CorreoValido: { type: integer, enum: [0, 1] }
+        NombreRazonSocial: { type: string }
+        TelefonoWhatsApp: { type: string }
+        NombreDepartamento: { type: string }

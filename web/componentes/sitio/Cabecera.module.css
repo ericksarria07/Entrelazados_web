@@ -1,0 +1,202 @@
+/* Cabecera del sitio (componentes/sitio/Cabecera.tsx y la de la portada): barra, ubicación,
+   buscador y menú del usuario. Antes cada página copiaba estas reglas. Las de adentro van con :where() para
+   que una página pueda ajustar algo con .pagina :global(...) sin depender del orden del CSS.
+   El modo oscuro sigue en app/estilos/tema.css. */
+header.cabecera {
+    background-color: var(--color-secundario);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+:where(.cabecera) :global(.header-location) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #d1c2b8;
+    cursor: pointer;
+}
+
+:where(.cabecera) :global(.header-location strong) {
+    color: #fff;
+    display: block;
+    font-size: 13px;
+}
+
+:where(.cabecera) :global(.search-bar) {
+    flex: 1;
+    display: flex;
+    height: 40px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--color-principal);
+}
+
+:where(.cabecera) :global(.search-category) {
+    background-color: #f8f6f2;
+    border: none;
+    padding: 0 10px;
+    font-size: 12px;
+    color: #444;
+    border-right: 1px solid #ddd;
+    cursor: pointer;
+    font-family: var(--font-secundaria);
+}
+
+:where(.cabecera) :global(.search-input) {
+    flex: 1;
+    border: none;
+    padding: 0 15px;
+    font-size: 14px;
+    outline: none;
+    font-family: var(--font-secundaria);
+}
+
+:where(.cabecera) :global(.search-btn) {
+    background-color: var(--color-principal);
+    border: none;
+    width: 48px;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+:where(.cabecera) :global(.search-btn:hover) {
+    background-color: var(--color-terciario);
+}
+
+:where(.cabecera) :global(.nav-user) {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Menú del usuario (MenuUsuario.tsx) */
+:where(.cabecera) :global(.user-dropdown-wrapper) {
+    position: relative;
+}
+
+:where(.cabecera) :global(.user-btn-nav) {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 6px 14px;
+    border-radius: 4px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+:where(.cabecera) :global(.user-btn-nav:hover) {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+:where(.cabecera) :global(.user-nav-text) {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.cabecera) :global(.user-nav-name) {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #ffffff;
+}
+
+:where(.cabecera) :global(.user-nav-role) {
+    font-size: 10px;
+    color: #d1c2b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+:where(.cabecera) :global(.dropdown-menu-nav) {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    background: #ffffff;
+    color: #1a1a1a;
+    min-width: 180px;
+    border-radius: 4px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    z-index: 1000;
+    overflow: hidden;
+    border: 1px solid var(--color-principal);
+}
+
+:where(.cabecera) :global(.dropdown-menu-nav.show) {
+    display: block;
+}
+
+:where(.cabecera) :global(.dropdown-item-nav) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    color: var(--color-secundario);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+:where(.cabecera) :global(.dropdown-item-nav:hover) {
+    background-color: #f4f1ea;
+}
+
+:where(.cabecera) :global(.dropdown-item-nav.logout-item) {
+    color: #c92a2a;
+}
+
+:where(.cabecera) :global(.dropdown-item-nav.logout-item:hover) {
+    background-color: #fff0f0;
+}
+
+:where(.cabecera) :global(.dropdown-divider-nav) {
+    height: 1px;
+    background-color: #e0d8ce;
+}
+
+@media (max-width: 768px) {
+    header.cabecera {
+        flex-wrap: wrap;
+        padding: 10px;
+        gap: 10px;
+    }
+
+    :where(.cabecera) :global(.search-bar) {
+        order: 3;
+        width: 100%;
+        min-width: 100%;
+        display: flex !important;
+    }
+
+    :where(.cabecera) :global(.search-category) {
+        max-width: 110px;
+        font-size: 11px;
+        padding: 0 4px;
+    }
+
+    :where(.cabecera) :global(.search-input) {
+        min-width: 0;
+    }
+
+    :where(.cabecera) :global(.nav-user) {
+        margin-left: auto;
+    }
+}

@@ -1,0 +1,131 @@
+# ==========================================================================
+# RESPALDO SEMANAL CIFRADO (base de datos de producción + fotos)
+#
+# Cada domingo a las 3:00 a. m. de Managua (y a mano: Actions → Respaldo semanal → Run workflow):
+#   1. pg_dump de la base de producción (Neon) con un usuario de SOLO LECTURA.
+#   2. Baja las fotos de los dos Blob stores (scripts/respaldar-fotos.mjs).
+#   3. Prueba que el dump se restaura en un Postgres 18 desechable. Si no, el job queda en rojo
+#      y GitHub avisa por correo.
+#   4. Empaqueta todo y lo CIFRA con age (llave pública en la variable RESPALDO_LLAVE_PUBLICA;
+#      la privada la guarda solo el dueño del proyecto, fuera del repo). Se guarda 90 días como
+#      artefacto. El repo es público: cualquiera con cuenta de GitHub puede bajar un artefacto,
+#      por eso nunca se sube nada sin cifrar, y el log solo muestra cantidades.
+#
+# Configuración (Settings → Secrets and variables → Actions):
+#   secretos  RESPALDO_DATABASE_URL           usuario de solo lectura, conexión SIN pooler
+#             BLOB_READ_WRITE_TOKEN           store público (entrelazados-fotos)
+#             BLOB_PRIVADO_READ_WRITE_TOKEN   store privado (entrelazados-chat)
+#   variable  RESPALDO_LLAVE_PUBLICA          age1...
+# Cómo descifrar y restaurar: README, «Respaldos».
+# ==========================================================================
+name: Respaldo semanal
+
+on:
+  schedule:
+    - cron: "0 9 * * 0"   # 09:00 UTC = 03:00 en Managua
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    name: Respaldo cifrado
+    # Solo en el repo original (no en forks, que no tienen los secretos)
+    if: github.repository == 'ericksarria07/Entrelazados_web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Contenedor desechable para probar la restauración: esta clave no protege nada real
+          POSTGRES_PASSWORD: restauracion_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      RESPALDO_DATABASE_URL: ${{ secrets.RESPALDO_DATABASE_URL }}
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      BLOB_PRIVADO_READ_WRITE_TOKEN: ${{ secrets.BLOB_PRIVADO_READ_WRITE_TOKEN }}
+      LLAVE: ${{ vars.RESPALDO_LLAVE_PUBLICA }}
+      PRUEBA: postgresql://postgres:restauracion_ci@localhost:5432/postgres
+    steps:
+      - name: Revisar la configuración
+        run: |
+          falta=0
+          [ -n "$RESPALDO_DATABASE_URL" ] || { echo "::error::Falta el secreto RESPALDO_DATABASE_URL"; falta=1; }
+          [ -n "$BLOB_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_READ_WRITE_TOKEN"; falta=1; }
+          [ -n "$BLOB_PRIVADO_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_PRIVADO_READ_WRITE_TOKEN"; falta=1; }
+          [[ "$LLAVE" == age1* ]] || { echo "::error::Falta la variable RESPALDO_LLAVE_PUBLICA (empieza con age1)"; falta=1; }
+          exit $falta
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Solo hace falta @vercel/blob: sin scripts de instalación (ni navegadores de Playwright)
+      - name: Dependencias
+        working-directory: web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Neon usa Postgres 18: el pg_dump tiene que ser de la misma versión o más nueva
+      - name: Cliente de Postgres 18 y age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18 age > /dev/null
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Base de datos (pg_dump)
+        run: |
+          mkdir -p "$RUNNER_TEMP/respaldo"
+          pg_dump "$RESPALDO_DATABASE_URL" --format=custom --no-owner --no-acl --file "$RUNNER_TEMP/respaldo/base.dump"
+          echo "✔ Base: $(du -h "$RUNNER_TEMP/respaldo/base.dump" | cut -f1)"
+
+      - name: Fotos (Vercel Blob)
+        working-directory: web
+        run: node scripts/respaldar-fotos.mjs "$RUNNER_TEMP/respaldo/fotos" --exigir
+
+      # Un respaldo que no se puede restaurar no sirve: se prueba cada vez
+      - name: Probar la restauración
+        run: |
+          pg_restore --no-owner --no-acl --exit-on-error --dbname "$PRUEBA" "$RUNNER_TEMP/respaldo/base.dump"
+          tablas=$(psql "$PRUEBA" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+          for tabla in usuarios ofertas subastas mensajes_chat; do
+            psql "$PRUEBA" -tAc "SELECT 1 FROM $tabla LIMIT 1" > /dev/null
+          done
+          [ "$(psql "$PRUEBA" -tAc "SELECT count(*) > 0 FROM usuarios")" = "t" ] || { echo "::error::La tabla usuarios quedó vacía"; exit 1; }
+          echo "✔ Restauración correcta: $tablas tablas"
+
+      - name: Empaquetar y cifrar
+        id: cifrar
+        run: |
+          nombre="respaldo-$(date -u +%F)"
+          tar -C "$RUNNER_TEMP/respaldo" -cf - . | age --encrypt --recipient "$LLAVE" --output "$RUNNER_TEMP/$nombre.tar.age"
+          rm -rf "$RUNNER_TEMP/respaldo"
+          echo "nombre=$nombre" >> "$GITHUB_OUTPUT"
+          echo "✔ Cifrado: $(du -h "$RUNNER_TEMP/$nombre.tar.age" | cut -f1)"
+
+      - name: Guardar (90 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.cifrar.outputs.nombre }}
+          path: ${{ runner.temp }}/${{ steps.cifrar.outputs.nombre }}.tar.age
+          retention-days: 90
+          compression-level: 0   # ya va cifrado: comprimir no ahorra nada
+          if-no-files-found: error

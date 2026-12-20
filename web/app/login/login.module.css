@@ -1,0 +1,110 @@
+/* Estilos de login.html, pasados a CSS Module con scripts/estilos-a-modulo.mjs.
+   Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
+   app/estilos/tema.css los siga encontrando. Lo que comparte con /unirse está en
+   app/estilos/acceso.module.css. */
+.pagina :global(.login-card) {
+    background-color: rgba(255, 255, 255, 0.85);
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(61, 23, 10, 0.1);
+    border-top: 5px solid var(--color-principal);
+    text-align: center;
+}
+
+.pagina :global(.login-logo) {
+    max-width: 110px;
+    height: auto;
+    margin: 0 auto 15px auto;
+    display: block;
+}
+
+.pagina :global(.login-card h2) {
+    font-family: var(--font-principal);
+    font-size: 24px;
+    color: var(--color-secundario);
+    margin-bottom: 6px;
+}
+
+.pagina :global(.login-card p.subtitle) {
+    font-size: 14px;
+    color: var(--color-secundario);
+    margin-bottom: 25px;
+}
+
+.pagina :global(.form-group) {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.pagina :global(.forgot-link) {
+    display: block;
+    text-align: right;
+    font-size: 12px;
+    color: var(--color-principal);
+    text-decoration: none;
+    margin-top: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pagina :global(.forgot-link:hover) {
+    color: var(--color-terciario);
+    text-decoration: underline;
+}
+
+/* Segundo paso de la verificación en dos pasos (FormularioLogin.tsx) */
+.pagina :global(.segundo-paso-titulo) {
+    font-size: 16px;
+    color: var(--color-principal);
+    margin: 0 0 8px;
+}
+
+.pagina :global(.segundo-paso-texto),
+.pagina :global(.segundo-paso-ayuda) {
+    font-size: 13px;
+    color: var(--color-secundario);
+    text-align: left;
+    margin: 0 0 14px;
+}
+
+.pagina :global(.segundo-paso-ayuda) {
+    font-size: 12px;
+    margin: 6px 0 0;
+}
+
+.pagina :global(.segundo-paso-acciones) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* Botón con aspecto de enlace (Volver, Enviarme otro código) */
+.pagina :global(.enlace-boton) {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+}
+
+.pagina :global(.enlace-boton:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.pagina :global(.btn-primary:disabled) {
+    background-color: #b0a8a0;
+    cursor: not-allowed;
+}
+
+.pagina :global(.divider::before) {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    z-index: 1;
+}

@@ -1,0 +1,229 @@
+/* Estilos de restablecer.html, pasados a CSS Module con scripts/estilos-a-modulo.mjs.
+   Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
+   app/estilos/tema.css los siga encontrando. */
+.pagina {
+    --texto-suave: #6b5b53;
+    --borde: #d6c7bd;
+    --exito: #1e6b2a;
+    --error: #a12a1a;
+    font-family: var(--fuente-base), sans-serif;
+    background: #f5efe9 url('/patron.webp') center / cover fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    color: var(--color-secundario);
+}
+
+:global(html[data-tema="oscuro"]) .pagina {
+    --texto-suave: #c4b5ab;
+    --borde: #4a3a31;
+    background-color: #17110e;
+    color: var(--text-dark);
+}
+
+.pagina :global(h1) {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.subtitulo strong) {
+    color: var(--color-secundario);
+}
+
+.pagina :global(label) {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.campo) {
+    position: relative;
+    margin-bottom: 16px;
+}
+
+.pagina :global(input) {
+    width: 100%;
+    padding: 11px 12px;
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+}
+
+.pagina :global(.campo.con-ojo input) {
+    padding-right: 44px;
+}
+
+.pagina :global(input:focus) {
+    outline: 2px solid var(--color-principal);
+    border-color: transparent;
+}
+
+.pagina :global(input[aria-invalid="true"]) {
+    border-color: var(--error);
+}
+
+.pagina :global(.ver-pass) {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--texto-suave);
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.pagina :global(.ver-pass:hover) {
+    color: var(--color-principal);
+    background: #f5efe9;
+}
+
+.pagina :global(.fuerza) {
+    margin: -8px 0 16px;
+}
+
+.pagina :global(.fuerza-barra) {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.pagina :global(.fuerza-barra span) {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: #eadfd8;
+    transition: background .2s;
+}
+
+.pagina :global(.fuerza-texto) {
+    font-size: 13px;
+    color: var(--texto-suave);
+}
+
+.pagina :global(.requisitos) {
+    list-style: none;
+    font-size: 13px;
+    color: var(--texto-suave);
+    margin: -6px 0 18px;
+}
+
+.pagina :global(.requisitos li) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+
+.pagina :global(.requisitos li.cumple) {
+    color: var(--exito);
+}
+
+.pagina :global(.requisitos i) {
+    font-size: 16px;
+}
+
+.pagina :global(.boton.secundario) {
+    background: #fff;
+    color: var(--color-principal);
+    border: 1px solid var(--color-principal);
+    margin-top: 10px;
+}
+
+.pagina :global(.boton.secundario:hover) {
+    background: #f5efe9;
+}
+
+.pagina :global(.mensaje) {
+    display: none;
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+
+.pagina :global(.mensaje.error) {
+    display: block;
+    background: #fdecea;
+    color: var(--error);
+}
+
+.pagina :global(.mensaje.exito) {
+    display: block;
+    background: #e8f5e9;
+    color: var(--exito);
+}
+
+.pagina :global(.consejos) {
+    font-size: 14px;
+    color: var(--texto-suave);
+    background: #faf6f3;
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    line-height: 1.45;
+}
+
+.pagina :global(.consejos ul) {
+    margin: 6px 0 0 18px;
+}
+
+.pagina :global(.enlaces) {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 18px;
+    font-size: 14px;
+}
+
+.pagina :global(.enlaces a), .pagina :global(.enlace-boton) {
+    color: var(--color-principal);
+    font-weight: 600;
+}
+
+.pagina :global(.enlace-boton) {
+    background: none;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.pagina :global(.enlace-boton:disabled) {
+    color: var(--texto-suave);
+    cursor: default;
+    text-decoration: none;
+}
+
+.pagina :global(.vista) {
+    display: none;
+}
+
+.pagina :global(.vista.activa) {
+    display: block;
+}
+
+@media (max-width: 420px) {
+    .pagina :global(h1) {
+        font-size: 20px;
+    }
+}
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/patron.webp');
+}

@@ -1,0 +1,100 @@
+/* /ayuda: lo que suma a legal.module.css (cabecera, pie y texto de lectura).
+   Cada pregunta es una tarjeta clara con costura que se abre; el índice lleva a cada tema. */
+.pagina main { flex: 1; }
+
+.ayuda { max-width: 760px !important; }
+
+.cabeza {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.cabeza :global(.kan-vacio) { margin: -10px -14px -10px -20px; flex: none; }
+.cabeza h1 { margin-bottom: 4px !important; }
+.cabeza p { margin: 0 !important; color: var(--text-muted, #5c4a40); }
+
+/* Índice de temas: plaquitas que llevan a cada grupo */
+.indice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 8px;
+}
+.indice a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1.5px dashed #B9814F;
+    color: var(--color-principal) !important;
+    text-decoration: none !important;
+    font-size: 15px;
+    font-weight: 600;
+}
+.indice a:hover { background: rgba(125, 56, 27, .07); }
+
+.grupo { scroll-margin-top: 16px; }
+.grupo h2 { display: flex; align-items: center; gap: 8px; font-family: var(--font-principal); }
+.grupo h2 :global(.ti) { color: var(--color-principal); }
+
+.pregunta {
+    position: relative;
+    margin: 0 0 10px;
+    border-radius: 12px;
+    background: #fffaf3;
+    border: 1px solid #e6d6c6;
+}
+.pregunta summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+}
+.pregunta summary::-webkit-details-marker { display: none; }
+/* La flecha gira al abrir */
+.pregunta summary::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--color-principal);
+    border-bottom: 2px solid var(--color-principal);
+    transform: rotate(45deg);
+    transition: transform .2s;
+}
+.pregunta[open] summary::after { transform: rotate(-135deg); }
+.pregunta summary:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; border-radius: 12px; }
+.pregunta[open] { border-style: dashed; border-color: #B9814F; }
+.pregunta p { padding: 0 18px; }
+.pregunta p:last-child { padding-bottom: 6px; }
+
+.contacto {
+    margin-top: 32px;
+    padding: 20px 22px 8px;
+    border-radius: 14px;
+    background: linear-gradient(rgba(74, 30, 14, .88), rgba(61, 23, 10, .92)), url('/textura.webp') center / cover;
+    color: #FFF5EA;
+}
+.contacto h2 { margin-top: 0 !important; color: #FFF5EA; }
+.contacto a { color: #F0C95E !important; }
+
+:global(html[data-tema="oscuro"]) .pregunta { background: #23160f; border-color: #4b3123; }
+:global(html[data-tema="oscuro"]) .pregunta[open] { border-color: rgba(227, 179, 65, .55); }
+:global(html[data-tema="oscuro"]) .pregunta summary::after { border-color: #EBA574; }
+:global(html[data-tema="oscuro"]) .indice a { color: #EBA574 !important; border-color: rgba(227, 179, 65, .5); }
+:global(html[data-tema="oscuro"]) .grupo h2 :global(.ti) { color: #EBA574; }
+:global(html[data-tema="oscuro"]) .cabeza p { color: #c9ae98; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pregunta summary::after { transition: none; }
+}
+@media (max-width: 520px) {
+    .cabeza { flex-direction: column; align-items: flex-start; }
+    .cabeza :global(.kan-vacio) { margin: -10px 0 -6px -16px; }
+}

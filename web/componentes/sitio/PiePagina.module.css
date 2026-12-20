@@ -1,0 +1,77 @@
+/* Pie de página del sitio (componentes/sitio/PiePagina.tsx). Antes cada página copiaba
+   estas reglas; el modo oscuro sigue en app/estilos/tema.css (html[data-tema="oscuro"] footer). */
+footer.pie {
+    background-color: var(--color-secundario);
+    color: #fff;
+    padding: 20px 30px;
+    font-size: 12px;
+    margin-top: auto;
+    border-top: 4px solid var(--color-principal);
+}
+
+.pie :global(.footer-container) {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.pie :global(.footer-brand) {
+    font-family: var(--font-principal);
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #ffffff;
+}
+
+.pie :global(.footer-brand span) {
+    color: var(--color-terciario);
+}
+
+.pie :global(.footer-center) {
+    text-align: center;
+}
+
+footer.pie a {
+    color: #d1c2b8;
+    text-decoration: none;
+    margin: 0 10px;
+}
+
+footer.pie a:hover {
+    color: #fff;
+}
+
+.pie :global(.footer-volcano img) {
+    height: 70px;
+    width: auto;
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .pie :global(.footer-container) {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 15px;
+    }
+
+    .pie :global(.footer-brand),
+    .pie :global(.footer-center) {
+        text-align: center;
+    }
+
+    .pie :global(.footer-volcano) {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .pie :global(.footer-volcano img) {
+        margin: 0 auto;
+    }
+}

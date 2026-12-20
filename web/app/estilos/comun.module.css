@@ -1,0 +1,53 @@
+/* Estilos de comun.css, pasados a CSS Module con scripts/estilos-a-modulo.mjs.
+   Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
+   app/estilos/tema.css los siga encontrando. */
+.pagina {
+}
+
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #17110e;
+    color: var(--text-dark);
+}
+
+/* ==========================================================================
+   ESTILOS COMUNES DE EntreLazados
+   Colores, letra base, cabecera, menú del usuario y pie de página: lo que
+   se repetía igual en varias páginas. Se carga antes del \3c style> de cada
+   página, así que cada página puede ajustar lo que necesite.
+   ========================================================================== */
+
+.pagina :global(.logo) {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+    letter-spacing: -0.5px;
+}
+
+.pagina :global(.logo span) {
+    color: var(--color-terciario);
+}
+
+.pagina :global(.sub-bar) {
+    background-color: #290f06;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pagina :global(.sub-bar a) {
+    color: #f1e8e3;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pagina :global(.sub-bar a:hover), .pagina :global(.sub-bar a.active) {
+    color: var(--color-terciario);
+}

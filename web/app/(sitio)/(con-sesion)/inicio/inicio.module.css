@@ -1,0 +1,50 @@
+/* /inicio usa el contenido de cuero de la portada (_componentes/ContenidoCuero.tsx y
+   portada.module.css); aquí solo va lo que no tiene la portada: la barra de distancia. */
+
+.pagina :global(.distance-filter-container) {
+    background-color: #290f06;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 6px 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.pagina :global(.distance-filter-card) {
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1380px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.pagina :global(.distance-filter-card label) {
+    font-size: 13px;
+    color: var(--color-secundario);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pagina :global(.distance-filter-card input[type="range"]) {
+    flex: 1;
+    accent-color: var(--color-principal);
+    cursor: pointer;
+    height: 6px;
+}
+
+.pagina :global(.distance-badge) {
+    background-color: #f4f1ea;
+    border: 1px solid #e0d8ce;
+    color: var(--color-secundario);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    min-width: 55px;
+    text-align: center;
+}

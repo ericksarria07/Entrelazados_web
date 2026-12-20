@@ -1,0 +1,798 @@
+/* Estilos de perfil.html, pasados a CSS Module con scripts/estilos-a-modulo.mjs.
+   Los nombres de clase de adentro son globales (:global) para que el modo oscuro de
+   app/estilos/tema.css los siga encontrando. */
+.pagina {
+    --font-principal: var(--fuente-redonda), var(--fuente-base), sans-serif;
+    --font-secundaria: var(--fuente-texto), var(--fuente-base), sans-serif;
+    background-image: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url('/xo.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-color: #f4f1ea;
+    color: #1a1a1a;
+    font-family: var(--font-secundaria);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.pagina :global(h1), .pagina :global(h2), .pagina :global(h3), .pagina :global(.logo) {
+    font-family: var(--font-principal);
+    font-weight: 900;
+}
+
+/* --- BARRA SUPERIOR --- */
+
+/* La cabecera está en componentes/sitio/Cabecera.module.css: aquí solo lo distinto */
+.pagina :global(.search-bar) {
+    background-color: #ffffff;
+}
+
+.pagina :global(.search-input) {
+    padding: 0 12px;
+    min-width: 0;
+}
+
+.pagina :global(.search-btn) {
+    flex-shrink: 0;
+}
+
+.pagina :global(.user-dropdown-wrapper) {
+    margin-left: auto;
+}
+
+.pagina :global(.user-btn-nav) {
+    border-color: var(--color-principal);
+    border-radius: 20px;
+    font-family: var(--font-secundaria);
+}
+
+.pagina :global(.user-nav-role) {
+    letter-spacing: normal;
+}
+
+.pagina :global(.dropdown-menu-nav) {
+    min-width: 190px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    border-color: #e0d8ce;
+}
+
+.pagina :global(.dropdown-divider-nav) {
+    background-color: #eee;
+}
+
+.pagina :global(.profile-container) {
+    max-width: 850px;
+    width: 100%;
+    margin: 30px auto;
+    padding: 0 20px 40px 20px;
+    flex: 1;
+}
+
+.pagina :global(.profile-card) {
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(61, 23, 10, 0.08);
+    border: 1px solid #e0d8ce;
+    overflow: hidden;
+}
+
+.pagina :global(.profile-header-banner) {
+    background: linear-gradient(135deg, var(--color-secundario) 0%, var(--color-principal) 100%);
+    height: 120px;
+    position: relative;
+}
+
+.pagina :global(.profile-avatar-wrapper) {
+    position: relative;
+    margin-top: -50px;
+    padding: 0 30px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+}
+
+.pagina :global(.profile-avatar) {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background-color: var(--color-principal);
+    color: #ffffff;
+    border: 4px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    flex-shrink: 0;
+}
+
+.pagina :global(.profile-header-info) {
+    padding-top: 55px;
+    padding-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.pagina :global(.profile-header-info h2) {
+    font-size: 22px;
+    color: var(--color-secundario);
+    margin-bottom: 2px;
+    line-height: 1.2;
+}
+
+.pagina :global(.role-badge) {
+    display: inline-block;
+    background-color: var(--color-principal);
+    color: #ffffff;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pagina :global(.role-badge.admin-badge) {
+    background-color: #d97706;
+    color: #ffffff;
+}
+
+.pagina :global(.profile-body) {
+    padding: 30px;
+}
+
+.pagina :global(.section-header) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-secundario);
+    border-bottom: 2px solid #f4f1ea;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+    margin-top: 35px;
+}
+
+.pagina :global(#section-proveedor), .pagina :global(#section-emprendedor), .pagina :global(#section-admin) {
+    margin-top: 35px;
+}
+
+.pagina :global(.section-header:first-child) {
+    margin-top: 0;
+}
+
+.pagina :global(.info-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.pagina :global(.info-box) {
+    background-color: #fcfbf9;
+    border: 1px solid #ebe5df;
+    border-radius: 8px;
+    padding: 12px 16px;
+}
+
+.pagina :global(.info-label) {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-principal);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pagina :global(.info-value) {
+    font-size: 14px;
+    color: #1a1a1a;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+/* ESTILOS BOTONES ACCIÓN ADMIN */
+
+.pagina :global(.admin-actions-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.pagina :global(.btn-admin-action) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #fff8f0;
+    border: 1px solid #f59f00;
+    color: var(--color-secundario);
+    padding: 12px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.2s ease;
+}
+
+.pagina :global(.btn-admin-action:hover) {
+    background-color: #f59f00;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* --- VISTA MÓVIL RESPONSIVA --- */
+
+@media (max-width: 768px) {
+    .pagina :global(.logo) {
+        font-size: 22px;
+    }
+    .pagina :global(.search-bar) {
+        order: 3;
+        width: 100% !important;
+        min-width: 100% !important;
+        display: flex !important;
+    }
+    .pagina :global(.profile-avatar-wrapper) {
+        flex-direction: column;
+        align-items: center;
+        margin-top: -50px;
+        padding: 0 15px;
+        gap: 10px;
+    }
+    .pagina :global(.profile-header-info) {
+        padding-top: 10px;
+        align-items: center;
+        text-align: center;
+    }
+    .pagina :global(.profile-body) {
+        padding: 20px 15px;
+    }
+}
+
+/* Enlace "Ver mi perfil público" junto al rol */
+
+.pagina :global(.enlace-publico) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-principal);
+    text-decoration: none;
+}
+
+.pagina :global(.enlace-publico:hover) {
+    text-decoration: underline;
+}
+
+.pagina :global(.enlace-publico[hidden]) {
+    display: none;
+}
+
+/* --- EDITAR PERFIL (formulario en la misma tarjeta) --- */
+
+.pagina :global(.perfil-acciones) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.pagina :global(.form-perfil .perfil-acciones) {
+    margin: 24px 0 0;
+}
+
+.pagina :global(.btn-perfil) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--color-principal);
+    color: #fff;
+    border: 1px solid var(--color-principal);
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-secundaria);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.pagina :global(.btn-perfil:hover:not(:disabled)) {
+    background-color: var(--color-secundario);
+}
+
+.pagina :global(.btn-perfil:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.pagina :global(.btn-perfil.btn-secundario) {
+    background-color: transparent;
+    color: var(--color-principal);
+}
+
+.pagina :global(.btn-perfil.btn-secundario:hover:not(:disabled)) {
+    background-color: rgba(125, 56, 27, 0.08);
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.btn-perfil.btn-secundario) {
+    color: #f0b48f;
+    border-color: #b5562f;
+}
+
+.pagina :global(.campo-perfil) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pagina :global(.campo-perfil.campo-ancho) {
+    grid-column: 1 / -1;
+}
+
+.pagina :global(.campo-perfil input),
+.pagina :global(.campo-perfil select),
+.pagina :global(.campo-perfil textarea) {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: var(--font-secundaria);
+    background-color: #fff;
+    color: #1a1a1a;
+}
+
+.pagina :global(.campo-perfil textarea) {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.pagina :global(.campo-perfil input:disabled) {
+    background-color: #f1ece6;
+    color: #6b5b53;
+}
+
+.pagina :global(.nota-campo) {
+    font-size: 12px;
+    color: var(--texto-suave);
+}
+
+.pagina :global(.perfil-error),
+.pagina :global(.perfil-aviso) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 16px 0 0;
+}
+
+.pagina :global(.perfil-error) {
+    color: var(--error);
+}
+
+.pagina :global(.perfil-aviso) {
+    color: var(--exito);
+    margin: 0 auto 0 0;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.perfil-error) {
+    color: #ff8f8f;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.perfil-aviso) {
+    color: #8fd19e;
+}
+
+/* Marcar la ubicación del negocio */
+.pagina :global(.ubicacion-botones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0;
+}
+
+.pagina :global(.mapa-ubicacion) {
+    height: 320px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    /* Los controles de Leaflet (z-index 1000) no tapan la cabecera ni las ventanas */
+    isolation: isolate;
+}
+
+/* Tu cuenta y tus datos */
+.pagina :global(.cuenta-datos) {
+    margin-top: 32px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.pagina :global(.cuenta-datos a) {
+    color: var(--color-principal);
+    font-weight: 700;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.cuenta-datos a) {
+    color: #f0b48f;
+}
+
+.pagina :global(.cuenta-botones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.pagina :global(.btn-perfil.btn-peligro) {
+    background-color: #a32020;
+    border-color: #a32020;
+}
+
+.pagina :global(.btn-perfil.btn-peligro:hover:not(:disabled)) {
+    background-color: #7f1717;
+}
+
+.pagina :global(.btn-perfil.btn-secundario.btn-peligro) {
+    background-color: transparent;
+    color: #a32020;
+}
+
+.pagina :global(.btn-perfil.btn-secundario.btn-peligro:hover:not(:disabled)) {
+    background-color: rgba(163, 32, 32, 0.08);
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.btn-perfil.btn-secundario.btn-peligro) {
+    color: #ff9c9c;
+    border-color: #c25555;
+}
+
+.pagina :global(.eliminar-cuenta) {
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid #a32020;
+    border-radius: 6px;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.eliminar-cuenta) {
+    border-color: #c25555;
+}
+
+.pagina :global(.eliminar-cuenta h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+    outline: none;
+}
+
+.pagina :global(.eliminar-cuenta ul) {
+    margin: 10px 0 16px;
+    padding-left: 20px;
+}
+
+.pagina :global(.eliminar-cuenta li) {
+    margin-bottom: 6px;
+}
+
+.pagina :global(.casilla-aviso) {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 4px 0 14px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.pagina :global(.casilla-aviso input) {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--color-principal);
+    flex-shrink: 0;
+}
+
+.pagina :global(.casilla-aviso small) {
+    display: block;
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 2px;
+}
+
+.pagina :global(.cambiar-clave) {
+    margin-top: 4px;
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+    width: 100%;
+}
+
+.pagina :global(.cambiar-clave h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.cambiar-clave p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.cambiar-clave .campo-perfil) {
+    max-width: 340px;
+    margin-top: 10px;
+}
+
+.pagina :global(.cambiar-clave .ayuda-clave) {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.eliminar-cuenta .campo-perfil) {
+    max-width: 340px;
+}
+
+/* FOTO DE PERFIL (_componentes/FotoPerfil.tsx) */
+.pagina :global(.profile-avatar) {
+    position: relative;
+    overflow: hidden;
+}
+
+.pagina :global(.profile-avatar img) {
+    object-fit: cover;
+}
+
+.pagina :global(.foto-perfil) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.pagina :global(.foto-perfil-botones) {
+    display: flex;
+    gap: 6px;
+}
+
+.pagina :global(.btn-foto) {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-dark);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pagina :global(.btn-foto:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Verificación en dos pasos (DosPasos.tsx) */
+.pagina :global(.dos-pasos) {
+    margin-top: 14px;
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+}
+
+.pagina :global(.dos-pasos h3) {
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.pagina :global(.dos-pasos h3:focus) {
+    outline: none;
+}
+
+.pagina :global(.dos-pasos p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.dos-pasos .campo-perfil) {
+    max-width: 340px;
+    margin-top: 10px;
+}
+
+.pagina :global(.dos-pasos .ayuda-clave) {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagina :global(.dos-pasos-metodos) {
+    border: none;
+    padding: 0;
+    margin: 0 0 8px;
+    display: grid;
+    gap: 10px;
+}
+
+.pagina :global(.dos-pasos-metodos label) {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.pagina :global(.dos-pasos-metodos input) {
+    margin-top: 3px;
+}
+
+.pagina :global(.dos-pasos-qr) {
+    display: block;
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 6px;
+    margin: 0 0 12px;
+}
+
+.pagina :global(.dos-pasos-clave),
+.pagina :global(.dos-pasos-lista code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    word-break: break-all;
+}
+
+.pagina :global(.dos-pasos-lista) {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 6px 14px;
+}
+
+.pagina :global(.enlace-boton) {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--color-principal);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pagina :global(.enlace-boton:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Verificación con documentos (Verificacion.tsx, solo proveedores) */
+.pagina :global(.verificacion) {
+    margin-top: 32px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.pagina :global(.verificacion .section-header:focus) {
+    outline: none;
+}
+
+.pagina :global(.verificacion > p) {
+    margin-bottom: 12px;
+}
+
+.pagina :global(.verificacion a) {
+    color: var(--color-principal);
+    font-weight: 700;
+}
+
+.pagina :global(.estado-verificacion) {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pagina :global(.estado-sin-enviar) {
+    background: #f1ece6;
+    color: #6b5b53;
+}
+
+.pagina :global(.estado-en-revision) {
+    background: #fdf1d3;
+    color: #7a5600;
+}
+
+.pagina :global(.estado-verificado) {
+    background: #dcf3e2;
+    color: #1d6b34;
+}
+
+.pagina :global(.estado-rechazado) {
+    background: #fbe1e1;
+    color: #9b2222;
+}
+
+.pagina :global(.verificacion-rechazo) {
+    padding: 10px 12px;
+    border-left: 4px solid var(--error);
+    background: #fdf0f0;
+    border-radius: 4px;
+}
+
+.pagina :global(.form-verificacion) {
+    padding: 18px;
+    border: 1px solid var(--border-color, #d6c7bd);
+    border-radius: 6px;
+}
+
+.pagina :global(.documentos) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.pagina :global(.documento) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pagina :global(.documento-vista) {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #f1ece6;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.verificacion a) {
+    color: #f0b48f;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-sin-enviar) {
+    background: #3a322d;
+    color: #e3d6cc;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-en-revision) {
+    background: #3d3214;
+    color: #f5d27a;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-verificado) {
+    background: #17351f;
+    color: #8fd19e;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.estado-rechazado) {
+    background: #3f1d1d;
+    color: #ff9d9d;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.verificacion-rechazo) {
+    background: #2e1c1c;
+}
+
+:global(html[data-tema="oscuro"]) .pagina :global(.documento-vista) {
+    background: #2b2522;
+}
+
+/* En modo oscuro el fondo va más oscuro, para que combine con las tarjetas */
+:global(html[data-tema="oscuro"]) .pagina {
+    background-color: #150d09;
+    background-image: linear-gradient(rgba(14, 8, 5, .80), rgba(14, 8, 5, .86)), url('/xo.webp');
+}
