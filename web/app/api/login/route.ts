@@ -25,17 +25,16 @@ export const POST = ruta(async (req) => {
   const porIp = limite("login", ipDe(req));
   const correo = textoLimpio(b.email).toLowerCase();
   const porCuenta = correo ? limite("loginCuenta", claveDeCorreo(correo)) : null;
-  await porIp.comprobar();
-  await porCuenta?.comprobar();
-  try {
-    return await iniciarSesion(b);
-  } catch (err) {
-    await porIp.sumarFallo();
+  const entrar = () => iniciarSesion(b);
+  return porIp.intentar(
     // Solo la contraseña equivocada cuenta contra la cuenta (no un correo mal escrito ni el 403)
-    if (err instanceof ErrorHttp && err.status === 401) await porCuenta?.sumarFallo();
-    throw err;
-  }
+    () => (porCuenta ? porCuenta.intentar(entrar, (err) => esError(err, 401)) : entrar()),
+    // Si lo frenó el límite de la cuenta no se probó ninguna contraseña: no gasta el de la IP
+    (err) => !esError(err, 429)
+  );
 });
+
+const esError = (err: unknown, status: number) => err instanceof ErrorHttp && err.status === status;
 
 const claveDeCorreo = (correo: string) => createHash("sha256").update(correo).digest("hex").slice(0, 32);
 

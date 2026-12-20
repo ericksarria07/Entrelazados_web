@@ -91,6 +91,9 @@ export default async function correr(ctx) {
     r = await codigo({ codigo: respaldo[2] });
     check('Tras 5 códigos equivocados → 429 aunque el sexto sea bueno, y borra el desafío', r.status === 429 && r.setCookie.some((c) => c.startsWith('dos_pasos=;')), JSON.stringify(r));
     await limpiarLimites();
+    const juntos = (await Promise.all(Array.from({ length: 20 }, (_, i) => codigo({ codigo: String(200000 + i) })))).map((x) => x.status);
+    check('…con 20 códigos equivocados a la vez solo se prueban 5 y los demás → 429', juntos.filter((s) => s === 401).length === 5 && juntos.filter((s) => s === 429).length === 15, juntos.join(','));
+    await limpiarLimites();
 
     desafio = cookieDesafio((await entrar()).setCookie);
     await q(`UPDATE usuarios SET version_sesion = version_sesion + 1 WHERE usuario_id = $1`, [id]);

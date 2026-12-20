@@ -13,8 +13,9 @@
 //
 // Es distinto de DELETE /api/admin/usuarios/[id], que borra también lo de la otra parte.
 // ==========================================================================
-import { contrasenaCoincide, nuevoToken } from "@/lib/cuentas";
-import { enTransaccion, obtenerPool } from "@/lib/db";
+import { comprobarContrasena } from "@/lib/cambiar-clave";
+import { nuevoToken } from "@/lib/cuentas";
+import { enTransaccion } from "@/lib/db";
 import { clavePunto } from "@/lib/distancias-reglas";
 import { borrarFotosChat } from "@/lib/fotos-chat";
 import { borrarFotos } from "@/lib/fotos";
@@ -22,7 +23,6 @@ import { cancelarGruposDeCuenta } from "@/lib/grupos";
 import { ErrorHttp } from "@/lib/http";
 import { enviarNotificaciones } from "@/lib/notificaciones";
 import { NOMBRE_ELIMINADA, correoEliminado } from "@/lib/legal";
-import { limite } from "@/lib/limites";
 import { esRolAdmin, type Usuario } from "@/lib/sesion";
 import { aTodos, revocarTiempoReal } from "@/lib/tiempo-real";
 import { leerFotosAntiguas } from "@/lib/utilidades";
@@ -33,18 +33,8 @@ const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}
 // Devuelve el correo que tenía la cuenta, para mandarle la confirmación
 export async function eliminarCuenta(usuario: Usuario, contrasena: unknown): Promise<string> {
   if (esRolAdmin(usuario.rol)) throw new ErrorHttp(403, "Una cuenta de administrador no se elimina desde aquí.");
-  if (typeof contrasena !== "string" || !contrasena) throw new ErrorHttp(400, "Escribí tu contraseña.", { campo: "contrasena" });
-  const intentos = limite("clave", `u${usuario.id}`);
-  await intentos.comprobar();
   const yo = usuario.id;
-  const {
-    rows: [guardada],
-  } = await obtenerPool().query<{ contrasena_hash: string }>("SELECT contrasena_hash FROM usuarios WHERE usuario_id = $1", [yo]);
-  if (!guardada || !(await contrasenaCoincide(contrasena, guardada.contrasena_hash))) {
-    await intentos.sumarFallo();
-    // 403 y no 401: la sesión sigue siendo válida
-    throw new ErrorHttp(403, "La contraseña no es correcta.", { campo: "contrasena" });
-  }
+  await comprobarContrasena(yo, contrasena, "contrasena", "La contraseña no es correcta.");
 
   const r = await enTransaccion(async (c) => {
     // Se bloquea en el mismo orden que las compras, las pujas y el cierre (publicación, subasta,
