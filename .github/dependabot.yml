@@ -3,7 +3,9 @@
 # de seguridad y abre un Pull Request con la actualización (el CI la prueba).
 # - npm de web/ (Next.js): las menores y parches van juntas en un solo PR;
 #   las mayores van una por una para revisarlas con calma.
-# - Las acciones de GitHub de los workflows (.github/workflows/).
+# - Las acciones de GitHub de los workflows (.github/workflows/). Van fijadas al SHA exacto, con la
+#   versión en un comentario: una etiqueta como @v7 se puede mover a otro código; un SHA, no.
+#   Dependabot actualiza los dos juntos.
 # Los PRs van a master, la rama principal.
 # ==========================================================================
 version: 2
