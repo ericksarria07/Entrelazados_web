@@ -28,10 +28,10 @@ export default async function correr(ctx) {
     }
     ctx.anonimo = await ctx.conectarSocket(null);
     ctx.checkTR('Una página sin sesión se conecta (solo recibe eventos públicos)', ctx.anonimo.ok, ctx.anonimo.error);
-    ctx.sP2 = (await ctx.conectarSocket(ctx.p2.token)).socket;
-    ctx.sE1 = (await ctx.conectarSocket(ctx.e1.token)).socket;
-    ctx.sE3 = (await ctx.conectarSocket(ctx.e3.token)).socket;
-    ctx.checkTR('Proveedor y emprendedores se conectan con su token', ctx.sP2.connected && ctx.sE1.connected && ctx.sE3.connected);
+    const conexiones = [];
+    for (const cuenta of [ctx.p2, ctx.e1, ctx.e3]) conexiones.push(await ctx.conectarSocket(cuenta.token));
+    [ctx.sP2, ctx.sE1, ctx.sE3] = conexiones.map((c) => c.socket);
+    ctx.checkTR('Proveedor y emprendedores se conectan con su token', conexiones.every((c) => c.ok), conexiones.map((c) => c.error ?? 'ok').join(' | '));
     if (hayTiempoReal) {
         // El permiso es de solo lectura: ni publicar ni escuchar el canal de otro usuario
         const ajeno = ctx.sE1.cliente.channels.get(ctx.sP2.canales.usuario);
