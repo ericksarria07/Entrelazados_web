@@ -8,6 +8,7 @@
 //   VERIFICAR_CORREO  '1' siempre, '0' nunca, '' solo si el correo está configurado
 //   EMAIL_USER / EMAIL_PASS / EMAIL_HOST / EMAIL_PORT   ver lib/correo.ts
 // ==========================================================================
+import { createHmac } from "node:crypto";
 import { correoConfigurado } from "@/lib/correo";
 
 const texto = (nombre: string) => (process.env[nombre] ?? "").trim();
@@ -28,6 +29,9 @@ export function jwtSecreto(): string {
     avisoSecretoCorto = true;
     console.warn(`⚠️ JWT_SECRET mide menos de ${LARGO_MINIMO_SECRETO} caracteres: cámbialo por uno largo al azar (ver README, «Seguridad»).`);
   }
+  // Las vistas previas firman con otra llave, aunque la variable tenga el mismo valor: una sesión
+  // de sus cuentas inventadas nunca sirve en producción
+  if (process.env.VERCEL_ENV === "preview") return createHmac("sha256", secreto).update("entrelazados:vista-previa").digest("hex");
   return secreto;
 }
 

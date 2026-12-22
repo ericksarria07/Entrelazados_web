@@ -26,6 +26,7 @@ import { B, PUERTO, cerrarBase, check, conSslVerificado, conectarBase, informe, 
 import { SECCIONES } from './secciones.mjs';
 import { PUERTO_RUTAS, iniciarRutas } from './rutas-simuladas.mjs';
 import { sembrar } from './semilla.mjs';
+import { sembrarVistaPrevia } from '../../scripts/datos-inventados.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(AQUI, '..', '..');
@@ -70,8 +71,17 @@ console.log('1/3 Base de pruebas: se vacía, se migra y se siembra...');
 {
     const directa = new pg.Client({ connectionString: conSslVerificado(urlMigrar) });
     await directa.connect();
-    await directa.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;');
-    await migrate(drizzle({ client: directa }), { migrationsFolder: path.join(WEB, 'db', 'migraciones') });
+    const vaciarYMigrar = async () => {
+        await directa.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;');
+        await migrate(drizzle({ client: directa }), { migrationsFolder: path.join(WEB, 'db', 'migraciones') });
+    };
+    // Los datos inventados de las vistas previas siguen sirviendo con el esquema de hoy
+    await vaciarYMigrar();
+    await sembrarVistaPrevia(directa).then(
+        (cuentas) => check('Los datos inventados de las vistas previas se cargan', cuentas.length > 0),
+        (err) => check('Los datos inventados de las vistas previas se cargan', false, err.message)
+    );
+    await vaciarYMigrar();
     await directa.end();
 }
 const pool = conectarBase(urlPruebas);
