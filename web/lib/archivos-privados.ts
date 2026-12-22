@@ -3,9 +3,10 @@
 //   * chat/          las fotos del chat (lib/fotos-chat.ts)
 //   * verificacion/  la cédula o RUC y la selfie para la insignia «Verificado» (lib/verificacion.ts)
 // En Vercel van a un Blob store PRIVADO aparte. Su token se lee de BLOB_PRIVADO_READ_WRITE_TOKEN
-// (al conectar el store al proyecto se elige el prefijo BLOB_PRIVADO). Sin esa variable, en Vercel
-// están apagadas. En tu máquina y en las pruebas van a disco (UPLOADS_DIR/<carpeta>), nunca a una
-// ruta pública. En la base queda solo el pathname ("chat/<uuid>.webp"); el navegador las pide a una
+// (al conectar el store al proyecto se elige el prefijo BLOB_PRIVADO). Sin esa variable, en
+// producción están apagadas. En las vistas previas, en tu máquina y en las pruebas van a disco
+// (UPLOADS_DIR/<carpeta>), nunca a una ruta pública: el store solo se usa en producción, aunque
+// la variable exista en otro entorno. En la base queda solo el pathname ("chat/<uuid>.webp"); el navegador las pide a una
 // ruta de la API que revisa la sesión antes de entregarlas.
 // ==========================================================================
 import crypto from "node:crypto";
@@ -16,10 +17,11 @@ import { CONTENT_TYPE, type Foto, type Formato, carpetaLocal, detectarFormato } 
 
 export type CarpetaPrivada = "chat" | "verificacion";
 
-const token = () => (process.env.BLOB_PRIVADO_READ_WRITE_TOKEN ?? "").trim();
+const enProduccion = () => process.env.VERCEL_ENV === "production";
+const token = () => (enProduccion() ? (process.env.BLOB_PRIVADO_READ_WRITE_TOKEN ?? "").trim() : "");
 
-// Encendidos con el store privado, o fuera de Vercel (disco)
-export const archivosPrivadosDisponibles = () => Boolean(token()) || !process.env.VERCEL;
+// Encendidos con el store privado, o fuera de producción (disco)
+export const archivosPrivadosDisponibles = () => Boolean(token()) || !enProduccion();
 
 const PATHNAME = /^(chat|verificacion)\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
