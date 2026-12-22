@@ -29,7 +29,16 @@ export default async function correr(ctx) {
     ctx.anonimo = await ctx.conectarSocket(null);
     ctx.checkTR('Una página sin sesión se conecta (solo recibe eventos públicos)', ctx.anonimo.ok, ctx.anonimo.error);
     const conexiones = [];
-    for (const cuenta of [ctx.p2, ctx.e1, ctx.e3]) conexiones.push(await ctx.conectarSocket(cuenta.token));
+    for (const cuenta of [ctx.p2, ctx.e1, ctx.e3]) {
+        // La sección 10 suspendió y reactivó a e1, y Ably anula los permisos de una cuenta suspendida. Con una
+        // base local llegamos aquí en segundos y puede rechazar también el nuevo: se reintenta con otro permiso
+        let c = await ctx.conectarSocket(cuenta.token);
+        for (let intento = 2; hayTiempoReal && !c.ok && intento <= 6; intento++) {
+            console.log(`  (tiempo real: intento ${intento}, ${c.error})`);
+            c = await ctx.conectarSocket(cuenta.token);
+        }
+        conexiones.push(c);
+    }
     [ctx.sP2, ctx.sE1, ctx.sE3] = conexiones.map((c) => c.socket);
     ctx.checkTR('Proveedor y emprendedores se conectan con su token', conexiones.every((c) => c.ok), conexiones.map((c) => c.error ?? 'ok').join(' | '));
     if (hayTiempoReal) {
