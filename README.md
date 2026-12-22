@@ -274,6 +274,8 @@ El resultado aparece como ✅ o ❌ junto a cada commit, en la pestaña **Action
 
 [`.github/dependabot.yml`](.github/dependabot.yml) hace que GitHub revise cada lunes las dependencias de `web/`, y una vez al mes las acciones de los workflows. Si hay versiones nuevas, abre un *pull request* hacia `master` y el CI lo prueba. Las versiones menores y los parches llegan juntos en un solo PR; las mayores, una por una.
 
+Las acciones van fijadas al SHA exacto, con la versión en un comentario (`actions/checkout@<sha> # v7.0.1`): una etiqueta como `@v7` se puede mover a otro código y un SHA no. Dependabot cambia los dos juntos. Al agregar una acción nueva, fijarla igual.
+
 `npm audit --omit=dev` (en `web/`) no debe dar vulnerabilidades. Las que vienen de una dependencia de otra librería y todavía no tienen arreglo se fuerzan en `overrides` de `web/package.json`:
 
 | Override | Por qué |
@@ -281,8 +283,10 @@ El resultado aparece como ✅ o ❌ junto a cada commit, en la pestaña **Action
 | `@vercel/cli-config` → `zod ^4.6.7` | `@vercel/blob` 2.9.0 trae zod 4.1 (GHSA-mrhx-c7xc-m3w5) |
 | `exceljs` → `uuid ^11.1.1` | exceljs 4.4.0 pide uuid 8 (GHSA-w5hq-g745-h8pq); solo usa `v4`, que no cambió |
 | `exceljs` → `unzipper ^0.12.5`, `archiver ^7.0.1`, `glob ^15.0.3` | exceljs 4.4.0 trae unzipper 0.10 («Zip Slip», GHSA-2756-j7rr-9464), archiver 5 y glob 7. Son su parte de Node (leer y escribir zips en el servidor): el sitio no la usa, porque `lib/cliente/excel.ts` carga `exceljs/dist/exceljs.min.js`, la versión ya armada para el navegador (tipos en `web/exceljs-navegador.d.ts`). Cargar esa versión también evita que el build meta la de Node |
+| `@esbuild-kit/core-utils` → `esbuild` | Solo desarrollo: lo trae `drizzle-kit` en una versión con una alerta media |
+| `@typescript-eslint/typescript-estree` → `minimatch` | Solo desarrollo: lo trae `eslint-config-next` en una versión con una alerta baja |
 
-Cuando esas librerías publiquen una versión con el arreglo, el override se puede quitar. Las 4 moderadas que quedan en `npm audit` son del esbuild viejo de `drizzle-kit`, que solo se usa en desarrollo y nunca levanta el servidor de esbuild.
+Cuando esas librerías publiquen una versión con el arreglo, el override se puede quitar. Hoy `npm audit` no da ninguna alerta, tampoco en las herramientas de desarrollo.
 
 ---
 
