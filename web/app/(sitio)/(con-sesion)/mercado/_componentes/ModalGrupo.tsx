@@ -6,7 +6,7 @@ import { api, conJSON } from "@/lib/cliente/api";
 import { estampar } from "@/lib/cliente/avisos";
 import { useFocoModal } from "@/lib/cliente/foco";
 import { leerCantidad } from "@/lib/compras-reglas";
-import { DIAS_GRUPO, RADIO_GRUPO } from "@/lib/grupos-reglas";
+import { DIAS_GRUPO, maximoPorTaller, RADIO_GRUPO } from "@/lib/grupos-reglas";
 import type { Oferta } from "./tipos";
 
 const dinero = (n: number) => "C$ " + n.toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -94,8 +94,13 @@ export default function ModalGrupo({ oferta, alCerrar, alAbrir }: { oferta: Ofer
               value={cantidad}
               onChange={(e) => setCantidad(e.target.value)}
               aria-invalid={!!errorDe("cantidad") || undefined}
-              aria-describedby={errorDe("cantidad") ? "grupoCantidad-error" : undefined}
+              aria-describedby={errorDe("cantidad") ? "grupoCantidad-error" : "grupoCantidad-maximo"}
             />
+            {escalon && (
+              <p id="grupoCantidad-maximo" className="compra-nota">
+                Cada taller puede pedir hasta {numero(maximoPorTaller(escalon.desde))}.
+              </p>
+            )}
             {errorDe("cantidad") && (
               <p id="grupoCantidad-error" className="error-campo" role="alert">
                 <i className="ti ti-alert-circle" aria-hidden="true" /> {errorDe("cantidad")}

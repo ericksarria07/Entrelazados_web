@@ -11,6 +11,7 @@ export const ACCIONES = {
   usuario_insignia: "Cambió la insignia de verificado",
   verificacion_revisar: "Revisó los documentos de verificación",
   verificacion_ver_foto: "Vio una foto de verificación",
+  oferta_editar: "Editó una publicación",
   oferta_eliminar: "Retiró una publicación",
   categoria_crear: "Creó una categoría",
   denuncia_revisar: "Cerró una denuncia",

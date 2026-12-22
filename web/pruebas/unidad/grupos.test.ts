@@ -1,7 +1,7 @@
 // Compra en grupo (lib/grupos-reglas.ts)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { avance, cabeEnDisponible, leerNuevoGrupo, textoCierre } from "../../lib/grupos-reglas.ts";
+import { avance, cabeEnDisponible, leerNuevoGrupo, maximoPorTaller, textoCierre } from "../../lib/grupos-reglas.ts";
 
 const ESCALONES = [
   { desde: 50, precio: 45 },
@@ -24,6 +24,15 @@ test("abrir: errores con su campo", () => {
   assert.equal(campo(leerNuevoGrupo({ escalon: 50, cantidad: 10, dias: 15 }, ESCALONES)), "dias");
   assert.equal(campo(leerNuevoGrupo({ escalon: 50, cantidad: 10, radioKm: 5 }, ESCALONES)), "radioKm");
   assert.equal(campo(leerNuevoGrupo({ escalon: 50, cantidad: 10, radioKm: 30.5 }, ESCALONES)), "radioKm");
+});
+
+test("cada taller pone como mucho el 70 % de la meta", () => {
+  assert.equal(maximoPorTaller(100), 70);
+  assert.equal(maximoPorTaller(50), 35);
+  assert.equal(maximoPorTaller(33.33), 23.33);
+  assert.equal("error" in leerNuevoGrupo({ escalon: 100, cantidad: 70 }, ESCALONES), false);
+  const r = leerNuevoGrupo({ escalon: 100, cantidad: 70.01 }, ESCALONES);
+  assert.equal("error" in r && r.campo, "cantidad");
 });
 
 test("avance: lleva, falta, porcentaje y logrado", () => {

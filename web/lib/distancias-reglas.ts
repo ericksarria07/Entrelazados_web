@@ -34,6 +34,9 @@ export function leerPunto(valor: unknown): Punto | null {
   return { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) };
 }
 
+// 2 decimales ≈ 1,1 km: lo que se usa del punto de otra persona
+export const redondearKm = (grados: number) => Number(grados.toFixed(2));
+
 export const clavePunto = (p: Punto) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
 
 // Metros en línea recta (haversine)

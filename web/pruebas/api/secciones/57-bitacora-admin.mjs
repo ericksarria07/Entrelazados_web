@@ -86,6 +86,20 @@ export default async function correr(ctx) {
     await api('DELETE', `/api/ofertas/${propia}`, { token: prov.token });
     check('…cuando la borra su dueño no se anota', (await cuantos('oferta_eliminar')) === 1);
 
+    // El admin también puede editar y borrar por la ruta de las publicaciones: queda igual
+    const { insertId: ajena } = await q(
+        `INSERT INTO ofertas (proveedor_id, titulo_material, categoria_id, precio, unidad_medida, distancia_simulada_km)
+         SELECT $1, 'Cuero que edita el admin', min(categoria_id), 100, 'par', 0 FROM categorias_materiales RETURNING oferta_id`, [prov.id]);
+    const cat = (await q(`SELECT categoria_id FROM ofertas WHERE oferta_id = $1`, [ajena]))[0].CategoriaID;
+    const cambios = { titulo: 'Cuero que edita el admin', precio: 90, unidad: 'par', categoriaId: cat };
+    r = await A('PUT', `/api/ofertas/${ajena}`, cambios);
+    f = await ultimo('oferta_editar');
+    check('Editar la publicación de otra persona: dueño y precio antes y después', r.status === 200 && f?.o1 === ajena && f.u1 === prov.id && /100/.test(f.d1.antes) && /90/.test(f.d1.despues), JSON.stringify([r.data, f]));
+    await api('PUT', `/api/ofertas/${ajena}`, { token: prov.token, body: cambios });
+    check('…cuando la edita su dueño no se anota', (await cuantos('oferta_editar')) === 1);
+    r = await A('DELETE', `/api/ofertas/${ajena}`);
+    check('Borrarla desde la ruta de publicaciones también queda', r.status === 200 && (await ultimo('oferta_eliminar')).o1 === ajena, JSON.stringify(r.data));
+
     r = await A('POST', '/api/admin/categorias', { nombreCategoria: 'Hebillas de bitácora' });
     f = await ultimo('categoria_crear');
     check('Crear una categoría', r.status === 200 && f.t1 === 'Categoria' && f.o1 === r.data.id && f.d1.nombre === 'Hebillas de bitácora', JSON.stringify(f));

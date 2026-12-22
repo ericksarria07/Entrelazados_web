@@ -7,6 +7,12 @@ export const DIAS_GRUPO = { minimo: 3, maximo: 14, porDefecto: 7 } as const;
 export const RADIO_GRUPO = { minimo: 10, maximo: 100, porDefecto: 30 } as const;
 export const MAX_AVISADOS_GRUPO = 50;
 
+// Cada taller pone como mucho el 70 % de la meta: así nadie la completa solo y siempre hacen falta dos
+export const PARTE_MAXIMA = 70;
+export const maximoPorTaller = (meta: number) => Math.floor(meta * PARTE_MAXIMA) / 100;
+export const textoMaximoPorTaller = (meta: number) =>
+  `En esta compra en grupo cada taller puede pedir como máximo ${maximoPorTaller(meta)} (el ${PARTE_MAXIMA} % de la meta).`;
+
 export type NuevoGrupo = { meta: number; precio: number; cantidad: number; dias: number; radioKm: number };
 
 const entero = (v: unknown, porDefecto: number) => (v === undefined || v === null || v === "" ? porDefecto : Number(v));
@@ -21,6 +27,7 @@ export function leerNuevoGrupo(body: Record<string, unknown>, escalones: Escalon
   if (!cantidad) return { error: "Escribí cuánto querés comprar vos, mayor que 0 y con 2 decimales como máximo.", campo: "cantidad" };
   if (cantidad >= escalon.desde)
     return { error: `Con ${cantidad} ya llegás solo al precio por cantidad: comprá directo, sin grupo.`, campo: "cantidad" };
+  if (cantidad > maximoPorTaller(escalon.desde)) return { error: textoMaximoPorTaller(escalon.desde), campo: "cantidad" };
   const dias = entero(body.dias, DIAS_GRUPO.porDefecto);
   if (!Number.isInteger(dias) || dias < DIAS_GRUPO.minimo || dias > DIAS_GRUPO.maximo)
     return { error: `Elegí de ${DIAS_GRUPO.minimo} a ${DIAS_GRUPO.maximo} días para juntar al grupo.`, campo: "dias" };
