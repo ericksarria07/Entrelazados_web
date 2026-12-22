@@ -12,7 +12,7 @@
 // ==========================================================================
 import { obtenerPool } from "@/lib/db";
 import { ubicarDepartamento } from "@/lib/departamentos";
-import { type Distancia, type Punto, aKm, clavePunto, metrosEnLineaRecta } from "@/lib/distancias-reglas";
+import { type Distancia, type Punto, aKm, clavePunto, metrosEnLineaRecta, redondearKm } from "@/lib/distancias-reglas";
 
 const URL_RUTAS = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car";
 const DIAS_GUARDADA = 90;
@@ -23,7 +23,9 @@ const PAUSA_TRAS_FALLO_MS = 60_000;
 type Ubicacion = Punto & { exacta: boolean; departamento: string | null };
 type Ruta = { metros: number | null; segundos: number | null };
 
-async function ubicacionesDe(ids: number[]): Promise<Map<number, Ubicacion>> {
+// Solo quien mira usa su punto tal cual; el de los demás se redondea a ~1 km, para que no se
+// pueda ubicar un local midiendo distancias desde varios lugares
+async function ubicacionesDe(ids: number[], exactoDe: number | null): Promise<Map<number, Ubicacion>> {
   const { rows } = await obtenerPool().query<{
     usuario_id: number;
     latitud: number | null;
@@ -39,7 +41,8 @@ async function ubicacionesDe(ids: number[]): Promise<Map<number, Ubicacion>> {
   for (const f of rows) {
     const depto = ubicarDepartamento(f.nombre_departamento);
     const departamento = depto?.nombre ?? null;
-    if (f.latitud !== null && f.longitud !== null) mapa.set(f.usuario_id, { lat: f.latitud, lng: f.longitud, exacta: true, departamento });
+    const punto = f.usuario_id === exactoDe ? (v: number) => v : redondearKm;
+    if (f.latitud !== null && f.longitud !== null) mapa.set(f.usuario_id, { lat: punto(f.latitud), lng: punto(f.longitud), exacta: true, departamento });
     else if (depto) mapa.set(f.usuario_id, { lat: depto.lat, lng: depto.lng, exacta: false, departamento });
   }
   return mapa;
@@ -111,11 +114,12 @@ async function rutasDesde(origen: Punto, destinos: Punto[]): Promise<Map<string,
 }
 
 // Distancia de `usuarioId` a cada proveedor. Quien no tiene una ubicación reconocible no aparece.
-export async function distanciasA(usuarioId: number, proveedorIds: number[]): Promise<Map<number, Distancia>> {
+// redondearOrigen: cuando el resultado lo va a ver otra persona y no quien está en el origen.
+export async function distanciasA(usuarioId: number, proveedorIds: number[], { redondearOrigen = false } = {}): Promise<Map<number, Distancia>> {
   const otros = [...new Set(proveedorIds)].filter((id) => id !== usuarioId);
   const resultado = new Map<number, Distancia>();
   if (!otros.length) return resultado;
-  const ubicaciones = await ubicacionesDe([usuarioId, ...otros]);
+  const ubicaciones = await ubicacionesDe([usuarioId, ...otros], redondearOrigen ? null : usuarioId);
   const yo = ubicaciones.get(usuarioId);
   if (!yo) return resultado;
   const destinos = otros.flatMap((id) => ubicaciones.get(id) ?? []);

@@ -142,8 +142,8 @@ export async function eliminarOferta(
     const avisosGrupos = await cancelarGruposDeOferta(c, ofertaId, "la publicación se borró");
     // Las fotos_ofertas se borran en cascada; las subastas conservan su historial (oferta_id = NULL)
     await c.query("DELETE FROM ofertas WHERE oferta_id = $1", [ofertaId]);
-    // Retirada por un administrador: queda en la bitácora
-    if (autor) {
+    // Retirada por un administrador: queda en la bitácora (si es suya, no es moderación)
+    if (autor && oferta.proveedor_id !== autor.adminId) {
       await registrar(c, autor, {
         accion: "oferta_eliminar",
         objetivo: "Oferta",

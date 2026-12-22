@@ -43,6 +43,8 @@ export default async function correr(ctx) {
     check('Sin precio por cantidad → 400 (campo escalon)', r.status === 400 && r.data.campo === 'escalon', JSON.stringify(r.data));
     r = await abrir(e1, { ofertaId: oferta, escalon: 100, cantidad: 100 });
     check('Si ya llega solo a la meta → 400 (campo cantidad)', r.status === 400 && r.data.campo === 'cantidad', JSON.stringify(r.data));
+    r = await abrir(e1, { ofertaId: oferta, escalon: 100, cantidad: 80 });
+    check('Abrir pidiendo más del 70 % de la meta → 400', r.status === 400 && r.data.campo === 'cantidad' && /70/.test(r.data.message), JSON.stringify(r.data));
     r = await abrir(e1, { ofertaId: oferta, escalon: 100, cantidad: 30, dias: 7, radioKm: 30 });
     const grupoId = r.data.grupoId;
     check('Abrir → 201 y avisa a los talleres dentro del radio', r.status === 201 && grupoId > 0 && r.data.avisados >= 3, JSON.stringify(r.data));
@@ -59,8 +61,12 @@ export default async function correr(ctx) {
     r = await api('GET', '/api/grupos', { token: e3.token });
     const visto = Array.isArray(r.data) ? r.data.find((g) => g.grupoId === grupoId) : null;
     check('Los demás lo ven con el avance, sin saber quiénes participan', visto?.lleva === 70 && visto.miCantidad === null && !('participantes' in visto), JSON.stringify(visto));
-    r = await sumar(e3, grupoId, 90);
-    check('La suma no pasa de lo disponible (150) → 409', r.status === 409, JSON.stringify(r.data));
+    r = await sumar(e3, grupoId, 71);
+    check('Sumarse con más del 70 % de la meta → 400', r.status === 400 && r.data.campo === 'cantidad', JSON.stringify(r.data));
+    await q(`UPDATE ofertas SET cantidad_disponible = 120 WHERE oferta_id = $1`, [oferta]);
+    r = await sumar(e3, grupoId, 60);
+    check('La suma no pasa de lo disponible (120) → 409', r.status === 409, JSON.stringify(r.data));
+    await q(`UPDATE ofertas SET cantidad_disponible = 150 WHERE oferta_id = $1`, [oferta]);
     r = await sumar(e2, grupoId, 45, 'PATCH');
     check('Cambiar mi cantidad → lleva 75', r.status === 200 && r.data.lleva === 75 && r.data.miCantidad === 45, JSON.stringify(r.data));
 
@@ -110,6 +116,19 @@ export default async function correr(ctx) {
     check('Otro no lo cancela → 403', r.status === 403, JSON.stringify(r.data));
     r = await api('DELETE', `/api/grupos/${deSalir}`, { token: e1.token });
     check('Quien lo abrió lo cancela → 200', r.status === 200, JSON.stringify(r.data));
+
+    // ------------------------------------------------ subasta con pujas
+    const enSubasta = await publicar('Cuero en subasta y en grupo', { escalones: [{ desde: 100, precio: 40 }], subasta: true });
+    r = await abrir(e1, { ofertaId: enSubasta, escalon: 100, cantidad: 10 });
+    const deSubasta = r.data.grupoId;
+    check('Con la subasta sin pujas se puede abrir el grupo', r.status === 201, JSON.stringify(r.data));
+    const subastaId = (await q(`SELECT subasta_id FROM subastas WHERE oferta_id = $1`, [enSubasta]))[0].SubastaID;
+    r = await api('POST', '/api/pujas', { token: e2.token, body: { subastaId, montoPuja: 1000 } });
+    const trasPuja = (await q(`SELECT estado FROM compras_grupo WHERE grupo_id = $1`, [deSubasta]))[0].Estado;
+    const avisoPuja = await q(`SELECT 1 FROM notificaciones WHERE usuario_id = $1 AND tipo = 'GrupoCerrado' AND referencia_id = $2`, [e1.id, deSubasta]);
+    check('La primera puja cancela el grupo abierto y avisa', r.status === 200 && trasPuja === 'Cancelada' && avisoPuja.length === 1, JSON.stringify([r.status, trasPuja, avisoPuja.length]));
+    r = await abrir(e3, { ofertaId: enSubasta, escalon: 100, cantidad: 10 });
+    check('Con pujas ya no se abren grupos → 409', r.status === 409 && /pujas/.test(r.data.message), JSON.stringify(r.data));
 
     // ------------------------------------------------ mis datos
     r = await api('GET', '/api/cuenta/datos', { token: e2.token });

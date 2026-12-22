@@ -4,6 +4,7 @@
 // (lib/tratos.ts): el proveedor lo acepta o lo rechaza, se completa y se califica.
 // El precio sale siempre de la base. No se paga en el sitio: lo acuerdan las dos partes.
 // ==========================================================================
+import type { PoolClient } from "pg";
 import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { CANTIDAD_MAXIMA, estaAgotada, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
@@ -14,6 +15,19 @@ import { aUsuario } from "@/lib/tiempo-real";
 import { cordobas, enteroPositivo } from "@/lib/utilidades";
 import { escalonesGuardados, precioPorCantidad, textoEscalon } from "@/lib/volumen-reglas";
 import { leerPrecioPropuesto } from "@/lib/negociacion-reglas";
+
+// Con la subasta ya pujada, el material no se vende por otro lado (compra directa ni en grupo).
+// Primero se bloquea la subasta y después se cuentan las pujas: si una estaba entrando, ya se ve.
+// Cuenta también la vencida que aún no se cierra: ese lote ya tiene ganador.
+export async function exigirSubastaSinPujas(c: PoolClient, ofertaId: number): Promise<void> {
+  const { rows: subastas } = await c.query<{ subasta_id: number }>(
+    "SELECT subasta_id FROM subastas WHERE oferta_id = $1 AND estado = 'Activa' FOR UPDATE",
+    [ofertaId]
+  );
+  if (!subastas.length) return;
+  const { rows: pujas } = await c.query("SELECT 1 FROM pujas WHERE subasta_id = ANY($1) LIMIT 1", [subastas.map((s) => s.subasta_id)]);
+  if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Podés participar en Subastas Activas.");
+}
 
 // Para el botón de cada tarjeta: ConPujas (su subasta ya tiene pujas, no se vende directo) y
 // SolicitudAbierta (quien mira ya la pidió). Devuelve una función ofertaId → esos dos datos.
@@ -93,16 +107,7 @@ export async function solicitarCompra(
     );
     if (abiertas.length) throw new ErrorHttp(409, "Ya tenés una solicitud abierta de esta publicación. Seguila en tu dashboard.");
 
-    // Primero se bloquea la subasta y después se cuentan las pujas: si una estaba entrando, ya se ve.
-    // Cuenta también la vencida que aún no se cierra: ese lote ya tiene ganador.
-    const { rows: subastas } = await c.query<{ subasta_id: number }>(
-      "SELECT subasta_id FROM subastas WHERE oferta_id = $1 AND estado = 'Activa' FOR UPDATE",
-      [ofertaId]
-    );
-    if (subastas.length) {
-      const { rows: pujas } = await c.query("SELECT 1 FROM pujas WHERE subasta_id = ANY($1) LIMIT 1", [subastas.map((s) => s.subasta_id)]);
-      if (pujas.length) throw new ErrorHttp(409, "La subasta de este material ya tiene pujas. Podés participar en Subastas Activas.");
-    }
+    await exigirSubastaSinPujas(c, ofertaId);
 
     const precioNormal = Number(oferta.precio);
     const escalones = escalonesGuardados(oferta.escalones_precio);

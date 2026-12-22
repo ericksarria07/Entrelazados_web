@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useEventoTiempoReal } from "@/componentes/sitio/ProveedorSitio";
 import { api, conJSON } from "@/lib/cliente/api";
 import { avisar, confirmar, estampar } from "@/lib/cliente/avisos";
+import { maximoPorTaller } from "@/lib/grupos-reglas";
 
 type Grupo = {
   grupoId: number;
@@ -154,14 +155,16 @@ export default function Grupos({ visible, version }: { visible: boolean; version
                   participar(g);
                 }}
               >
-                <label htmlFor={`cantidad-grupo-${g.grupoId}`}>{g.miCantidad === null ? "¿Cuánto querés?" : "Cambiar mi cantidad"}</label>
+                <label htmlFor={`cantidad-grupo-${g.grupoId}`}>
+                  {g.miCantidad === null ? "¿Cuánto querés?" : "Cambiar mi cantidad"} (hasta {numero(maximoPorTaller(g.meta))})
+                </label>
                 <input
                   id={`cantidad-grupo-${g.grupoId}`}
                   className="form-input"
                   inputMode="decimal"
                   autoComplete="off"
                   maxLength={9}
-                  placeholder={g.miCantidad === null ? String(Math.min(g.falta, g.meta)) : String(g.miCantidad)}
+                  placeholder={g.miCantidad === null ? String(Math.min(g.falta, maximoPorTaller(g.meta))) : String(g.miCantidad)}
                   value={cantidades[g.grupoId] ?? ""}
                   onChange={(e) => setCantidades((c) => ({ ...c, [g.grupoId]: e.target.value }))}
                 />

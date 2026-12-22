@@ -88,7 +88,8 @@ export default async function correr(ctx) {
     await q(`UPDATE subastas SET fecha_fin = now() + interval '2 minutes' WHERE subasta_id = $1`, [final]);
     r = await pujar(e1, final, 110);
     let ff = await fila(final);
-    const falta = (new Date(ff.FechaFin) - Date.now()) / 60000;
+    // Con el reloj de la base: el de la máquina que corre las pruebas puede estar corrido unos segundos
+    const falta = (await q(`SELECT (extract(epoch FROM fecha_fin - now()) / 60)::float8 AS "min1" FROM subastas WHERE subasta_id = $1`, [final]))[0].min1;
     check('Una puja con 2 min restantes alarga el cierre a ~5 min', r.status === 200 && ff.Extensiones === 1 && falta > 4 && falta <= 5.1, `${falta} min, ${ff.Extensiones}`);
     await q(`UPDATE subastas SET fecha_fin = now() + interval '3 hours' WHERE subasta_id = $1`, [final]);
     await pujar(e2, final, 120);

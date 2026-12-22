@@ -42,7 +42,7 @@ export const GRUPOS: Grupo[] = [
       {
         p: "¿Cómo busco un material cerca de mi taller?",
         r: [
-          "En el **Mercado** escribí lo que buscás o elegí una categoría, y mové el radio de cercanía. Para que la distancia sea exacta, marcá tu taller en el mapa de **Mi perfil**: los kilómetros se miden por carretera. Nadie más ve ese punto.",
+          "En el **Mercado** escribí lo que buscás o elegí una categoría, y mové el radio de cercanía. Para que la distancia sea exacta, marcá tu taller en el mapa de **Mi perfil**: los kilómetros se miden por carretera. Nadie más ve ese punto, y para medirle la distancia a otra persona se usa redondeado a 1 km.",
         ],
       },
       {
@@ -83,7 +83,7 @@ export const GRUPOS: Grupo[] = [
       {
         p: "¿Cómo funciona la compra en grupo?",
         r: [
-          "Si una publicación tiene precio por cantidad (por ejemplo, «desde 100 pie²: C$ 40») y vos necesitás menos, tocá **Comprar en grupo**: ponés tu cantidad, el plazo (3 a 14 días) y a cuántos kilómetros pueden estar los talleres que se sumen. Les avisamos a los talleres cercanos y cada uno se suma con lo suyo en la pestaña *En grupo* del Mercado.",
+          "Si una publicación tiene precio por cantidad (por ejemplo, «desde 100 pie²: C$ 40») y vos necesitás menos, tocá **Comprar en grupo**: ponés tu cantidad (hasta el 70 % de la meta), el plazo (3 a 14 días) y a cuántos kilómetros pueden estar los talleres que se sumen. Les avisamos a los talleres cercanos y cada uno se suma con lo suyo en la pestaña *En grupo* del Mercado.",
           "Si entre todos llegan a la cantidad, a cada uno le sale su solicitud de compra con el precio rebajado; el proveedor las acepta y cada uno acuerda su pago y su entrega. Si al cerrar el plazo no llegan, no se compra nada. Nadie ve quiénes participan: solo cuántos son y cuánto llevan.",
         ],
       },

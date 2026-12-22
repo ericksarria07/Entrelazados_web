@@ -2990,7 +2990,7 @@ paths:
         - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 20 } }
         - { name: admin, in: query, description: ID del administrador, schema: { type: integer } }
-        - { name: accion, in: query, schema: { type: string, enum: [usuario_estado, usuario_eliminar, usuario_correo, usuario_confirmar_correo, usuario_quitar_dos_pasos, usuario_insignia, verificacion_revisar, verificacion_ver_foto, oferta_eliminar, categoria_crear, denuncia_revisar, error_resolver, subastas_cerrar] } }
+        - { name: accion, in: query, schema: { type: string, enum: [usuario_estado, usuario_eliminar, usuario_correo, usuario_confirmar_correo, usuario_quitar_dos_pasos, usuario_insignia, verificacion_revisar, verificacion_ver_foto, oferta_editar, oferta_eliminar, categoria_crear, denuncia_revisar, error_resolver, subastas_cerrar] } }
         - { name: usuario, in: query, description: ID de la cuenta afectada, schema: { type: integer } }
         - { name: desde, in: query, schema: { type: string, format: date } }
         - { name: hasta, in: query, schema: { type: string, format: date } }

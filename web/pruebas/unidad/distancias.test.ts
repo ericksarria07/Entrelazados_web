@@ -1,7 +1,7 @@
 // Reglas de las distancias (lib/distancias-reglas.ts)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Distancia, RADIO, aKm, clavePunto, leerPunto, metrosEnLineaRecta, textoDistancia, textoDuracion, textoRadio } from "../../lib/distancias-reglas.ts";
+import { type Distancia, RADIO, aKm, clavePunto, leerPunto, metrosEnLineaRecta, textoDistancia, textoDuracion, textoRadio, redondearKm } from "../../lib/distancias-reglas.ts";
 
 const base: Distancia = { km: 95, minutos: 92, porCarretera: true, aproximada: false, mismoDepartamento: false, miPuntoMarcado: true };
 
@@ -54,4 +54,9 @@ test("textoDistancia dice cómo se midió", () => {
 test("el máximo del control de cercanía es todo el país", () => {
   assert.equal(textoRadio(RADIO.maximo), "Todo el país");
   assert.equal(textoRadio(30), "30 km");
+});
+
+test("el punto de otra persona se redondea a ~1 km", () => {
+  assert.equal(redondearKm(12.4879), 12.49);
+  assert.equal(redondearKm(-86.878), -86.88);
 });

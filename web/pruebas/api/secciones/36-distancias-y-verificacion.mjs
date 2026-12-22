@@ -63,7 +63,10 @@ export default async function correr(ctx) {
     r = await ubicar(prov, { lat: LEON.lat + 0.05, lng: LEON.lng });
     check('El proveedor marca su punto y lo ve en su perfil', r.status === 200 && r.data.Latitud === 12.4879 && r.data.Longitud === -86.878, JSON.stringify(r.data));
     await ubicar(deManagua, MANAGUA);
+    rutas.pedidos.length = 0;
     o = (await ver(deManagua.token)).datos[0];
+    const pedido = JSON.stringify(rutas.pedidos);
+    check('El punto de la otra persona se usa redondeado (~1 km); el propio, exacto', pedido.includes('[-86.88,12.49]') && !pedido.includes('12.4879') && pedido.includes('[-86.2514,12.1364]'), pedido);
     check('Con los dos puntos marcados la distancia ya no es aproximada', o.Distancia?.aproximada === false && o.Distancia.miPuntoMarcado && Number.isInteger(o.Distancia.km), JSON.stringify(o.Distancia));
     const publico = JSON.stringify([(await ver(deManagua.token)), (await api('GET', `/api/usuarios/${prov.id}/publico`)).data, (await api('GET', '/api/mapa/proveedores', { token: deManagua.token })).data]);
     check('Nadie más recibe el punto del proveedor (ofertas, perfil público y mapa)', !publico.includes('12.4879'));

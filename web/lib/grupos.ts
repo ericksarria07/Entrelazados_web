@@ -11,10 +11,11 @@
 // ==========================================================================
 import type { Pool, PoolClient } from "pg";
 import { exigirSinBloqueo } from "@/lib/bloqueos";
+import { exigirSubastaSinPujas } from "@/lib/compras";
 import { estaAgotada, leerCantidad, textoCantidad, totalCompra } from "@/lib/compras-reglas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
 import { distanciasA } from "@/lib/distancias";
-import { avance, cabeEnDisponible, leerNuevoGrupo, MAX_AVISADOS_GRUPO, textoCierre } from "@/lib/grupos-reglas";
+import { avance, cabeEnDisponible, leerNuevoGrupo, MAX_AVISADOS_GRUPO, maximoPorTaller, textoCierre, textoMaximoPorTaller } from "@/lib/grupos-reglas";
 import { ErrorHttp } from "@/lib/http";
 import { enviarNotificaciones, type AvisoNotificacion } from "@/lib/notificaciones";
 import { aTodos, aUsuario } from "@/lib/tiempo-real";
@@ -142,7 +143,8 @@ export async function abrirGrupo(yo: number, body: Record<string, unknown>, urlB
      WHERE lower(tipo_rol) = 'emprendedor' AND estado_cuenta = 'Activo' AND eliminada_en IS NULL AND usuario_id <> $1`,
     [yo]
   );
-  const distancias = await distanciasA(yo, emprendedores.map((e) => e.id));
+  // El aviso les dice a ellos a cuántos km está quien lo abrió: su punto también va redondeado
+  const distancias = await distanciasA(yo, emprendedores.map((e) => e.id), { redondearOrigen: true });
   const cerca = [...distancias].filter(([, d]) => d.km <= r.radioKm).sort((a, b) => a[1].km - b[1].km).slice(0, MAX_AVISADOS_GRUPO);
   await enviarNotificaciones(
     cerca.map(([id, d]) => ({
@@ -174,6 +176,7 @@ async function ofertaParaGrupo(c: PoolClient, ofertaId: number, yo: number): Pro
   if (o.proveedor_id === yo) throw new ErrorHttp(403, "No podés comprar tu propia publicación.");
   if (String(o.estado_cuenta ?? "").toLowerCase() !== "activo") throw new ErrorHttp(409, "Este proveedor no está disponible en este momento.");
   await exigirSinBloqueo(c, yo, o.proveedor_id);
+  await exigirSubastaSinPujas(c, ofertaId);
   const disponible = o.cantidad_disponible === null ? null : Number(o.cantidad_disponible);
   if (estaAgotada({ agotada: o.agotada, disponible })) throw new ErrorHttp(409, "Esta publicación está agotada.");
   return { ...o, disponible };
@@ -199,7 +202,7 @@ export async function participar(yo: number, idGrupo: unknown, cantidadPedida: u
   );
   if (!datos) throw noExiste();
   if (!datos.estoy && datos.creador_id !== yo) {
-    const d = (await distanciasA(datos.creador_id, [yo])).get(yo);
+    const d = (await distanciasA(yo, [datos.creador_id])).get(datos.creador_id);
     if (!d || d.km > datos.radio_km) throw new ErrorHttp(403, `Esta compra en grupo es para talleres a ${datos.radio_km} km o menos de quien la abrió.`);
   }
 
@@ -207,6 +210,8 @@ export async function participar(yo: number, idGrupo: unknown, cantidadPedida: u
     // FOR UPDATE: dos personas que completan la meta a la vez no la cierran dos veces
     const g = await grupoAbiertoParaCambiar(c, grupoId);
     const oferta = await ofertaParaGrupo(c, g.oferta_id, yo);
+    const meta = Number(g.cantidad_meta);
+    if (cantidad > maximoPorTaller(meta)) throw new ErrorHttp(400, textoMaximoPorTaller(meta), { campo: "cantidad" });
     const {
       rows: [{ otros }],
     } = await c.query<{ otros: string }>(

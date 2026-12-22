@@ -1,6 +1,7 @@
 // /api/ofertas/[id] (de rutas/ofertas.js)
 //   PUT     editar (su dueño o el admin)
 //   DELETE  eliminar (su dueño o el admin)
+import { autorDe, registrar } from "@/lib/bitacora";
 import { urlPublica } from "@/lib/config";
 import { enTransaccion } from "@/lib/db";
 import { avisarRebaja } from "@/lib/favoritos";
@@ -14,7 +15,7 @@ import { limite } from "@/lib/limites";
 import { escalonesGuardados, leerEscalones } from "@/lib/volumen-reglas";
 import { exigirRoles, exigirSesion } from "@/lib/sesion";
 import { aTodos } from "@/lib/tiempo-real";
-import { enteroPositivo, leerFotosAntiguas } from "@/lib/utilidades";
+import { cordobas, enteroPositivo, leerFotosAntiguas } from "@/lib/utilidades";
 
 type Contexto = RouteContext<"/api/ofertas/[id]">;
 
@@ -67,7 +68,7 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       const {
         rows: [oferta],
       } = await c.query(
-        `SELECT oferta_id, proveedor_id, precio, fotos, escalones_precio FROM ofertas
+        `SELECT oferta_id, proveedor_id, titulo_material, precio, fotos, escalones_precio FROM ofertas
          WHERE oferta_id = $1 ${usuario.esAdmin ? "" : "AND proveedor_id = $2"} FOR UPDATE`,
         usuario.esAdmin ? [ofertaId] : [ofertaId, usuario.id]
       );
@@ -132,6 +133,16 @@ export const PUT = ruta<Contexto>(async (req, ctx) => {
       );
       // Compras en grupo que apuntaban a un precio por cantidad que ya no está (o cambió): se cancelan
       const avisosGrupos = await cancelarGruposDeOferta(c, ofertaId, "el proveedor cambió el precio por cantidad", escalones);
+      // Un administrador que edita la publicación de otra persona queda en la bitácora
+      if (usuario.esAdmin && oferta.proveedor_id !== usuario.id) {
+        await registrar(c, autorDe(req, usuario), {
+          accion: "oferta_editar",
+          objetivo: "Oferta",
+          objetivoId: ofertaId,
+          usuarioId: oferta.proveedor_id,
+          detalle: { titulo: oferta.titulo_material, antes: cordobas(Number(oferta.precio)), despues: cordobas(datos.precio) },
+        });
+      }
       return {
         avisosGrupos,
         borradas,
@@ -172,7 +183,7 @@ export const DELETE = ruta<Contexto>(async (req, ctx) => {
   const usuario = await exigirSesion(req);
   const { id } = await ctx.params;
   const resultado = usuario.esAdmin
-    ? await eliminarOferta(id, { moderadorId: usuario.id, urlBase: urlPublica(req) })
+    ? await eliminarOferta(id, { moderadorId: usuario.id, urlBase: urlPublica(req), autor: autorDe(req, usuario) })
     : await eliminarOferta(id, { proveedorId: usuario.id });
   if (resultado.pujas > 0) {
     throw new ErrorHttp(

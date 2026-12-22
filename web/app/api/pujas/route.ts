@@ -8,6 +8,7 @@ import { urlPublica } from "@/lib/config";
 import { exigirSinBloqueo } from "@/lib/bloqueos";
 import { cerrarVencidasSiToca } from "@/lib/cierre-subastas";
 import { enTransaccion, obtenerPool } from "@/lib/db";
+import { cancelarGruposDeOferta } from "@/lib/grupos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { type AvisoNotificacion, enviarNotificaciones } from "@/lib/notificaciones";
 import { PRECIO_MAXIMO } from "@/lib/ofertas";
@@ -57,7 +58,7 @@ export const POST = ruta(async (req) => {
     const {
       rows: [subasta],
     } = await c.query(
-      `SELECT s.subasta_id, s.proveedor_id, s.titulo_lote, s.precio_actual, s.fecha_fin, s.precio_minimo,
+      `SELECT s.subasta_id, s.oferta_id, s.proveedor_id, s.titulo_lote, s.precio_actual, s.fecha_fin, s.precio_minimo,
               (SELECT count(*)::int FROM pujas p WHERE p.subasta_id = s.subasta_id) AS total_pujas
        FROM subastas s WHERE s.subasta_id = $1`,
       [subastaId]
@@ -124,6 +125,15 @@ export const POST = ruta(async (req) => {
         textoBoton: "Ir a las subastas",
       },
     });
+  }
+  // Con pujas, el material ya no se junta en grupo. Va después de guardar la puja: dentro de la misma
+  // transacción podría trabarse con quien se está sumando al grupo (bloquean en orden contrario)
+  if (subasta.oferta_id !== null) {
+    const avisosGrupos = await cancelarGruposDeOferta(obtenerPool(), subasta.oferta_id, "la subasta de ese material recibió pujas");
+    if (avisosGrupos.length) {
+      avisos.push(...avisosGrupos);
+      aTodos("grupos:cambio", { ofertaId: subasta.oferta_id });
+    }
   }
   await enviarNotificaciones(avisos, urlPublica(req));
   return json({ message: "¡Tu puja ha sido aceptada exitosamente!" });
