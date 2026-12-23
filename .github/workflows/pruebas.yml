@@ -20,6 +20,10 @@ on:
     branches: [master]
   workflow_dispatch:   # botón "Run workflow" para correrlas a mano
 
+# Solo lectura: las pruebas no necesitan cambiar nada en el repositorio
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: web
