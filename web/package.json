@@ -62,7 +62,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "playwright": "1.66.1",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "description": "EntreLazados en Next.js (migración en curso, ver ROADMAP.md)",
   "engines": {
