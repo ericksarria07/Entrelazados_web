@@ -15,6 +15,7 @@
 //   PRUEBAS_SECCIONES              opcional: "01,05" corre esas secciones aunque estén inactivas
 // ==========================================================================
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,6 +27,7 @@ import { B, PUERTO, cerrarBase, check, conSslVerificado, conectarBase, informe, 
 import { SECCIONES } from './secciones.mjs';
 import { PUERTO_RUTAS, iniciarRutas } from './rutas-simuladas.mjs';
 import { sembrar } from './semilla.mjs';
+import { darPermisos } from '../../scripts/permisos-app.mjs';
 import { sembrarVistaPrevia } from '../../scripts/datos-inventados.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -66,6 +68,12 @@ for (const s of aCorrer) {
     if (faltan.length) salir(`La sección ${s.archivo} requiere ${faltan.join(', ')}, que no está activa.`);
 }
 
+// Con una base local (el CI o un contenedor desechable) el servidor corre con un rol limitado, como en
+// producción. En la rama de Neon no: un rol nuevo se quedaría ahí para siempre.
+const ROL_LIMITADO = 'app_web_pruebas';
+const esLocal = ['127.0.0.1', 'localhost'].includes(new URL(urlPruebas).hostname);
+let urlApp = '';
+
 // ----------------------------------------------------------------- 1. base de pruebas
 console.log('1/3 Base de pruebas: se vacía, se migra y se siembra...');
 {
@@ -82,6 +90,16 @@ console.log('1/3 Base de pruebas: se vacía, se migra y se siembra...');
         (err) => check('Los datos inventados de las vistas previas se cargan', false, err.message)
     );
     await vaciarYMigrar();
+    if (esLocal) {
+        const clave = crypto.randomBytes(24).toString('hex');
+        const { rowCount } = await directa.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [ROL_LIMITADO]);
+        await directa.query(`${rowCount ? 'ALTER' : 'CREATE'} ROLE ${ROL_LIMITADO} LOGIN PASSWORD '${clave}'`);
+        await darPermisos(directa, ROL_LIMITADO);
+        const u = new URL(urlPruebas);
+        u.username = ROL_LIMITADO;
+        u.password = clave;
+        urlApp = u.toString();
+    }
     await directa.end();
 }
 const pool = conectarBase(urlPruebas);
@@ -98,6 +116,7 @@ const servidor = spawn(path.join(WEB, 'node_modules', '.bin', 'next'), ['start',
         ...process.env,
         NODE_ENV: 'production',
         DATABASE_URL: urlPruebas,
+        DATABASE_URL_APP: urlApp,
         // Las mismas variables que recibía Express en backend/pruebas/correr_pruebas.js
         JWT_SECRET: 'secreto-de-pruebas-local',
         GEMINI_API_KEY: 'sin-clave',
@@ -124,7 +143,7 @@ try {
     const salud = await fetch(`${B}/api/salud`).then(async (r) => ({ status: r.status, data: await r.json() }), (e) => ({ error: e.message }));
     check('Next.js responde /api/salud contra la base de pruebas', salud.status === 200 && salud.data?.bd === 'ok', JSON.stringify(salud));
 
-    const ctx = { rutas };
+    const ctx = { rutas, urlApp, rolApp: ROL_LIMITADO };
     for (const s of aCorrer) {
         const { default: correr } = await import(`./secciones/${s.archivo}`);
         try {
