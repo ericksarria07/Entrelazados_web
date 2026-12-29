@@ -112,6 +112,9 @@ export default function PaginaPrivacidad() {
           <strong>Neon:</strong> guarda la base de datos.
         </li>
         <li>
+          <strong>GitHub:</strong> guarda las copias de seguridad, ya cifradas: no puede leerlas.
+        </li>
+        <li>
           <strong>Ably:</strong> entrega los avisos al instante.
         </li>
         <li>
@@ -140,7 +143,11 @@ export default function PaginaPrivacidad() {
       <p>
         El registro de lo que hace la administración se guarda 2 años, aunque elimines tu cuenta, para poder responder a un reclamo; después se borra.
       </p>
-      <p>Las copias de seguridad y los registros técnicos de nuestros proveedores pueden tardar un tiempo más en borrarse.</p>
+      <p>
+        Todos los días hacemos una copia de seguridad de la base de datos y, una vez por semana, también de las fotos, por si hay que recuperar el sitio. Va cifrada, así que
+        solo la puede abrir quien administra el sitio, y se borra sola: la diaria a los 30 días y la semanal a los 90. Por eso, lo que elimines puede seguir en esas copias hasta 90 días. Las fotos
+        de tus documentos de verificación no se copian. Los registros técnicos de las empresas que nos ayudan también pueden tardar un tiempo en borrarse.
+      </p>
 
       <h2 id="cookies">6. Cookies y lo que guarda tu navegador</h2>
       <p>No usamos cookies de publicidad ni de seguimiento, ni compartimos con nadie lo que haces en el sitio para mostrarte anuncios.</p>
