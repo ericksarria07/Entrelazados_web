@@ -15,7 +15,8 @@ export default function PaginaUnirse() {
       <CabeceraCuenta />
 
       <main className="main-container" id="contenido-principal" tabIndex={-1}>
-        <Registro />
+        {/* BotID solo existe en Vercel: en local y en el CI no se carga */}
+        <Registro revisarRobots={Boolean(process.env.VERCEL_ENV)} />
       </main>
 
       <footer>

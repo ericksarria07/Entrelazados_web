@@ -19,6 +19,8 @@ export default async function correr(ctx) {
     check('Registrarse como Administrador → rechazado (400)', r.status === 400, JSON.stringify(r));
     r = await ctx.reg('prov1@prueba.com', 'Proveedor');
     check('Correo duplicado → rechazado', r.status >= 400, JSON.stringify(r));
+    r = await ctx.reg('falso@Buzon.Mailinator.com', 'Emprendedor');
+    check('Correo temporal → 400 y no crea la cuenta', r.status === 400 && /correo permanente/.test(r.data.message) && (await q(`SELECT 1 FROM usuarios WHERE correo_electronico ILIKE '%mailinator%'`)).length === 0, JSON.stringify(r));
     r = await ctx.reg('corta@prueba.com', 'Proveedor', { password: 'Clave12' });
     check('Contraseña de menos de 8 caracteres → 400', r.status === 400 && /al menos 8/.test(r.data.message), JSON.stringify(r.data));
     r = await ctx.reg('sinaceptar@prueba.com', 'Proveedor', { terminosVersion: undefined });

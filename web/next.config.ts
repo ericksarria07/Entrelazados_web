@@ -1,3 +1,4 @@
+import { withBotId } from "botid/next/config";
 import type { NextConfig } from "next";
 
 // ==========================================================================
@@ -39,7 +40,9 @@ const CSP = politica({
     "wss://*.ably-realtime.com",
     ...(vistaPrevia ? ["https://vercel.live", "wss://ws-us3.pusher.com"] : []),
   ],
-  "frame-src": vistaPrevia ? VERCEL_LIVE : ["'none'"],
+  // 'self': BotID (lib/robots.ts) puede abrir un marco oculto servido desde este mismo sitio. Las
+  // páginas propias siguen sin dejarse meter en un iframe (frame-ancestors 'none')
+  "frame-src": ["'self'", ...VERCEL_LIVE],
   "object-src": ["'none'"],
   "base-uri": ["'self'"],
   "form-action": ["'self'"],
@@ -138,4 +141,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sirve BotID desde el propio dominio (rewrites), así la CSP no abre otro sitio
+export default withBotId(nextConfig);

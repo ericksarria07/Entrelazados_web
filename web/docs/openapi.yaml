@@ -86,7 +86,7 @@ paths:
     post:
       tags: [Cuentas]
       summary: Crear una cuenta
-      description: Crea una cuenta de Proveedor o Emprendedor (nunca de administrador). Límite de cuentas nuevas por IP.
+      description: Crea una cuenta de Proveedor o Emprendedor (nunca de administrador). Límite de cuentas nuevas por IP, por hora y por día. No acepta correos temporales. Si no se confirma el correo en 7 días, la cuenta se borra.
       requestBody:
         required: true
         content:
@@ -120,6 +120,7 @@ paths:
                   message: { type: string }
                   verificacionPendiente: { type: boolean }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { description: "La petición viene de otro sitio o, en Vercel, no pasó la revisión de robots (BotID)" }
         "409": { description: Aceptó una versión de los términos que ya no es la vigente }
         "429": { $ref: "#/components/responses/DemasiadosIntentos" }
         "500": { description: El correo ya está registrado, o error interno }

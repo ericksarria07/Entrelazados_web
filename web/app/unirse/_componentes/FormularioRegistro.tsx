@@ -4,6 +4,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { initBotId } from "botid/client/core";
 import { informar } from "@/lib/cliente/avisos";
 import { ErrorCampo, type Errores, useErrores } from "@/lib/cliente/errores";
 import { leerJSON, REGEX_EMAIL } from "@/lib/cliente/sesion";
@@ -69,13 +70,25 @@ function Campo({
   );
 }
 
+// BotID agrega a POST /registro la revisión de que hay una persona (la lee lib/robots.ts). Se prende
+// una sola vez y solo al abrir este formulario, para que el resto del sitio no cargue nada.
+let robotsListo = false;
+function prenderRevisionDeRobots() {
+  if (robotsListo) return;
+  robotsListo = true;
+  initBotId({ protect: [{ path: "/registro", method: "POST", advancedOptions: { checkLevel: "basic" } }] });
+}
+
 // El perfil se elige en la primera pantalla (Registro.tsx); aquí van solo los campos, de dos en dos.
 export default function FormularioRegistro({
   rol,
+  revisarRobots,
   alEnfocar,
   alCambiar,
 }: {
   rol: Rol;
+  /** Solo en Vercel (app/unirse/page.tsx) */
+  revisarRobots: boolean;
   /** Avisa qué campo tiene el foco (Kan da un consejo para ese campo) */
   alEnfocar?: (id: string) => void;
   /** Avisa lo escrito (la vista previa del perfil) */
@@ -85,6 +98,9 @@ export default function FormularioRegistro({
   const [acepta, setAcepta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   useEffect(() => alCambiar?.(c), [c, alCambiar]);
+  useEffect(() => {
+    if (revisarRobots) prenderRevisionDeRobots();
+  }, [revisarRobots]);
   const router = useRouter();
   const { errores, mostrar, limpiar, atributos } = useErrores();
   const cambiar = (id: keyof Campos, valor: string) => {

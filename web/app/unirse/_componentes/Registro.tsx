@@ -13,7 +13,7 @@ import VistaPrevia from "./VistaPrevia";
 import { PERFILES } from "./perfiles";
 import estilos from "../registro.module.css";
 
-export default function Registro() {
+export default function Registro({ revisarRobots }: { revisarRobots: boolean }) {
   const [rol, setRol] = useState<Rol | null>(null);
   const [pantalla, setPantalla] = useState<1 | 2>(1);
   const titulo1 = useRef<HTMLHeadingElement>(null);
@@ -138,7 +138,7 @@ export default function Registro() {
 
             <FormularioRegistro
               rol={rol}
-             
+              revisarRobots={revisarRobots}
               alEnfocar={setCampo}
               alCambiar={setCampos}
             />

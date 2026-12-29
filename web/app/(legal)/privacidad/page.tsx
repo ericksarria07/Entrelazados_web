@@ -106,6 +106,7 @@ export default function PaginaPrivacidad() {
       <ul>
         <li>
           <strong>Vercel:</strong> aloja el sitio y las fotos (las del chat, en un almacenamiento privado), y mide las visitas sin cookies.
+          Al crear una cuenta revisa señales técnicas de tu navegador para comprobar que no seas un robot.
         </li>
         <li>
           <strong>Neon:</strong> guarda la base de datos.
@@ -128,7 +129,7 @@ export default function PaginaPrivacidad() {
       <h2>5. Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas tu cuenta. Al eliminarla borramos tu nombre, correo, teléfono, ubicación, foto de perfil, datos del negocio, publicaciones, fotos (también las
-        que mandaste por el chat y las de la verificación), favoritos, alertas, a quién sigues (o quiénes te siguen), tus pedidos de cotización y las cotizaciones que mandaste, lo que guardaste en la calculadora, tu inventario y tu participación en compras en grupo (las que abriste y siguen abiertas se cancelan y avisamos a los demás). Las fotos de la verificación las borramos antes: 30 días después de revisarlas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
+        que mandaste por el chat y las de la verificación), favoritos, alertas, a quién sigues (o quiénes te siguen), tus pedidos de cotización y las cotizaciones que mandaste, lo que guardaste en la calculadora, tu inventario y tu participación en compras en grupo (las que abriste y siguen abiertas se cancelan y avisamos a los demás). Si no confirmas tu correo en 7 días, borramos la cuenta. Las fotos de la verificación las borramos antes: 30 días después de revisarlas. Los tratos, mensajes, calificaciones y pujas que también son de otras personas se conservan a nombre de «Cuenta eliminada», junto con el
         departamento y las fechas. El texto de tus mensajes y comentarios no cambia: si escribiste ahí un dato tuyo y quieres quitarlo, pídenoslo.
       </p>
       <p>
