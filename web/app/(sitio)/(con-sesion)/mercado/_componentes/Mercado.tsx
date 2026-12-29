@@ -6,6 +6,7 @@
 //   #tab-auctions, #tab-favorites, #tab-map, #tab-pedidos   abre esa pestaña (enlaces de las notificaciones)
 // ==========================================================================
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -19,20 +20,25 @@ import { Paginacion, TarjetaOferta } from "./Comunes";
 import Pedidos from "./Pedidos";
 import Favoritos, { enviarAlerta, type ManejoFavoritos } from "./Favoritos";
 import Mapa from "./Mapa";
-import ModalCompra from "./ModalCompra";
-import ModalGrupo from "./ModalGrupo";
 import Grupos from "./Grupos";
-import ModalOferta from "./ModalOferta";
-import ModalEditarSubasta from "./ModalEditarSubasta";
-import ModalSubasta from "./ModalSubasta";
-import { tiempoRestante, type FiltroFijo, type Oferta, type Pagina, type Pestana, type Subasta } from "./tipos";
+import { type FiltroFijo, consultaBusqueda, consultaOfertas, filtrosDeLaDireccion } from "@/lib/mercado-reglas";
+import { tiempoRestante, type DatosIniciales, type Oferta, type Pagina, type Pestana, type Subasta } from "./tipos";
 import FotoOferta from "@/componentes/FotoOferta";
 import { leerCantidad } from "@/lib/compras-reglas";
 import KanVacio from "@/componentes/sitio/KanVacio";
 import BarraSecciones from "@/componentes/sitio/BarraSecciones";
 import PortadaMaterial from "@/componentes/sitio/PortadaMaterial";
 
-const POR_PAGINA_OFERTAS = 10;
+// Las ventanas se bajan al abrirlas: así llega antes lo que se ve al entrar
+const ModalCompra = dynamic(() => import("./ModalCompra"));
+const ModalGrupo = dynamic(() => import("./ModalGrupo"));
+const ModalOferta = dynamic(() => import("./ModalOferta"));
+const ModalSubasta = dynamic(() => import("./ModalSubasta"));
+const ModalEditarSubasta = dynamic(() => import("./ModalEditarSubasta"));
+
+// Cargas del servidor ya usadas (DatosIniciales.marca)
+const usadas = new Set<string>();
+
 const POR_PAGINA_SUBASTAS = 8;
 const PESTANAS: [Pestana, string, string][] = [
   ["listings", "ti-building-store", "Ofertas Directas"],
@@ -50,7 +56,7 @@ const DE_ANCLA: Record<string, Pestana> = {
   "#tab-grupos": "grupos",
 };
 
-export default function Mercado() {
+export default function Mercado({ inicial }: { inicial: DatosIniciales | null }) {
   const { usuario, conectado } = useSitio();
   const miId = usuario?.id ?? 0;
   const miRol = (usuario?.rol || "").toLowerCase().trim();
@@ -66,40 +72,21 @@ export default function Mercado() {
   const [comprando, setComprando] = useState<Oferta | null>(null);
   const [agrupando, setAgrupando] = useState<Oferta | null>(null);
   const [versionGrupos, setVersionGrupos] = useState(0);
-  const categorias = useCategorias();
+  const categorias = useCategorias(inicial?.categorias);
 
   // ---------------------------------------------------------------- FILTROS
-  const [texto, setTexto] = useState(() => params.get("q") ?? "");
-  // Sin ?categoria= o con su número, las ofertas se piden enseguida. Solo un enlace viejo con el nombre
-  // («Cuero Vacuno») espera la lista de categorías (antes siempre se esperaba: era un viaje más al
-  // servidor antes de ver las ofertas). null hasta saber cuál es.
-  const [categoria, setCategoria] = useState<string | null>(() => {
-    const param = params.get("categoria");
-    return !param ? "todos" : /^\d+$/.test(param) ? param : null;
-  });
-  const [km, setKm] = useState(() => Number(params.get("radio")) || RADIO.maximo);
+  // Sin ?categoria= o con su número, las ofertas ya vienen con la página. Solo un enlace viejo con el nombre
+  // («Cuero Vacuno») espera la lista de categorías: null hasta saber cuál es.
+  const [deEntrada] = useState(() => filtrosDeLaDireccion((n) => params.get(n)));
+  const [texto, setTexto] = useState(deEntrada.texto);
+  const [categoria, setCategoria] = useState<string | null>(deEntrada.categoria);
+  const [km, setKm] = useState(deEntrada.km);
   const [filtros, setFiltros] = useState<{
     q: string;
     categoria: string;
     km: number;
   } | null>(() => (categoria === null ? null : { q: texto.trim(), categoria, km }));
-  const [filtroFijo, setFiltroFijo] = useState<FiltroFijo>(() => {
-    const oferta = parseInt(params.get("oferta") ?? "", 10);
-    const proveedor = parseInt(params.get("proveedor") ?? "", 10);
-    if (oferta > 0)
-      return {
-        tipo: "oferta",
-        id: oferta,
-        texto: "Mostrando la publicación del aviso que abriste.",
-      };
-    if (proveedor > 0)
-      return {
-        tipo: "proveedor",
-        id: proveedor,
-        texto: `Mostrando las publicaciones de ${params.get("nombre") || "este proveedor"}.`,
-      };
-    return null;
-  });
+  const [filtroFijo, setFiltroFijo] = useState<FiltroFijo>(deEntrada.fijo);
   const [pestana, setPestana] = useState<Pestana>("listings");
 
   // ?categoria= puede traer el ID o, en enlaces viejos, un texto como "Cuero Vacuno"
@@ -136,12 +123,7 @@ export default function Mercado() {
     }, 250);
   }
 
-  const busqueda = useCallback(() => {
-    const p = new URLSearchParams();
-    if (filtros?.q) p.set("q", filtros.q);
-    if (filtros?.categoria && filtros.categoria !== "todos") p.set("categoria", filtros.categoria);
-    return p;
-  }, [filtros]);
+  const busqueda = useCallback(() => consultaBusqueda(filtros), [filtros]);
 
   // ---------------------------------------------------------------- FAVORITOS
   const [favoritosIds, setFavoritosIds] = useState<Set<number>>(new Set());
@@ -183,7 +165,7 @@ export default function Mercado() {
   }
 
   // ---------------------------------------------------------------- OFERTAS
-  const [ofertas, setOfertas] = useState<Pagina<Oferta> | null>(null);
+  const [ofertas, setOfertas] = useState<Pagina<Oferta> | null>(inicial?.ofertas ?? null);
   const [errorOfertas, setErrorOfertas] = useState(false);
   const [paginaOfertas, setPaginaOfertas] = useState(1);
   const [versionOfertas, setVersionOfertas] = useState(0);
@@ -194,19 +176,19 @@ export default function Mercado() {
   useEffect(() => {
     if (!filtros) return;
     let vivo = true;
-    // Con un filtro fijo (una publicación o un proveedor) se ignoran el buscador y la distancia
-    const p = filtroFijo ? new URLSearchParams() : busqueda();
-    p.set("pagina", String(paginaOfertas));
-    p.set("porPagina", String(POR_PAGINA_OFERTAS));
-    if (filtroFijo) p.set(filtroFijo.tipo === "oferta" ? "id" : "proveedorId", String(filtroFijo.id));
-    else if (filtros.km < RADIO.maximo) p.set("maxKm", String(filtros.km));
-    api(`/api/ofertas?${p}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Error backend");
-        return r.json() as Promise<Pagina<Oferta>>;
-      })
+    const consulta = consultaOfertas(filtros, filtroFijo, paginaOfertas).toString();
+    // Las que mandó el servidor sirven una vez: después (Atrás, recargar la lista) se piden de nuevo
+    const delServidor = inicial && inicial.consulta === consulta && versionOfertas === 0 && !usadas.has(inicial.marca) ? inicial : null;
+    const pedido = delServidor
+      ? Promise.resolve(delServidor.ofertas)
+      : api(`/api/ofertas?${consulta}`).then((r) => {
+          if (!r.ok) throw new Error("Error backend");
+          return r.json() as Promise<Pagina<Oferta>>;
+        });
+    pedido
       .then((d) => {
         if (!vivo) return;
+        if (delServidor) usadas.add(delServidor.marca);
         // Se borró lo último de la última página: se muestra la anterior
         if (d.datos.length === 0 && d.total > 0 && paginaOfertas > 1) return setPaginaOfertas(d.paginas);
         setOfertas(d);
@@ -230,7 +212,7 @@ export default function Mercado() {
     return () => {
       vivo = false;
     };
-  }, [filtros, filtroFijo, paginaOfertas, versionOfertas, busqueda, miId, miRol]);
+  }, [filtros, filtroFijo, paginaOfertas, versionOfertas, inicial, miId, miRol]);
 
   async function eliminarOferta(id: number) {
     const seguir = await confirmar({
@@ -300,8 +282,10 @@ export default function Mercado() {
   const desplazarSubastas = useRef(false);
   const tabSubastas = useRef<HTMLDivElement>(null);
 
+  // Se piden al abrir su pestaña, no al entrar al Mercado
+  const verSubastas = pestana === "auctions";
   useEffect(() => {
-    if (!filtros) return;
+    if (!filtros || !verSubastas) return;
     let vivo = true;
     const p = busqueda();
     p.set("pagina", String(paginaSubastas));
@@ -324,7 +308,7 @@ export default function Mercado() {
     return () => {
       vivo = false;
     };
-  }, [filtros, paginaSubastas, versionSubastas, busqueda]);
+  }, [filtros, verSubastas, paginaSubastas, versionSubastas, busqueda]);
 
   async function pujar(s: Subasta) {
     // El precio pudo subir mientras tanto (tiempo real): se usa el que muestra la tarjeta
@@ -965,9 +949,9 @@ export default function Mercado() {
           }}
         />
       )}
-      {puedePublicar && (
+      {puedePublicar && modalSubasta && (
         <ModalSubasta
-          abierto={modalSubasta}
+          abierto
           miId={miId}
           categorias={categorias ?? []}
           alCerrar={() => setModalSubasta(false)}
@@ -977,7 +961,7 @@ export default function Mercado() {
           }}
         />
       )}
-      {puedePublicar && (
+      {puedePublicar && editandoSubasta && (
         <ModalEditarSubasta
           subasta={editandoSubasta}
           alCerrar={() => setEditandoSubasta(null)}

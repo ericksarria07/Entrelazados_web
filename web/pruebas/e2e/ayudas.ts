@@ -70,10 +70,17 @@ export async function entrar(browser: Browser, cuenta: Cuenta | { email: string;
   // React manda la página en partes: por unos milisegundos puede haber dos copias del
   // contenido, la visible y una oculta (<div hidden id="S:1">) que borra al terminar.
   // Se espera a que no quede ninguna; si se quedara pegada, la prueba falla.
+  const unaSolaCopia = () => pagina.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, { timeout: 15_000 });
   const ir = pagina.goto.bind(pagina);
   pagina.goto = async (...args) => {
     const respuesta = await ir(...args);
-    await pagina.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'), null, { timeout: 15_000 });
+    await unaSolaCopia();
+    return respuesta;
+  };
+  const recargar = pagina.reload.bind(pagina);
+  pagina.reload = async (...args) => {
+    const respuesta = await recargar(...args);
+    await unaSolaCopia();
     return respuesta;
   };
   await pagina.goto("/login");
