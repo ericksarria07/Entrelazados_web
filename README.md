@@ -485,7 +485,19 @@ Medido con un build de producción, en un teléfono simulado (Pixel 7, CPU 4 vec
 | `/calculadora` | 2.9 s → 2.4 s | 0 → 0 |
 
 Qué se cambió: el Mercado guarda el alto de la lista mientras cargan las ofertas y las pide sin esperar la lista de categorías; el Dashboard muestra los indicadores con «—» mientras cargan y la hora de actualización va en su propia línea en el teléfono; la campana pide las notificaciones una sola vez (antes dos, al conectarse el tiempo real); la textura de cuero se precarga y pasó de 26 KB a 7 KB (1200 px); las fuentes ya no traen la cursiva (2 archivos y ~75 KB menos: el navegador inclina la normal).
-Pendiente si hace falta más: que el servidor mande las primeras ofertas del Mercado ya armadas (hoy llegan después de cargar el JavaScript).
+
+**Mercado armado en el servidor (2026-12-29).** Otra medición, antes y después en la misma máquina, con 12 publicaciones con foto y el aviso de cookies ya leído; no se compara con la tabla de arriba, que usó otros datos:
+
+| `/mercado` | Antes | Después |
+|---|---|---|
+| LCP | 4.3 s | 2.1 s |
+| Aparecen las ofertas | 4.5 s | 2.3 s |
+| CLS | 0.04 | 0.002 |
+
+- `mercado/page.tsx` manda la primera página de ofertas y las categorías con el HTML (`lib/lista-ofertas.ts`, la misma consulta de `GET /api/ofertas`). `lib/mercado-reglas.ts` arma los filtros igual en el servidor y en el navegador, así no se piden dos veces; al volver con Atrás se piden de nuevo.
+- Si tarda más de 1.5 s o falla, la página sale sin ellas y las pide el navegador.
+- Las subastas se piden al abrir su pestaña y las ventanas (comprar, publicar, subasta, grupo) se bajan al abrirlas.
+- En la primera visita el LCP no cambia (3.8 s): lo más grande de la pantalla es el aviso de cookies, que sale cuando arranca el JavaScript.
 
 ### Despliegue continuo
 

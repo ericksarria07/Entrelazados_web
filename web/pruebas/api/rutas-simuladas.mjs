@@ -7,7 +7,7 @@ import { metrosEnLineaRecta } from '../../lib/distancias-reglas.ts';
 export const PUERTO_RUTAS = 3056;
 
 export async function iniciarRutas() {
-    const estado = { pedidos: [], fallar: false, cerrar: () => servidor.close() };
+    const estado = { pedidos: [], fallar: false, demoraMs: 0, cerrar: () => servidor.close() };
     const servidor = http.createServer((req, res) => {
         let texto = '';
         req.on('data', (d) => (texto += d));
@@ -19,7 +19,8 @@ export async function iniciarRutas() {
             const origen = puntos[Number(cuerpo.sources[0])];
             const metros = cuerpo.destinations.map((i) => puntos[Number(i)]).map((p) => (p.lng > -83.2 ? null : metrosEnLineaRecta(origen, p) * 1.3));
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ distances: [metros], durations: [metros.map((m) => (m === null ? null : m / (60 / 3.6)))] }));
+            const respuesta = JSON.stringify({ distances: [metros], durations: [metros.map((m) => (m === null ? null : m / (60 / 3.6)))] });
+            setTimeout(() => res.end(respuesta), estado.demoraMs);
         });
     });
     await new Promise((listo, error) => servidor.once('error', error).listen(PUERTO_RUTAS, '127.0.0.1', listo));

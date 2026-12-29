@@ -1,4 +1,6 @@
 // Tipos y ayudas del Mercado
+import type { Categoria } from "@/lib/cliente/categorias";
+import type { Pagina } from "@/lib/cliente/cargar";
 import type { Distancia } from "@/lib/distancias-reglas";
 
 export type Oferta = {
@@ -40,8 +42,9 @@ export type Subasta = {
   PrecioMinimo?: number | string | null; // solo llega a su proveedor
 };
 export type { Pagina } from "@/lib/cliente/cargar";
-// "Mostrando solo...": una publicación (?oferta=ID) o un proveedor (?proveedor=ID)
-export type FiltroFijo = { tipo: "oferta" | "proveedor"; id: number; texto: string } | null;
+// Lo que el servidor manda ya armado con la página. consulta: la de esas ofertas (lib/mercado-reglas.ts);
+// marca: distinta en cada carga, para usarlas una sola vez (al volver con Atrás se piden de nuevo)
+export type DatosIniciales = { marca: string; consulta: string; ofertas: Pagina<Oferta>; categorias: Categoria[] };
 export type Pestana = "listings" | "auctions" | "map" | "favorites" | "pedidos" | "grupos";
 
 export { plural } from "@/lib/cliente/formatos";

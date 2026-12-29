@@ -25,15 +25,17 @@ export function olvidarCategorias() {
   pendiente = null;
 }
 
-export function useCategorias(): Categoria[] | null {
-  const [lista, setLista] = useState<Categoria[] | null>(null);
+// iniciales: las que ya mandó el servidor con la página; con ellas no se pide nada
+export function useCategorias(iniciales: Categoria[] | null = null): Categoria[] | null {
+  const [lista, setLista] = useState<Categoria[] | null>(iniciales);
   useEffect(() => {
     let vivo = true;
+    if (iniciales && !pendiente) pendiente = Promise.resolve(iniciales);
     cargarCategorias().then((l) => vivo && setLista(l));
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [iniciales]);
   return lista;
 }
 
