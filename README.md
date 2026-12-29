@@ -399,7 +399,7 @@ La app usa Neon, y su esquema vive en código con **Drizzle**.
 | | |
 |---|---|
 | Proyecto | Neon `Entrelazados`, rama `production` (vinculada en `web/.neon`, ignorado por git) |
-| Variables | `DATABASE_URL` (con pooler, para la app) y `DATABASE_URL_UNPOOLED` (directa, para migraciones), en `web/.env.local` (ignorado por git) |
+| Variables | `DATABASE_URL` (con pooler, para la app) y `DATABASE_URL_UNPOOLED` (directa, para migraciones), en `web/.env.local` (ignorado por git). En producción la app usa `DATABASE_URL_APP` si existe (ver «Usuario de la página») |
 | Esquema | `web/db/esquema.ts`: camelCase en TypeScript, snake_case en la base (`casing: 'snake_case'`) |
 | Migraciones | `web/db/migraciones/`: `0000_inicial.sql` (generada) y `0001_extras.sql` (a mano: `unaccent`, trigger de `fecha_actualizacion` y las 15 categorías) |
 | Driver | `pg` (node-postgres) + `drizzle-orm/node-postgres` |
@@ -412,6 +412,12 @@ npm run db:migrar             # aplica en Neon las migraciones que falten
 npm run probar:neon           # prueba de punta a punta por la conexión con pooler
 npm run db:estudio            # Drizzle Studio: ver y editar los datos en el navegador
 ```
+
+**Usuario de la página.** En producción la app se conecta con el rol `app_web`, que lee y escribe filas pero no puede crear, cambiar, vaciar ni borrar tablas. Así, un fallo en una consulta no puede tocar la estructura de la base. Las migraciones siguen con el dueño, `neondb_owner`, que es también el de la integración Neon ↔ Vercel: esa conexión sigue en Vercel, así que esto no protege de quien robe las variables.
+- Los permisos están en `web/scripts/permisos-app.mjs`. Cada build de producción los repite después de migrar, así las tablas nuevas también los tienen, y comprueba `DATABASE_URL_APP` antes de publicar: si no conecta, le falta un permiso o tiene de más, el build falla y sigue la versión anterior.
+- **Encenderlo:** 1) crear el rol con `neon roles create --name app_web --access read_write --database neondb --branch production`, que muestra la contraseña una sola vez; 2) guardar en Vercel `DATABASE_URL_APP`, **solo en Production** y como *Sensitive*: la misma dirección de `DATABASE_URL` (con `-pooler`) con ese usuario y esa contraseña; 3) volver a desplegar.
+- **Volver atrás:** borrar `DATABASE_URL_APP` y volver a desplegar.
+- Las vistas previas nunca la usan (`web/lib/db.ts`). Con una base local, como en el CI, las pruebas de la API corren con un rol igual de limitado (sección 63).
 
 **Cambiar el esquema:**
 1. Edita `db/esquema.ts`.

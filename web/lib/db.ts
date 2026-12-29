@@ -5,7 +5,9 @@
 // para Vercel. attachDatabasePool cierra las conexiones ociosas antes de que
 // Vercel suspenda la función (Fluid compute), así no quedan conexiones colgadas.
 //
-//   DATABASE_URL  conexión con pooler (-pooler) de Neon
+//   DATABASE_URL_APP  en producción: el rol `app_web`, que solo lee y escribe filas
+//                     (scripts/permisos-app.mjs). Sin ella se usa DATABASE_URL
+//   DATABASE_URL      conexión con pooler (-pooler) de Neon, con el dueño de la base
 //
 //   db             Drizzle con el esquema de db/esquema.ts (lo normal)
 //   obtenerPool()  el Pool de pg: las rutas escriben su SQL a mano ($1, $2...)
@@ -17,7 +19,9 @@ import { Pool, type PoolClient } from "pg";
 import * as esquema from "@/db/esquema";
 
 function urlConexion(): string {
-  const url = (process.env.DATABASE_URL ?? "").trim();
+  // En una vista previa nunca se usa DATABASE_URL_APP: apunta a producción, y ellas tienen su propia rama
+  const limitada = process.env.VERCEL_ENV === "preview" ? "" : (process.env.DATABASE_URL_APP ?? "").trim();
+  const url = limitada || (process.env.DATABASE_URL ?? "").trim();
   if (!url) throw new Error("Falta la variable DATABASE_URL");
   // pg avisa que "sslmode=require" cambiará de significado; verify-full es el
   // comportamiento actual (verifica el certificado) y el más seguro.

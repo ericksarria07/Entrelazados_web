@@ -7,7 +7,9 @@
 // Aplica las migraciones pendientes de db/migraciones (drizzle-kit migrate) ANTES
 // de construir, así la versión nueva nunca queda activa con un esquema viejo:
 //   production  → la base real. Si falta la conexión o la migración falla, el
-//                 build falla y producción sigue con la versión anterior.
+//                 build falla y producción sigue con la versión anterior. Después se dan los
+//                 permisos al rol de la página (scripts/permisos-app.mjs) y, si ya existe
+//                 DATABASE_URL_APP, se comprueba esa conexión antes de publicar.
 //   preview     → la rama de Neon de esa vista previa (integración Neon ↔ Vercel).
 //                 Esa rama nace como copia de producción: antes de migrar se VACÍA y después
 //                 se llena con datos inventados (scripts/datos-inventados.mjs), en cada build.
@@ -21,11 +23,13 @@
 import { spawnSync } from "node:child_process";
 import pg from "pg";
 import { sembrarVistaPrevia } from "./datos-inventados.mjs";
+import { ROL_APP, darPermisos, existeRol, revisarPermisos } from "./permisos-app.mjs";
 import { motivoParaNoVaciar } from "./vista-previa-reglas.mjs";
 
 const entorno = process.env.VERCEL_ENV || "local";
 const urlDirecta = (process.env.DATABASE_URL_UNPOOLED ?? "").trim();
 const urlApp = (process.env.DATABASE_URL ?? "").trim();
+const urlLimitada = (process.env.DATABASE_URL_APP ?? "").trim();
 const hayConexion = Boolean(urlDirecta);
 const esVistaPrevia = entorno === "preview";
 
@@ -52,6 +56,27 @@ async function vaciarVistaPrevia() {
     await c.query("SET lock_timeout = '30s'");
     await c.query("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;");
   });
+}
+
+// Una conexión mal escrita o sin permisos detiene el build: producción sigue con la versión anterior
+async function prepararRolApp() {
+  const directa = await conBase(urlDirecta, async (c) => {
+    if (await existeRol(c)) {
+      await darPermisos(c);
+      console.log(`✅ Permisos de ${ROL_APP} al día.`);
+    } else {
+      console.warn(`⚠️  No existe el rol ${ROL_APP}: la página usa el dueño de la base (README, «Usuario de la página»).`);
+    }
+    return ubicacion(c);
+  });
+  if (!urlLimitada) return;
+  await conBase(urlLimitada, async (c) => {
+    const app = await ubicacion(c);
+    if (app.proyecto !== directa.proyecto || app.rama !== directa.rama) throw new Error("DATABASE_URL_APP no es de la misma rama que DATABASE_URL_UNPOOLED");
+    const mal = await revisarPermisos(c);
+    if (mal.length) throw new Error(`DATABASE_URL_APP: ${mal.join("; ")}`);
+  });
+  console.log("✅ La página se conecta con el rol limitado.");
 }
 
 function detener(texto, err) {
@@ -89,3 +114,5 @@ if (esVistaPrevia) {
   const cuentas = await conBase(urlDirecta, sembrarVistaPrevia).catch((err) => detener("Datos inventados", err));
   console.log(`✅ Datos inventados: ${cuentas.length} cuentas de ejemplo.`);
 }
+
+if (entorno === "production") await prepararRolApp().catch((err) => detener("Usuario de la página", err));

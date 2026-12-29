@@ -41,6 +41,7 @@ export default defineConfig({
     env: {
       NODE_ENV: "production",
       DATABASE_URL: process.env.PRUEBAS_DATABASE_URL ?? "",
+      DATABASE_URL_APP: "",
       JWT_SECRET: "secreto-e2e-local",
       GEMINI_API_KEY: "sin-clave",
       ABLY_API_KEY: "",
