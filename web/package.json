@@ -31,6 +31,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "ai": "7.1.20",
     "bcryptjs": "^3.0.3",
+    "botid": "^1.5.17",
     "chart.js": "4.6.4",
     "drizzle-orm": "^0.45.4",
     "exceljs": "4.4.0",

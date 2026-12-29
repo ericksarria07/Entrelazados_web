@@ -3,11 +3,13 @@
 import bcrypt from "bcryptjs";
 import { rondasBcrypt, urlPublica, verificarCorreo } from "@/lib/config";
 import { LARGO_MINIMO_CONTRASENA, enviarEnlaceVerificacion, hashToken, nuevoToken } from "@/lib/cuentas";
+import { esCorreoTemporal } from "@/lib/correos-temporales";
 import { enTransaccion } from "@/lib/db";
 import { ubicarDepartamento } from "@/lib/departamentos";
 import { ErrorHttp, json, leerCuerpo, ruta } from "@/lib/http";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { ipDe, limite } from "@/lib/limites";
+import { MENSAJE_ROBOT, pareceRobot } from "@/lib/robots";
 import { REGEX_EMAIL, textoLimpio } from "@/lib/utilidades";
 
 const ERROR_REGISTRO = "El correo ya está registrado o hubo un error.";
@@ -15,6 +17,8 @@ const opcional = (valor: unknown) => (valor === undefined || valor === null || v
 
 export const POST = ruta(async (req) => {
   await limite("registro", ipDe(req)).consumir();
+  await limite("registroDia", ipDe(req)).consumir();
+  if (await pareceRobot()) throw new ErrorHttp(403, MENSAJE_ROBOT);
   const b = await leerCuerpo(req);
   const nombreDepartamento = textoLimpio(b.deptoId);
   const passwordPlano = b.password || b.contrasena;
@@ -36,6 +40,9 @@ export const POST = ruta(async (req) => {
       400,
       "El correo electrónico no es válido. Debe incluir el dominio completo (ejemplo: usuario@gmail.com)."
     );
+  }
+  if (esCorreoTemporal(emailLimpio)) {
+    throw new ErrorHttp(400, "Usá un correo permanente: a los correos temporales no te llegarían los avisos de tus tratos.");
   }
 
   // La página manda la versión que mostró: se guarda como constancia de qué aceptó y cuándo

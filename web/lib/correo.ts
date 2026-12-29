@@ -157,7 +157,8 @@ export function enviarVerificacion(destino: string, enlace: string) {
     titulo: "¡Bienvenido a EntreLazados!",
     parrafos: [
       "Solo falta un paso: confirma que este correo es tuyo para activar tu cuenta.",
-      "El enlace vence en 24 horas. Si no creaste una cuenta en EntreLazados, ignora este correo.",
+      "El enlace vence en 24 horas; podés pedir otro desde la pantalla para entrar. Si no confirmás en 7 días, la cuenta se borra sola.",
+      "Si no creaste una cuenta en EntreLazados, ignora este correo.",
     ],
     boton: { texto: "Confirmar mi correo", enlace },
   });

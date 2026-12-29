@@ -52,6 +52,7 @@ export default defineConfig({
       VERIFICAR_CORREO: "0",
       CIERRE_PEREZOSO: "0",
       LIMITE_REGISTRO: "40",
+      LIMITE_REGISTRO_DIA: "80",
       LIMITE_LOGIN: "60",
       LIMITE_LOGIN_CUENTA: "200",
       LIMITE_API: "5000",

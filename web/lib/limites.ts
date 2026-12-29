@@ -8,6 +8,7 @@
 //   LIMITE_LOGIN          intentos FALLIDOS de login por IP cada 15 min (10)
 //   LIMITE_LOGIN_CUENTA   contraseñas equivocadas por cuenta (correo) cada hora (20)
 //   LIMITE_REGISTRO       cuentas nuevas por IP cada hora                (5)
+//   LIMITE_REGISTRO_DIA   cuentas nuevas por IP cada día                 (20)
 //   LIMITE_RECUPERACION   solicitudes de recuperación por IP cada 15 min (5)
 //   LIMITE_KAN_MINUTO     preguntas a Kan por usuario cada minuto       (10)
 //   LIMITE_KAN_DIA        preguntas a Kan por usuario cada día         (150)
@@ -52,6 +53,8 @@ const DEFINICIONES = {
   codigoDosPasos: { ventanaMs: 15 * MINUTO, env: "LIMITE_CODIGO_DOS_PASOS", porDefecto: 5, mensaje: "Escribiste mal el código muchas veces." },
   envioCodigo: { ventanaMs: 60 * MINUTO, env: "LIMITE_ENVIO_CODIGO", porDefecto: 5, mensaje: "Ya te enviamos varios códigos." },
   registro: { ventanaMs: 60 * MINUTO, env: "LIMITE_REGISTRO", porDefecto: 5, mensaje: "Se crearon demasiadas cuentas desde esta conexión." },
+  // No más bajo: con datos móviles, muchos teléfonos salen por la misma IP
+  registroDia: { ventanaMs: 24 * 60 * MINUTO, env: "LIMITE_REGISTRO_DIA", porDefecto: 20, mensaje: "Hoy se crearon demasiadas cuentas desde esta conexión." },
   recuperacion: { ventanaMs: 15 * MINUTO, env: "LIMITE_RECUPERACION", porDefecto: 5, mensaje: "Demasiadas solicitudes para recuperar la contraseña." },
   // Por usuario (la clave es `u${usuario.id}`)
   kanMinuto: { ventanaMs: MINUTO, env: "LIMITE_KAN_MINUTO", porDefecto: 10, mensaje: "Le estás escribiendo muy rápido a Kan." },

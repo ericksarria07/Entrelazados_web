@@ -2,6 +2,7 @@
 // Límites de web/lib/limites.ts: los contadores viven en la tabla limites_uso de Postgres.
 // Portada de backend/pruebas/pruebas_api.js (Express + MySQL) a Next.js + Postgres.
 // Las llamadas a la API no cambian: el JSON que esperan es el contrato que usan las páginas.
+import { VERSION_LEGAL } from '../../../lib/legal.ts';
 import { B, api, check, q, seccion } from '../contexto.mjs';
 
 export default async function correr(ctx) {
@@ -79,9 +80,37 @@ export default async function correr(ctx) {
     limite = await hasta429((i) => ctx.reg(`masivo${i}@prueba.com`, 'Emprendedor'), 50);
     check('Registro: crear cuentas sin parar desde la misma IP → 429', limite.intentos !== null, `intentos=${limite.intentos}`);
 
+    // Límite por día: se deja el contador de una IP en el máximo (LIMITE_REGISTRO_DIA=200 en las pruebas)
+    await q(`INSERT INTO limites_uso (clave, cuenta, vence) VALUES ('registroDia:10.30.0.1', 200, now() + interval '20 hours')`);
+    const registrar = (ip, email) => api('POST', '/registro', { headers: { 'x-real-ip': ip }, body: { nombre: 'Taller Diario', email, telefono: '88887777', rol: 'Emprendedor', deptoId: 'Managua', password: 'Clave123', terminosVersion: VERSION_LEGAL } });
+    r = await registrar('10.30.0.1', 'diario1@prueba.com');
+    check('Registro: al llegar al máximo del día → 429, aunque la hora esté libre', r.status === 429 && /Hoy se crearon demasiadas/.test(r.data.message), JSON.stringify(r));
+    r = await registrar('10.30.0.2', 'diario2@prueba.com');
+    check('…y otra conexión sigue pudiendo registrarse', r.status === 200, JSON.stringify(r));
+
+    // Cuentas sin confirmar: se borran 7 días después del último enlace (vence a las 24 h de mandarlo)
+    const cuentaDe = async (nombre, { hace, confirmada = false, estado = 'Activo', rol = 'Emprendedor' }) => {
+        const email = `${nombre}@sinconfirmar.com`;
+        await q(`INSERT INTO usuarios (correo_electronico, contrasena_hash, tipo_rol, estado_cuenta, correo_verificado, expiracion_verificacion) VALUES ($1, 'x', $2, $3, $4, now() + interval '1 day' - $5::interval)`, [email, rol, estado, confirmada, hace]);
+        await q(`INSERT INTO perfiles_usuarios (usuario_id, nombre_razon_social, telefono_whatsapp, departamento_id) SELECT usuario_id, 'Sin Confirmar', '88880000', 1 FROM usuarios WHERE correo_electronico = $1`, [email]);
+    };
+    await cuentaDe('vencida', { hace: '7 days 1 hour' });
+    await cuentaDe('reciente', { hace: '6 days 23 hours' });
+    await cuentaDe('confirmada', { hace: '30 days', confirmada: true });
+    await cuentaDe('suspendida', { hace: '30 days', estado: 'Suspendido' });
+    await cuentaDe('admin', { hace: '30 days', rol: 'Administrador' });
+    await cuentaDe('conmensaje', { hace: '30 days' });
+    await cuentaDe('denunciada', { hace: '30 days' });
+    await q(`INSERT INTO mensajes_chat (remitente_id, destinatario_id, contenido_texto) SELECT $1, usuario_id, 'Hola' FROM usuarios WHERE correo_electronico = 'conmensaje@sinconfirmar.com'`, [ctx.admin.id]);
+    await q(`INSERT INTO denuncias (denunciante_id, denunciado_id, tipo, motivo) SELECT $1, usuario_id, 'Persona', 'Otro' FROM usuarios WHERE correo_electronico = 'denunciada@sinconfirmar.com'`, [ctx.admin.id]);
+
     // El cron diario borra los contadores vencidos
     await q(`INSERT INTO limites_uso (clave, cuenta, vence) VALUES ('login:vencido-de-prueba', 3, now() - interval '1 hour')`);
     const cron = await fetch(B + '/api/cron/cerrar-subastas', { headers: { Authorization: 'Bearer secreto-cron-pruebas' } }).then(async (x) => ({ status: x.status, data: await x.json() }));
     const quedan = await q(`SELECT 1 FROM limites_uso WHERE clave = 'login:vencido-de-prueba'`);
     check('El cron diario borra los contadores vencidos (y deja los abiertos)', cron.status === 200 && cron.data.limitesBorrados >= 1 && quedan.length === 0 && (await q(`SELECT 1 FROM limites_uso WHERE clave = $1`, [`kanMinuto:u${ctx.e1.id}`])).length === 1, JSON.stringify(cron));
+
+    const siguen = (await q(`SELECT split_part(correo_electronico, '@', 1) AS cuenta FROM usuarios WHERE correo_electronico LIKE '%@sinconfirmar.com' ORDER BY 1`)).map((x) => x.cuenta ?? x.Cuenta);
+    check('…y borra la cuenta que no confirmó en 7 días, con su perfil', cron.data.cuentasSinConfirmarBorradas === 1 && !siguen.includes('vencida') && (await q(`SELECT 1 FROM perfiles_usuarios WHERE nombre_razon_social = 'Sin Confirmar'`)).length === 6, JSON.stringify([cron.data, siguen]));
+    check('…pero conserva la reciente, la confirmada, la suspendida, la de administración y las que tienen actividad', siguen.join() === 'admin,confirmada,conmensaje,denunciada,reciente,suspendida', siguen.join());
 }

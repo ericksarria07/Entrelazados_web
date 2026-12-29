@@ -20,6 +20,14 @@ updates:
     groups:
       menores-y-parches:
         update-types: [minor, patch]
+    # Saltos en espera. Quitar cada línea cuando eslint-config-next lo admita:
+    #   npm view eslint-config-next peerDependencies   (hoy pide typescript <6.1.0)
+    #   eslint 10: faltan eslint-plugin-react, -import y -jsx-a11y
+    ignore:
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      - dependency-name: eslint
+        versions: [">=10"]
     commit-message:
       prefix: "deps"
 

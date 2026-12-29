@@ -6,6 +6,7 @@
 // verificaciones revisadas hace más de 30 días (lib/verificacion.ts) y cierra los pedidos de cotización vencidos (lib/cotizaciones.ts) y levanta las suspensiones
 // temporales vencidas (lib/suspension.ts) y borra la bitácora de administración de hace más de 2 años (lib/bitacora.ts)
 // y completa los tratos marcados como completados hace 7 días sin respuesta de la otra parte (lib/tratos.ts)
+// y borra las cuentas que no confirmaron su correo en 7 días (lib/cuentas-sin-confirmar.ts)
 // y avisa a los talleres a los que les toca reponer material (lib/reposicion.ts). Es un objetivo "path" (la ruta sigue siendo pública), así que
 // Vercel manda "Authorization: Bearer <CRON_SECRET>"; sin CRON_SECRET configurado, la ruta
 // no responde a nadie.
@@ -14,6 +15,7 @@ import { avisarMensajesSinLeer } from "@/lib/avisos-chat";
 import { limpiarBitacoraVieja } from "@/lib/bitacora";
 import { cerrarVencidas } from "@/lib/cierre-subastas";
 import { cerrarPedidosVencidos } from "@/lib/cotizaciones";
+import { borrarCuentasSinConfirmar } from "@/lib/cuentas-sin-confirmar";
 import { cerrarGruposVencidos } from "@/lib/grupos";
 import { avisarReposicion } from "@/lib/reposicion";
 import { limpiarCopiasViejas } from "@/lib/denuncias";
@@ -45,5 +47,6 @@ export const GET = ruta(async (req) => {
   const tratosCompletados = await completarTratosSinRespuesta(urlPublica(req));
   // Después de completar tratos: lo recién comprado ya está en el inventario
   const recordatoriosReposicion = await avisarReposicion(urlPublica(req));
-  return json({ recordatoriosReposicion, tratosCompletados, bitacoraBorrada, pedidosCerrados, gruposCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
+  const cuentasSinConfirmarBorradas = await borrarCuentasSinConfirmar();
+  return json({ cuentasSinConfirmarBorradas, recordatoriosReposicion, tratosCompletados, bitacoraBorrada, pedidosCerrados, gruposCerrados, suspensionesLevantadas, erroresAvisados, erroresBorrados, documentosBorrados, cerradas: cerradas.length, limitesBorrados, rutasBorradas, copiasBorradas, avisosChat: avisosChat.enviados, avisosChatSinCorreo: avisosChat.sinCorreo });
 });

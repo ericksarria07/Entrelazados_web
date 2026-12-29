@@ -30,6 +30,7 @@ export const GRUPOS: Grupo[] = [
         p: "No me llegó el correo para confirmar la cuenta",
         r: [
           "Revisá las carpetas de Spam y Promociones. Si no está, en la pantalla para entrar podés pedir otro enlace. Cada enlace dura 24 horas.",
+          "Si pasan 7 días sin confirmar, la cuenta se borra sola y podés registrarte otra vez con el mismo correo.",
         ],
       },
     ],
