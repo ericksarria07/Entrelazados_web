@@ -192,7 +192,7 @@ Entrelazados_web/
 │   ├── workflows/pruebas.yml     # GitHub Actions: lint, tipos, build, pruebas de la API y E2E en cada push y PR
 │   ├── workflows/humo.yml        # prueba de humo después de cada despliegue en Vercel
 │   ├── workflows/limpiar-neon.yml # borra la rama preview/<rama> de Neon al cerrar su PR
-│   ├── workflows/respaldo.yml    # respaldo semanal cifrado de la base y las fotos (ver «Respaldos»)
+│   ├── workflows/respaldo.yml    # respaldo cifrado: la base cada día, las fotos cada domingo (ver «Respaldos»)
 │   └── dependabot.yml            # actualizaciones semanales de las dependencias de web/
 └── web/                          # la app: Next.js 16 en Vercel
     ├── app/                      # rutas de Next.js
@@ -743,15 +743,22 @@ El log de Vercel se guarda poco tiempo en el plan Hobby. Por eso cada error que 
 
 ## Respaldos
 
-Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Vercel Blob no tienen copia. Por eso `.github/workflows/respaldo.yml` hace un respaldo **cada domingo a las 3:00 a. m.** (hora de Managua). También se puede correr a mano en Actions → Respaldo semanal → *Run workflow*, o con `gh workflow run respaldo.yml`.
+Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Vercel Blob no tienen copia. Por eso `.github/workflows/respaldo.yml` hace un respaldo **todos los días a las 3:00 a. m.** (hora de Managua; GitHub puede atrasarlo unas horas):
+
+| Cuándo | Qué guarda | Artefacto | Se borra a los |
+|---|---|---|---|
+| Lunes a sábado | Base | `respaldo-base-AAAA-MM-DD` | 30 días |
+| Domingo | Base y fotos | `respaldo-AAAA-MM-DD` | 90 días |
+
+Las fotos van una vez por semana porque bajarlas gasta la transferencia gratis de Vercel Blob. A mano: Actions → Respaldo → *Run workflow* (la casilla *Incluir las fotos* viene marcada), o `gh workflow run respaldo.yml -f fotos=false`. Si cambian los plazos, cambia también `/privacidad`.
 
 | Paso | Qué hace |
 |---|---|
 | Base | `pg_dump --format=custom` de producción con un usuario de **solo lectura** |
-| Fotos | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice. Los documentos de la verificación (`verificacion/`) no se respaldan |
+| Fotos (domingos) | `web/scripts/respaldar-fotos.mjs` baja todo lo de los dos Blob stores: `publico/` (`entrelazados-fotos`: publicaciones y perfiles) y `privado/` (`entrelazados-chat`), con `fotos.json` como índice. Los documentos de la verificación (`verificacion/`) no se respaldan |
 | Prueba | Restaura el dump en un Postgres 18 desechable con `--exit-on-error`. Si falla, el workflow queda en rojo y GitHub avisa por correo |
 | Cifrado | Empaqueta todo y lo cifra con [age](https://age-encryption.org) con la llave pública del proyecto |
-| Guardado | Artefacto `respaldo-AAAA-MM-DD`, 90 días |
+| Guardado | Artefacto de GitHub Actions, 30 o 90 días |
 
 > **El repositorio es público**: cualquier persona con cuenta de GitHub puede bajar un artefacto. Por eso el respaldo **solo** se sube cifrado, y el log muestra cantidades, nunca datos ni rutas. Sin la llave privada, el archivo no sirve de nada.
 
@@ -772,9 +779,11 @@ Neon, en el plan gratis, guarda solo **6 horas** de historial, y las fotos de Ve
 
 Si falta algo, el primer paso del workflow dice qué.
 
-> GitHub apaga los workflows programados de un repo público tras **60 días sin commits**. Si pasa, Actions → Respaldo semanal → *Enable workflow*.
+> GitHub apaga los workflows programados de un repo público tras **60 días sin commits**. Si pasa, Actions → Respaldo → *Enable workflow*.
 
 ### Restaurar
+
+Para volver a un día entre semana hacen falta dos archivos: la base de ese día (`respaldo-base-…`) y las fotos del domingo anterior (`respaldo-…`). Las fotos subidas después de ese domingo no están en ningún respaldo.
 
 1. Baja el artefacto (Actions → la corrida → *Artifacts*, o `gh run download <id>`) y descífralo:
    ```bash

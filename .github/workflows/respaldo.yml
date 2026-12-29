@@ -1,13 +1,16 @@
 # ==========================================================================
-# RESPALDO SEMANAL CIFRADO (base de datos de producción + fotos)
+# RESPALDO CIFRADO (base de datos de producción todos los días + fotos los domingos)
 #
-# Cada domingo a las 3:00 a. m. de Managua (y a mano: Actions → Respaldo semanal → Run workflow):
+# A las 3:00 a. m. de Managua (y a mano: Actions → Respaldo → Run workflow):
+#   lunes a sábado   solo la base   respaldo-base-AAAA-MM-DD   se guarda 30 días
+#   domingo          base y fotos   respaldo-AAAA-MM-DD        se guarda 90 días
+# Las fotos van una vez por semana porque bajarlas gasta la transferencia gratis de Vercel Blob.
 #   1. pg_dump de la base de producción (Neon) con un usuario de SOLO LECTURA.
-#   2. Baja las fotos de los dos Blob stores (scripts/respaldar-fotos.mjs).
+#   2. Los domingos, baja las fotos de los dos Blob stores (scripts/respaldar-fotos.mjs).
 #   3. Prueba que el dump se restaura en un Postgres 18 desechable. Si no, el job queda en rojo
 #      y GitHub avisa por correo.
 #   4. Empaqueta todo y lo CIFRA con age (llave pública en la variable RESPALDO_LLAVE_PUBLICA;
-#      la privada la guarda solo el dueño del proyecto, fuera del repo). Se guarda 90 días como
+#      la privada la guarda solo el dueño del proyecto, fuera del repo). Se guarda como
 #      artefacto. El repo es público: cualquiera con cuenta de GitHub puede bajar un artefacto,
 #      por eso nunca se sube nada sin cifrar, y el log solo muestra cantidades.
 #
@@ -18,12 +21,19 @@
 #   variable  RESPALDO_LLAVE_PUBLICA          age1...
 # Cómo descifrar y restaurar: README, «Respaldos».
 # ==========================================================================
-name: Respaldo semanal
+name: Respaldo
 
 on:
   schedule:
-    - cron: "0 9 * * 0"   # 09:00 UTC = 03:00 en Managua
+    # 09:00 UTC = 03:00 en Managua. El del domingo se compara tal cual en CON_FOTOS (abajo)
+    - cron: "0 9 * * 1-6"
+    - cron: "0 9 * * 0"
   workflow_dispatch:
+    inputs:
+      fotos:
+        description: Incluir las fotos
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -53,23 +63,28 @@ jobs:
           --health-retries 20
     env:
       RESPALDO_DATABASE_URL: ${{ secrets.RESPALDO_DATABASE_URL }}
-      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
-      BLOB_PRIVADO_READ_WRITE_TOKEN: ${{ secrets.BLOB_PRIVADO_READ_WRITE_TOKEN }}
+      CON_FOTOS: ${{ github.event.schedule == '0 9 * * 0' || inputs.fotos == true }}
       LLAVE: ${{ vars.RESPALDO_LLAVE_PUBLICA }}
       PRUEBA: postgresql://postgres:restauracion_ci@localhost:5432/postgres
     steps:
       - name: Revisar la configuración
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          BLOB_PRIVADO_READ_WRITE_TOKEN: ${{ secrets.BLOB_PRIVADO_READ_WRITE_TOKEN }}
         run: |
           falta=0
           [ -n "$RESPALDO_DATABASE_URL" ] || { echo "::error::Falta el secreto RESPALDO_DATABASE_URL"; falta=1; }
-          [ -n "$BLOB_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_READ_WRITE_TOKEN"; falta=1; }
-          [ -n "$BLOB_PRIVADO_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_PRIVADO_READ_WRITE_TOKEN"; falta=1; }
+          if [ "$CON_FOTOS" = "true" ]; then
+            [ -n "$BLOB_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_READ_WRITE_TOKEN"; falta=1; }
+            [ -n "$BLOB_PRIVADO_READ_WRITE_TOKEN" ] || { echo "::error::Falta el secreto BLOB_PRIVADO_READ_WRITE_TOKEN"; falta=1; }
+          fi
           [[ "$LLAVE" == age1* ]] || { echo "::error::Falta la variable RESPALDO_LLAVE_PUBLICA (empieza con age1)"; falta=1; }
           exit $falta
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: env.CON_FOTOS == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -77,6 +92,7 @@ jobs:
 
       # Solo hace falta @vercel/blob: sin scripts de instalación (ni navegadores de Playwright)
       - name: Dependencias
+        if: env.CON_FOTOS == 'true'
         working-directory: web
         run: npm ci --ignore-scripts --no-audit --no-fund
 
@@ -98,7 +114,11 @@ jobs:
           echo "✔ Base: $(du -h "$RUNNER_TEMP/respaldo/base.dump" | cut -f1)"
 
       - name: Fotos (Vercel Blob)
+        if: env.CON_FOTOS == 'true'
         working-directory: web
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          BLOB_PRIVADO_READ_WRITE_TOKEN: ${{ secrets.BLOB_PRIVADO_READ_WRITE_TOKEN }}
         run: node scripts/respaldar-fotos.mjs "$RUNNER_TEMP/respaldo/fotos" --exigir
 
       # Un respaldo que no se puede restaurar no sirve: se prueba cada vez
@@ -115,17 +135,19 @@ jobs:
       - name: Empaquetar y cifrar
         id: cifrar
         run: |
-          nombre="respaldo-$(date -u +%F)"
+          if [ "$CON_FOTOS" = "true" ]; then prefijo=respaldo; dias=90; else prefijo=respaldo-base; dias=30; fi
+          nombre="$prefijo-$(date -u +%F)"
           tar -C "$RUNNER_TEMP/respaldo" -cf - . | age --encrypt --recipient "$LLAVE" --output "$RUNNER_TEMP/$nombre.tar.age"
           rm -rf "$RUNNER_TEMP/respaldo"
           echo "nombre=$nombre" >> "$GITHUB_OUTPUT"
+          echo "dias=$dias" >> "$GITHUB_OUTPUT"
           echo "✔ Cifrado: $(du -h "$RUNNER_TEMP/$nombre.tar.age" | cut -f1)"
 
-      - name: Guardar (90 días)
+      - name: Guardar (30 días la base sola, 90 con fotos)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.cifrar.outputs.nombre }}
           path: ${{ runner.temp }}/${{ steps.cifrar.outputs.nombre }}.tar.age
-          retention-days: 90
+          retention-days: ${{ steps.cifrar.outputs.dias }}
           compression-level: 0   # ya va cifrado: comprimir no ahorra nada
           if-no-files-found: error
